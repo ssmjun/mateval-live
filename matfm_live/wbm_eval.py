@@ -14,6 +14,7 @@ from contextlib import ExitStack
 from pathlib import Path
 
 from . import wbm_data
+from .diagnostics import issue_fields, safe_kind
 from .wbm_metrics import DiscoveryMetrics, predicted_hull, round_formation
 
 MAX_STEPS = 500
@@ -195,7 +196,8 @@ def _material(row, ref, calc, convention, compat, protocol, capture, emit):
         raise
     except Exception as exc:
         # Keep the exception message, which may contain local paths, out of exports.
-        result['failure'] = f"{step} · {type(exc).__name__}"
+        result['failure'] = f"{step} · {safe_kind(type(exc).__name__)}"
+        result.update(issue_fields(exc))
         return result, None
 
     result.update(converged=bool(converged), energy=energy, fmax=fmax, n_steps=n)

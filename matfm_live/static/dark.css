@@ -1,0 +1,69 @@
+/* Activated only for screen media. Exported and printed pages retain the light palette. */
+:root{
+  color-scheme:only dark;--bg:#0e1620;--surface:#172331;--raised:#223244;--hover:#2b4156;
+  --ink:#f0f5fa;--low:#bdcbd9;--line:#354759;--green:#64ebce;--dark:#ebf5ff;
+  --tint:#123d39;--orange:#ffb580;--peach:#422d24;--blue:#a4ceff;--navy:#1b3350;
+  --field-bg:#101c29;--field-text:#f4f8ff;--field-edge:#8196aa;--field-muted:#bfcedb;
+  --field-readonly:#28394a;--field-disabled:#253344;--field-hover:#62cbbb;
+  --field-focus:#7fe6ca;--field-selected:#13584f;--field-selected-text:#efffff
+}
+body{background:var(--bg)}
+dialog,#rankDialog{color-scheme:only dark;background:var(--surface);color:var(--ink)}
+#rankDialog::backdrop,#removeDialog::backdrop{background:rgba(0,6,14,.7)}
+header,.card:not(.dark),.overviewCard:not(.timed),#details,#history,.tileband,.mdline,
+.mainTable td:first-child,.rankScroll td,#mxScroll td:first-child,#downloadMenu{background:var(--surface);border-color:var(--line)}
+.brand path[stroke],.spark polyline{stroke:var(--green)}
+nav button,.overline,.overline span,.scopeGrid small,.openStructure,.outcomeSummary b span,.scopeNote,
+#home .disco>.scopeNote>summary,.paperIntro p,#provenance,.meter u,.mainTable .arrow,
+.mainTable td:nth-child(4) small,.mainTable td:first-child small,.reportGroup td:first-child small,
+#mxScroll td:last-child,.rankBadge small,.rankNote,.quickHelp,.stamp,.stamp code,.unit small,
+#myRuns p,.trail small,#weights small,#planList small,#nChosen,#addSDK small,#taskSet label small,
+#pickCrystal .flex small,#pickCrystal h3 small,#chooseSuites small{color:var(--low)}
+#studio .setupCard p,#studio .wbmInputs small,#studio #scopeHint,#studio #weightMeta,
+#studio #dropZone small,#flowPanel>summary,.outcomeSummary button[data-outcome],
+.rankScroll td,.rankScroll th,.recentLink button:last-child{color:var(--ink)}
+.seg,.seg button,.caption,.grayline,.refs>div,.neutral,.setup,.baseNote,.quickRanks>*,
+#home .discoHead .pill,.mxControls,#mxCounts button,.wbmChip,th,.rankScroll th,
+#presets button,.btn:not(.primary),.trail>div>span,.unit>span{background:var(--raised);color:var(--ink);border-color:var(--line)}
+.seg button.active,#boardSwitch button.active,#mxCounts button[aria-pressed="true"],
+.wbmChip[aria-pressed="true"]{background:#c8dfef;color:#102438;border-color:#c8dfef}
+.btn.primary{background:var(--green);color:#082924}
+.btn.primary:not(:disabled):hover{background:#9df6df}
+button:disabled{opacity:.7}
+#home .disco>.scopeNote,#chooseSuites label,.unit,.recentLink,.rankScroll,.rankScroll td,.rankScroll th,
+#planList li:not(:last-child):before,.wbmGoal>div+div,.tileband>div{border-color:var(--line)}
+#chooseSuites label:has(:disabled),#taskSet label:has(:disabled){background:var(--field-disabled);color:var(--low)}
+#chooseSuites label:has(:checked),#taskSet label:has(:checked),.running,
+#dropZone,#dropZone.drag,#dropZone:hover,.myRank{color:var(--green);background:var(--tint);border-color:#52ae9e}
+#dropZone:hover,#dropZone.drag,.myRank:hover{background:#185048}
+#chooseSuites label:has(:checked) small,#importBox .btn,#fileCount,#selectedNames,#importStatus:not(:empty),
+.recentLink button:first-child,.unit.complete small,.sampleRankNote a,.helpLinks a,.rankBadge,
+.outcomeSummary .correct button:first-child,.outcomeSummary .correct button:first-child b{color:var(--green)}
+.btn:not(.primary):not(#removeRun):hover,#mxCounts button:not([aria-pressed="true"]):hover,.wbmChip:hover,
+#presets button:hover,.recentLink button:hover,.outcomeSummary button[data-outcome]:hover,
+tr.pick:hover,.taskRow:hover td,.taskRow:focus-visible td,#mxScroll tr:hover td,
+#mxScroll tr:focus-visible td,.rankScroll tbody tr:hover td,.folds button.active,.folds button:hover{background:var(--hover)}
+.rankScroll td.byMetric{background:#193536}
+.rankScroll th button:hover,.rankScroll th[aria-sort],.rankScroll tr.myRow td,.rankScroll tr.myRow:hover td,
+#rankDialog .myRow small,.quickRanks button:hover,tr.chosen{background:#125049;color:#c3fff0}
+#rankMetric{background:var(--field-bg);color:var(--field-text)}
+#removeRun{background:#a73535;color:white}
+.outcomeGroup,.dual>div,#planList li>span{background:var(--tint);color:var(--green)}
+.outcomeGroup.wrong,.warn,.helpCard,#mxWarning,#message,.unit.failed,.unit.partial,.unit.invalid,.unit.skipped,.fault>span{
+  background:var(--peach);color:var(--orange);border-color:#885938
+}
+.helpCard{color:var(--ink)}
+.helpCard code{background:var(--bg)}
+.helpCard>strong,#myRuns .recentItem .deleteRun,.bad,.caution .big,#formHint,#mxScroll .bad,#mxScroll .warn,
+.outcomeSummary .wrong button:first-child,.outcomeSummary .wrong button:first-child b{color:var(--orange)}
+.wbmGoal,.dual>div+div,.blue,.unit.running,.doing>span{background:var(--navy);color:var(--blue)}
+.wbmGoal{color:var(--ink)}
+.wbmGoal strong{color:var(--blue)}
+.wbmChip.correct{color:var(--green)}
+.wbmChip.wrong,.wbmChip.failed{color:var(--orange)}
+.wbmGroups .wbmChip[aria-pressed="true"]{background:var(--tone,#395169);border-color:currentColor;color:white}
+.wbmSegments button{--wbmColor:var(--green);--wbmTint:var(--tint)}
+.wbmSegments .miss{--wbmColor:var(--orange);--wbmTint:var(--peach)}
+.track,.ticks i:not(.yes),.meter span,.folds .track{background:var(--line)}
+#hover{background:var(--raised);color:var(--ink)}
+:focus-visible{outline-color:#8ad5ff}

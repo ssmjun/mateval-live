@@ -1,8 +1,10 @@
 """Validate uploads and public downloads for two specific data-only adapters."""
 from concurrent.futures import Future
 from contextlib import closing
+import errno
 from http.client import HTTPSConnection
 from ipaddress import ip_address
+import json
 import os
 from pathlib import Path
 import re
@@ -12,7 +14,7 @@ import ssl
 from tempfile import TemporaryDirectory
 from threading import BoundedSemaphore, Thread
 from time import monotonic
-from urllib.parse import urljoin, urlsplit
+from urllib.parse import unquote, urljoin, urlsplit
 
 from . import registry
 
@@ -34,9 +36,23 @@ _PATHS = {
     "raw.githubusercontent.com": rf"/{_PART}/{_PART}/{_PART}/(?:{_PART}/)*{_PART}",
 }
 _HF_CACHE = rf"/api/resolve-cache/models/{_PART}/{_PART}/[a-fA-F0-9]{{40}}/(?:{_PART}/)*{_PART}"
+_HF_METADATA_LIMIT = 1024 * 1024
+_UMA_NAME = re.compile(r"uma(?:[-_](?:s|m|l|xl|small|medium|large)(?:[-_][\w.+-]+)?)?"
+                       r"(?: \(\d+\))?\.(?:pt|pth|ckpt|safetensors|bin)", re.I)
 _SECONDS = 30
 _SLOTS = BoundedSemaphore(2)
 _BAD_URL = "공개 Hugging Face 모델 또는 GitHub의 HTTPS 파일 주소를 확인하세요."
+_UMA = "UMA는 이 화면에서 등록할 수 없습니다. UMA 전용 모델 연동이 필요합니다."
+_AUTH = "인증 정보가 포함된 주소는 사용할 수 없습니다. 토큰이 필요 없는 공개 파일을 선택하세요."
+_HF_PAGE = "Hugging Face 모델 페이지입니다. /resolve/가 포함된 공개 파일 주소를 사용하세요."
+_HF_ADDRESS = "Hugging Face 모델 주소를 확인하세요. 공개 모델의 기본 페이지나 /tree/main 주소를 사용하세요."
+_HF_RESTRICTED = "공개 접근이 제한된 모델입니다. 로그인이나 이용 승인이 필요 없는 모델을 선택하세요."
+_HF_METADATA = "모델 파일 목록을 불러올 수 없습니다. 공개 모델 주소와 네트워크를 확인하세요."
+_HF_EMPTY = "지원하는 파일이 없습니다. .safetensors 또는 .json 파일이 있는 모델을 선택하세요."
+_GH_PAGE = "GitHub 저장소 페이지입니다. Raw 파일 또는 릴리스 첨부 파일 주소를 사용하세요."
+_PREVIEW = "파일 미리보기 주소입니다. Hugging Face는 /resolve/, GitHub는 Raw 파일 주소를 사용하세요."
+_HTML = "HTML 페이지입니다. 공개 가중치 파일을 직접 선택하세요."
+_FAILED = "체크포인트를 가져올 수 없습니다. 네트워크와 저장 폴더 권한을 확인하세요."
 _INVALID = "선택한 모델과 파일 형식이 맞지 않습니다. 가중치 내용과 모델 버전을 확인하세요."
 _SIZE = "빈 파일이거나 허용 크기를 초과했습니다."
 _EXISTS = "같은 이름의 파일이 있습니다. 기존 파일을 보존했습니다."
@@ -53,16 +69,41 @@ def _plain(text):
         raise _Issue(_BAD_URL)
 
 
-def _parse(url, family=None):
+def _origin(url, *, redirect=False):
     _plain(url)
-    parsed = urlsplit(url)
+    try:
+        parsed = urlsplit(url)
+    except ValueError:
+        raise _Issue(_BAD_URL) from None
     host, path = parsed.hostname, parsed.path
+    # Only examine credentials on the pasted URL. Verified redirects can carry
+    # signed CDN query strings, which must never be echoed to the browser.
+    if not redirect:
+        sensitive = re.search(
+            r"(?:^|[&;])(?:[\w-]*token|auth|authorization|password|api[_-]?key|sig|[\w-]*signature)=",
+            unquote(parsed.query), re.I
+        )
+        if parsed.username is not None or sensitive:
+            raise _Issue(_AUTH)
     if parsed.scheme != "https" or not host or parsed.netloc.lower() != host:
         raise _Issue(_BAD_URL)
+    if host == _HF and re.match(r"^/facebook/uma(?:[-_/]|$)", path, re.I):
+        raise _Issue(_UMA)
+    return parsed
+
+
+def _parse(url, family=None):
+    parsed = _origin(url, redirect=family is not None)
+    host, path = parsed.hostname, parsed.path
     if family is None:
+        valid = host in _PATHS and re.fullmatch(_PATHS[host], path)
+        if not valid and host in {_HF, "github.com"}:
+            if re.match(rf"^/{_PART}/{_PART}/blob(?:/|$)", path):
+                raise _Issue(_PREVIEW)
+            if re.fullmatch(rf"/{_PART}/{_PART}(?:/|/(?:tree|releases)(?:/.*)?)?", path):
+                raise _Issue(_HF_PAGE if host == _HF else _GH_PAGE)
         if parsed.query not in {"", "download=true", "download=1"}:
             raise _Issue(_BAD_URL)
-        valid = host in _PATHS and re.fullmatch(_PATHS[host], path)
     elif family == _HF:
         valid = (host in _CDN and path.startswith("/")) or (
             host == _HF and (re.fullmatch(_PATHS[_HF], path) or re.fullmatch(_HF_CACHE, path))
@@ -103,6 +144,24 @@ def _open(host, deadline):
     return conn
 
 
+def _read_body(response, limit, deadline):
+    length = response.getheader("Content-Length")
+    if length is not None and not 0 < int(length) <= limit:
+        raise _Issue(_SIZE)
+    data = bytearray()
+    while True:
+        _remaining(deadline)
+        block = response.read1(min(65536, limit + 1 - len(data)))
+        if not block:
+            break
+        data.extend(block)
+        if len(data) > limit:
+            raise _Issue(_SIZE)
+    if not data or (length is not None and len(data) != int(length)):
+        raise _Issue("다운로드가 비어 있거나 완료되지 않았습니다.")
+    return data
+
+
 def _download(url, limit, deadline):
     parsed = _parse(url)
     family = parsed.hostname
@@ -118,27 +177,20 @@ def _download(url, limit, deadline):
                     url = urljoin(url, location)
                     parsed = _parse(url, family)
                     continue
+                if response.status in (401, 403):
+                    raise _Issue(f"파일 접근이 거부됐습니다 ({response.status}). 로그인 없이 받을 수 있는 공개 파일을 선택하세요.")
+                if response.status == 404:
+                    raise _Issue("파일을 찾을 수 없습니다 (404). 저장소와 파일 경로를 확인하세요.")
                 if response.status != 200 or response.getheader("Content-Encoding", "identity") != "identity":
                     raise _Issue("공개 원본 파일을 가져올 수 없습니다. 접근 권한과 파일 주소를 확인하세요.")
-                length = response.getheader("Content-Length")
-                if length is not None and not 0 < int(length) <= limit:
-                    raise _Issue(_SIZE)
-                data = bytearray()
-                while True:
-                    _remaining(deadline)
-                    block = response.read1(min(65536, limit + 1 - len(data)))
-                    if not block:
-                        break
-                    data.extend(block)
-                    if len(data) > limit:
-                        raise _Issue(_SIZE)
-                if not data or (length is not None and len(data) != int(length)):
-                    raise _Issue("다운로드가 비어 있거나 완료되지 않았습니다.")
-                return data
+                content_type = response.getheader("Content-Type", "").partition(";")[0].strip().lower()
+                if content_type in ("text/html", "application/xhtml+xml"):
+                    raise _Issue(_HTML)
+                return _read_body(response, limit, deadline)
     raise _Issue(_BAD_URL)
 
 
-def _checked(source, suffix):
+def _bounded(source):
     """Bound slow DNS, TLS and header reads. The worker cannot publish a late result."""
     if not _SLOTS.acquire(blocking=False):
         raise _Issue("다른 다운로드가 진행 중입니다. 잠시 후 다시 시도하세요.")
@@ -147,22 +199,7 @@ def _checked(source, suffix):
 
     def worker():
         try:
-            data = source(deadline)
-            with TemporaryDirectory(prefix="matfm-import-") as temp:
-                file = Path(temp) / ("weights" + suffix)
-                file.write_bytes(data)
-                try:
-                    if suffix == ".safetensors":
-                        from examples.chgnet_weights import make_calculator
-                        make_calculator(checkpoint=file, device="cpu")
-                    else:
-                        from examples.composition_weights import _read
-                        _read(file)
-                except ImportError:
-                    raise _Issue("서버에 모델 검증용 패키지를 설치하세요.") from None
-                except Exception:
-                    raise _Issue(_INVALID) from None
-            future.set_result(data)
+            future.set_result(source(deadline))
         except Exception as error:
             future.set_exception(error)
         finally:
@@ -174,6 +211,91 @@ def _checked(source, suffix):
         _SLOTS.release()
         raise
     return future.result(timeout=_remaining(deadline))
+
+
+def _checked(source, suffix):
+    def validate(deadline):
+        data = source(deadline)
+        if re.match(rb"\s*(?:<!doctype\s+html\b|<html\b)", data[:512], re.I):
+            raise _Issue(_HTML)
+        with TemporaryDirectory(prefix="matfm-import-") as temp:
+            file = Path(temp) / ("weights" + suffix)
+            file.write_bytes(data)
+            try:
+                if suffix == ".safetensors":
+                    from examples.chgnet_weights import make_calculator
+                    make_calculator(checkpoint=file, device="cpu")
+                else:
+                    from examples.composition_weights import _read
+                    _read(file)
+            except ImportError:
+                raise _Issue("서버에 모델 검증용 패키지를 설치하세요.") from None
+            except Exception:
+                raise _Issue(_INVALID) from None
+        return data
+
+    return _bounded(validate)
+
+
+def _model_files(repo, deadline):
+    # This endpoint is never supplied by the caller. Neither redirects nor URLs
+    # contained in the API response are trusted as download destinations.
+    with closing(_open(_HF, deadline)) as conn:
+        conn.request("GET", "/api/models/" + repo,
+                     headers={"Accept": "application/json", "Accept-Encoding": "identity"})
+        with conn.getresponse() as response:
+            if response.status in (401, 403):
+                raise _Issue(_HF_RESTRICTED)
+            if response.status == 404:
+                raise _Issue("모델을 찾을 수 없습니다 (404). 모델 주소를 확인하세요.")
+            if response.status != 200 or response.getheader("Content-Encoding", "identity") != "identity":
+                raise _Issue(_HF_METADATA)
+            try:
+                body = _read_body(response, _HF_METADATA_LIMIT, deadline)
+            except _Issue:
+                raise _Issue(_HF_METADATA) from None
+    info = json.loads(body)
+    if not isinstance(info, dict) or info.get("id", repo) != repo:
+        raise _Issue(_HF_METADATA)
+    if info.get("private") is not False or info.get("gated") is not False:
+        raise _Issue(_HF_RESTRICTED)
+    siblings = info.get("siblings")
+    if not isinstance(siblings, list):
+        raise _Issue(_HF_METADATA)
+    base = f"https://{_HF}/{repo}/resolve/main/"
+    names = set()
+    for item in siblings:
+        name = item.get("rfilename") if isinstance(item, dict) else None
+        if (not isinstance(name, str) or not name.endswith((".json", ".safetensors"))
+                or len(base) + len(name) > 2048 or ".." in name
+                or not re.fullmatch(rf"(?:{_PART}/)*{_PART}", name)
+                or _UMA_NAME.fullmatch(name.rsplit("/", 1)[-1])):
+            continue
+        names.add(name)
+    if not names:
+        raise _Issue(_HF_EMPTY)
+
+    def priority(name):
+        likely = re.search(r"chgnet|checkpoint|weight|embedding|element|vector", name, re.I)
+        return (not likely, not name.endswith(".safetensors"), name.count("/"), name)
+
+    return [{"name": name, "url": base + name} for name in sorted(names, key=priority)[:30]]
+
+
+def huggingface_files(url: str) -> list[dict]:
+    """List public model files only. Import still requires a separate user selection."""
+    try:
+        parsed = _origin(url)
+        match = re.fullmatch(rf"/({_PART}/{_PART})(?:/tree/main)?/?", parsed.path)
+        if parsed.hostname != _HF or not match or "?" in url or ".." in parsed.path:
+            raise _Issue(_HF_ADDRESS)
+        return _bounded(lambda deadline: _model_files(match[1], deadline))
+    except _Issue as error:
+        raise ValueError(_HF_ADDRESS if str(error) == _BAD_URL else str(error)) from None
+    except TimeoutError:
+        raise ValueError("모델 파일 목록을 불러오는 시간이 초과됐습니다. 잠시 후 다시 시도하세요.") from None
+    except Exception:
+        raise ValueError(_HF_METADATA) from None
 
 
 def _open_folder(folder):
@@ -248,9 +370,15 @@ def _register(root, model, *, url=None, name=None, stream=None, size=None):
         registry.checkpoint_options({"checkpoint_dir": model["checkpoint_dir"]})
         if stream is None:
             name = _parse(url).path.rsplit("/", 1)[-1]
-        elif type(size) is not int or not 0 < size <= limit:
+        if _UMA_NAME.fullmatch(name):
+            raise _Issue(_UMA)
+        if Path(name).suffix.lower() in (".html", ".htm"):
+            raise _Issue(_HTML)
+        if Path(name).suffix != suffix:
+            raise _Issue(f"지원하지 않는 확장자입니다. 선택한 모델은 {suffix} 파일만 받습니다.")
+        if stream is not None and (type(size) is not int or not 0 < size <= limit):
             raise _Issue(_SIZE)
-        if suffix not in model["extensions"] or Path(name).suffix != suffix:
+        if suffix not in model["extensions"]:
             raise _Issue(_INVALID)
         folder = registry._directory(root, model)
         if folder.resolve() != folder:
@@ -274,5 +402,11 @@ def _register(root, model, *, url=None, name=None, stream=None, size=None):
         raise ValueError(_EXISTS) from None
     except TimeoutError:
         raise ValueError("등록 시간이 30초를 초과했습니다. 잠시 후 다시 시도하세요.") from None
+    except OSError as error:
+        if error.errno in (errno.ENOSPC, getattr(errno, "EDQUOT", -1)):
+            raise ValueError("저장 공간이 부족합니다. 서버의 남은 용량과 계정 할당량을 확인하세요.") from None
+        if error.errno in (errno.EROFS, errno.EACCES, errno.EPERM):
+            raise ValueError("저장 폴더에 쓸 수 없습니다. 서버의 폴더 권한을 확인하세요.") from None
+        raise ValueError(_FAILED) from None
     except Exception:
-        raise ValueError("체크포인트를 가져올 수 없습니다. 네트워크와 저장 폴더 권한을 확인하세요.") from None
+        raise ValueError(_FAILED) from None

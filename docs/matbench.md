@@ -78,9 +78,9 @@ python -m matfm_live run --model my_model --suite matbench --task all
 
 ## 검산 범위와 한계
 
-1. [Matbench 공식 코드](https://github.com/materialsproject/matbench)와 [원 논문](https://doi.org/10.1038/s41524-020-00406-3)을 따릅니다. [PyPI 0.6 배포본](https://pypi.org/project/matbench/0.6/#files)에서 공식 분할 JSON을 읽고 [matminer 메타데이터](https://github.com/hackingmaterials/matminer/blob/main/src/matminer/datasets/dataset_metadata.json)의 Materials Project 원자료를 사용합니다. 분할 배포본과 과제별 데이터 파일의 SHA-256을 확인합니다.
+1. [Matbench 공식 코드](https://github.com/materialsproject/matbench)와 [원 논문](https://doi.org/10.1038/s41524-020-00406-3)을 따릅니다. [PyPI 0.6 배포본](https://pypi.org/project/matbench/0.6/#files)에서 공식 분할 JSON을 읽고 [matminer 메타데이터](https://github.com/hackingmaterials/matminer/blob/main/src/matminer/datasets/dataset_metadata.json)에 명시된 Materials Project 원본 데이터를 사용합니다. 분할 배포본과 과제별 데이터 파일의 SHA-256을 확인합니다.
 2. 과제마다 훈련·테스트 분할의 중복과 누락을 검사하고 각 ID가 테스트에 한 번씩 등장하는지 확인합니다. 보고서를 만들 때 폴드별 ID와 정답을 기준값과 대조하고, 저장한 예측으로 점수를 다시 계산합니다.
 3. 위 실험은 [공식 Matbench의 `score_array`](https://github.com/materialsproject/matbench/blob/b43343d055caacb1c01d0ee30baf1850d09ccdca/matbench/data_ops.py)와 **65개 폴드 × 4개 지표, 총 260개 값이 모두 일치**했습니다. 상대 허용오차는 `1e-10`, 절대 허용오차는 `1e-12`입니다. 회귀는 MAE·RMSE·MAPE·최대 절대 오차, 분류는 ROC AUC·균형 정확도·정확도·F1을 대조했습니다. MAPE는 정답의 절댓값이 `1e-5`를 초과하는 시료에 대해 비율로 계산합니다.
 4. 이 검증은 해당 실행에서 기록한 예측의 채점이 공식 함수와 일치함을 확인합니다. 사전학습 데이터 중복이나 사용자 모델 내부의 정보 누수까지 판별할 수는 없습니다. 표의 수치는 로컬 평가 결과이며 공식 리더보드에 등록하지 않았습니다. 공식 라이브러리로 제출 형식 파일을 생성하는 절차는 [재채점 안내](native.md)에 있습니다.
 
-기본 데이터 캐시는 `~/.cache/matfm_live`이며 `MATFM_CACHE`로 변경할 수 있습니다. 원자료와 분할 파일을 한 번 내려받으면 같은 과제에 다시 사용할 수 있습니다. 표본별 정답이 포함된 HTML과 로그를 공개하기 전에는 원천별 데이터 이용 조건을 확인하세요.
+기본 데이터 캐시는 `~/.cache/matfm_live`이며 `MATFM_CACHE`로 변경할 수 있습니다. 원본 데이터와 분할 파일을 한 번 내려받으면 같은 과제에 다시 사용할 수 있습니다. 표본별 정답이 포함된 HTML과 로그를 공개하기 전에는 원천별 데이터 이용 조건을 확인하세요.

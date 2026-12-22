@@ -65,6 +65,22 @@ class HistoryTest(unittest.TestCase):
         scores.write_text(json.dumps({"discovery": saved}))
         self.assertIsNone(studio.upgraded_html(self.key))
 
+    def test_replay_can_add_mae_reference_without_f1(self):
+        saved = dict(status="complete", n=1, metrics={"mae": 19, "f1": None}, scope="wbm_subset")
+        ref = dict(as_of="2026-12-22", scope="wbm_subset", n=1, peers=57, score=19, best=4)
+        scores = self.folder / "scores.json"
+        original = json.dumps({"discovery": saved})
+        scores.write_text(original)
+        (self.folder / "discovery.jsonl").write_text('{"type":"summary","job":"discovery"}\n')
+        studio = Studio(self.root)
+        with patch("matfm_live.studio.evaluate", return_value={**saved, "mae_reference": ref}):
+            result = studio.events(self.key, 0)
+            self.assertTrue(result["upgraded"])
+            self.assertEqual(result["checks"]["discovery"]["mae_reference"], ref)
+            self.assertEqual(scores.read_text(), original)
+            scores.write_text(json.dumps({"discovery": {**saved, "n": 3}}))
+            self.assertIsNone(studio.upgraded_html(self.key))
+
     def test_legacy_metadata_safe_deletion_and_cache(self):
         manifest = dict(suite="auto", task="matbench_steels", steps=80, limit=5,
                         checkpoint="/secret/file.pt", model="/secret/model", token="secret")

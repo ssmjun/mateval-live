@@ -10,11 +10,11 @@
 #studio .setupCard p,#studio .muted{font-size:13px}
 #studio .setupCard p{margin-top:10px;line-height:1.6}
 #studio .selectGrid{display:grid;grid-template-columns:minmax(0,2fr) minmax(95px,.75fr);gap:14px;margin:17px 0 13px}
-.selectGrid label,#weights label{color:#516477;font-size:13px;font-weight:550;min-width:0}
+.selectGrid label,#weights label{color:var(--ink);font-size:13px;font-weight:550;min-width:0}
 .selectGrid label{display:grid;gap:7px}
-#studio select{color:#132d42;font-size:14px;border-color:#d9e2e6}
+#studio select{font-size:14px}
 #studio .selectGrid select,#checkpoint{width:100%;min-width:0;max-width:100%;padding:10px 11px}
-#weights small,#planList small,#taskSet label small,.trail small,.scopeGrid small,#addSDK small{display:block;margin:5px 0 0;font-size:12px;line-height:1.48;color:#64798d}
+#weights small,#planList small,#taskSet label small,.trail small,.scopeGrid small,#addSDK small{display:block;margin:5px 0 0;font-size:12px;line-height:1.48;color:var(--low)}
 #weights select{margin:7px 0 2px}#fileCount{color:#127462;font-size:12px}
 #studio #weightMeta{font-size:11px;color:#6b7f8c}
 #studio #pickCrystal,#studio #pickTasks{border-top:1px solid var(--line);margin:18px 0 0;padding-top:18px}
@@ -23,15 +23,15 @@
 #pickTasks[open] summary:after,#flowPanel[open] summary:after{transform:rotate(225deg);margin-bottom:0}
 #pickTasks summary:hover,#flowPanel summary:hover{color:var(--green)}
 #selectedNames{margin-left:auto;max-width:60%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#087768;font-size:13px;font-weight:550}
-#nChosen,#pickCrystal h3 small{font-weight:500;color:#64788b;margin-left:6px;font-size:12px}
+#nChosen,#pickCrystal h3 small{font-weight:500;color:var(--low);margin-left:6px;font-size:12px}
 .taskTools{margin-top:17px}#studio #taskSet{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0}
 #studio #taskSet label{gap:5px;min-height:52px;padding:8px;font-size:12px;overflow-wrap:anywhere}
-#taskSet label small{font-size:11px;margin-top:1px}#taskSet label:has(:disabled){opacity:.45;cursor:default}
+#taskSet label small{font-size:11px;margin-top:1px;color:var(--field-muted,#41586c)}
 #studio #pickCrystal .inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:13px 0 0}
-#studio .inputs label{display:flex;gap:9px;font-size:13px;color:#516477;align-items:center;white-space:nowrap}
-#studio .inputs input{width:100%;min-width:0;flex:1;color:var(--ink);padding:9px 10px}
+#studio .inputs label{display:flex;gap:9px;font-size:13px;color:var(--ink);align-items:center;white-space:nowrap}
+#studio .inputs input{width:100%;min-width:0;flex:1;padding:9px 10px}
 #pickCrystal .flex{margin-top:15px;gap:6px;font-size:13px;font-weight:550}
-#pickCrystal .flex small{font-weight:400;margin-left:3px}
+#pickCrystal .flex small{font-weight:400;margin-left:3px;color:var(--field-muted,#41586c)}
 #mdLabel{margin-top:10px}#studio #scopeHint{font-size:12px}
 .planCover{position:relative;overflow:hidden;isolation:isolate;background:linear-gradient(115deg,#112c40,#105251);color:#c0e8de;padding:23px 26px;font-size:13px;font-weight:550}
 .planCover svg{position:absolute;z-index:-1;right:-20px;top:-2px;height:125px;opacity:.36}
@@ -164,10 +164,9 @@
 @media print{#explorer{display:none!important}.stamp code{font-size:8px}}
 
 .fileTools{display:flex;gap:12px;align-items:center}
-#remoteFile{white-space:nowrap;text-decoration:none}
 #importBox{background:#f4f8f9;border-radius:10px;padding:14px 16px;margin:12px 0}
 #importBox .fileTools{margin:7px 0 9px;gap:8px}
-#sourceURL{min-width:0;flex:1;border:1px solid #ccdce3;border-radius:7px;background:white;font:14px system-ui;padding:9px}
+#sourceURL{min-width:0;flex:1;border:1px solid var(--field-edge);border-radius:7px;font:14px system-ui;padding:9px}
 #importBox .btn{color:#006658;white-space:nowrap}
 #importStatus:not(:empty){margin-top:10px;color:#007564;font-size:13px;overflow-wrap:anywhere}
 #importStatus.bad:not(:empty){color:var(--orange)}
@@ -184,14 +183,15 @@
 #dropStatus:not(:empty){font-size:12px;margin-top:9px}
 #chooseSuites,.wbmInputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:15px}
 #chooseSuites label{display:flex;align-items:center;gap:9px;font-size:14px;font-weight:600;border:1px solid #dbe3e7;border-radius:10px;padding:12px;cursor:pointer}
-#chooseSuites small,.wbmInputs small{display:block;font-size:11px;font-weight:400;margin-top:4px;color:#5c7382;line-height:1.5}
+#chooseSuites small,.wbmInputs small{display:block;font-size:11px;font-weight:400;margin-top:4px;color:var(--field-muted,#41586c);line-height:1.5}
 #chooseSuites label:has(:checked){border-color:#12816d;background:#edf9f5;color:#096b59}
-#chooseSuites label:has(:disabled){cursor:not-allowed;opacity:.55;background:#f2f4f5}
+#chooseSuites label:has(:checked) small{color:#125b50;font-size:12px;font-weight:550}
+#studio #discoveryTasks{color:var(--ink);font-size:13px;line-height:1.6}
+#chooseSuites label:has(:disabled),#taskSet label:has(:disabled){cursor:not-allowed;color:var(--field-muted,#405568);background:var(--field-disabled,#eef2f5)}
 #chooseSuites input{width:16px;height:16px;flex-shrink:0}
-.wbmInputs label{font-size:13px;color:#405667}
-.wbmInputs input{width:100%;appearance:textfield;-moz-appearance:textfield;display:block;margin-top:6px;padding:9px 12px;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;border:1px solid #d8e3e8;border-radius:8px}
+.wbmInputs label{font-size:13px;color:var(--ink);font-weight:550}
+.wbmInputs input{width:100%;appearance:textfield;-moz-appearance:textfield;display:block;margin-top:6px;padding:9px 12px;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;border:1px solid var(--field-edge);border-radius:8px}
 .wbmInputs input::-webkit-inner-spin-button,.wbmInputs input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
-.wbmInputs input:read-only{background:#f3f6f8;color:#284359}
 #presets:not(:empty){display:flex;gap:5px;flex-wrap:wrap;margin:10px 0}
 #presets button{padding:5px 9px;border-radius:6px;background:#eff4f5;color:#456277;font-size:12px}
 #presets button:hover{background:#dff5ea;color:var(--green)}
@@ -212,8 +212,47 @@
 #removeDialog .flex{justify-content:flex-end;margin-top:22px}
 #removeRun{background:#aa3c3a;color:#fff;border-color:transparent}
 .rankBadge{color:#096b59;font-size:13px;font-weight:650}
-.rankBadge small{display:block;font-size:11px;font-weight:400;color:#64778b;margin-top:4px}
+.rankBadge small{display:block;font-size:11px;font-weight:400;color:var(--low);margin-top:4px}
 .rankBand{display:flex;gap:22px;flex-wrap:wrap;margin:13px 0 5px}
 .rankNote{color:#627689;font-size:12px;line-height:1.6;margin-top:7px}
 #studio #wbmScope{max-width:56%;font-size:13px;padding:7px}
 @media(max-width:620px){#chooseSuites label{padding:9px 7px;gap:5px;font-size:12px}.studioHead #historyJump{font-size:12px}.wbmInputs small{font-size:10px}.wbmInputs{gap:8px}.modelBox>b{display:block;font-size:17px}.studioHead{gap:10px;flex-wrap:wrap}#studio .launchGrid>aside{position:static}}
+
+/* Only show help when there is something the researcher can act on. */
+.helpCard{font-size:13px;line-height:1.65;color:var(--ink);background:#fff7ef;border:1px solid #f1ddc9;border-radius:12px;padding:15px 18px;overflow-wrap:anywhere}
+.helpCard>strong{display:block;font-size:15px;color:#943c14;margin-bottom:3px}
+.helpCard .helpContext{font-weight:600;font-size:12px;margin-bottom:3px}
+.helpCard ol{margin:8px 0 0;padding-left:21px}
+.helpCard li{padding:2px 0}
+.helpCard code{font:600 12px ui-monospace,monospace;background:#fff;padding:2px 4px;border-radius:4px}
+.helpCard details{margin:9px 0 0;font-size:12px}
+.helpCard summary{font-weight:600;padding-block:3px}
+.helpLinks{display:flex;align-items:center;flex-wrap:wrap;gap:6px 20px;margin-top:10px}
+.helpLinks a{color:#006253;font-weight:650;text-underline-offset:3px}
+#runIssues:not(:empty){display:grid;gap:10px;margin:0 0 16px}
+#message:has(.helpCard){padding:0;background:none}
+@media(max-width:540px){.helpCard{padding:12px}.helpLinks{gap:6px 14px}}
+@media(max-width:380px){#home .discoHead .pill{font-size:10px;letter-spacing:-.025em;padding-inline:5px}}
+
+#studio .weightInputs{margin-top:15px}
+#studio #dropZone{margin:0;padding:14px;line-height:1.5}
+#studio #dropZone u{text-underline-offset:3px}
+#studio #importBox{margin:10px 0 0;padding:0;background:none}
+#studio #importBox .fileTools{margin:0}
+#studio #sourceURL{width:100%;font-size:13px;min-height:40px;padding-inline:12px}
+#studio #addWeight{min-height:40px}
+#studio #repoFiles:not([hidden]){display:grid;gap:5px;font-size:13px;margin-top:10px}
+#repoFile{max-width:100%;min-width:0}
+#studio .setupCard p,#studio .helpCard,.wbmGoal p,.sampleRankNote,.wbmHeadline p{line-height:1.65;text-wrap:pretty;word-break:keep-all;overflow-wrap:anywhere}
+#studio .setupCard p,#studio .wbmInputs small,#studio #scopeHint,#studio #weightMeta,#studio #dropZone small{color:var(--field-muted,#314456)}
+#studio #scopeHint{font-size:13px}
+#studio #dropZone small{line-height:1.55}
+.goalBasis{margin-left:7px}
+#recentLinks:not(:empty){margin-top:11px}
+#recentLinks h3{font-size:12px;margin-bottom:5px}
+.recentLink{display:flex;align-items:center;border-bottom:1px solid #eff1f3;gap:6px}
+.recentLink:last-child{border-bottom:0}
+.recentLink button:first-child{font-size:13px;color:#076759;text-align:left;padding:6px 0;min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.recentLink button:last-child{border-radius:8px;font-size:19px;min-width:34px;height:34px;color:#415468}
+.recentLink button:hover{background:#f1f6f8}
+@media(max-width:450px){#studio #sourceURL{font-size:12px;padding-inline:8px}#studio #dropZone small{font-size:11px;text-wrap:balance}}

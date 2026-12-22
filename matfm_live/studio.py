@@ -21,6 +21,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from .audit import evaluate
 from .capabilities import narrow_capabilities
+from .diagnostics import ISSUES, issue_fields, safe_kind
 from .matbench_runner import TASKS
 from .record import encode, page
 from .registry import checkpoint_options, scan, select
@@ -324,6 +325,17 @@ class Studio:
             del self.history[run_id]
             return {"deleted": run_id}
 
+    def list_checkpoints(self, req):
+        from .import_weights import huggingface_files
+        _check(type(req) is dict and set(req) == {"url"} and type(req["url"]) is str
+               and 1 <= len(req["url"]) <= 2048, "Hugging Face 모델 주소를 확인하세요.")
+        if not self.import_lock.acquire(blocking=False):
+            raise ValueError("다른 파일을 받고 있어요. 잠시 후 다시 시도하세요.")
+        try:
+            return {"files": huggingface_files(req["url"])}
+        finally:
+            self.import_lock.release()
+
     def add_checkpoint(self, req):
         from .import_weights import import_checkpoint
         _check(type(req) is dict and set(req) == {"model", "url"}
@@ -425,21 +437,28 @@ class Studio:
                     if not isinstance(saved, dict):
                         continue
                     old, new = saved.get("comparison") or {}, current.get("comparison") or {}
-                    if (current.get("scope") in ("wbm_subset", "wbm_sample", "wbm_full")
+                    same_run = (current.get("scope") in ("wbm_subset", "wbm_sample", "wbm_full")
                             and saved.get("scope") == current["scope"]
                             and saved.get("status") == current.get("status") == "complete"
                             and all(saved.get(k) == current.get(k) for k in
-                                    ("metrics", "n", "steps", "reference_sha256", "discovery"))
-                            and isinstance(old, dict) and new and new != old
-                            and (not old or (old.get("commit") == new.get("commit")
-                                             and (new.get("matched") or new.get("board"))))):
+                                    ("metrics", "n", "steps", "reference_sha256", "discovery")))
+                    if (not same_run or not isinstance(old, dict)
+                            or (old and old.get("commit") != new.get("commit"))):
+                        continue
+                    if new and new != old and (not old or new.get("matched") or new.get("board")):
                         checks[key] = {**saved, "comparison": new}
+                        upgraded = True
+                    if current.get("mae_reference") and "mae_reference" not in saved:
+                        checks[key] = {**checks[key], "mae_reference": current["mae_reference"]}
                         upgraded = True
             extra = dict(md=_json(run / "md-timing.json"), measuring=_json(run / "md-progress.json"))
             if done:
                 md_error = _json(run / "md-error.json")
                 if md_error:
-                    extra["md_error"] = md_error.get("kind")
+                    extra["md_error"] = safe_kind(md_error.get("kind"))
+                    issue = md_error.get("issue")
+                    if isinstance(issue, str) and issue in ISSUES:
+                        extra["md_issue"] = issue
             if extra["md"] or done:
                 extra["measuring"] = None
             end = after + 8192
@@ -527,7 +546,7 @@ def serve(root, registry=None, port=0, checkpoints=Path("checkpoints"), *,
                         or self.headers.get("Content-Encoding") is not None
                         or self.headers.get("Transfer-Encoding") is not None
                         or len(self.headers.get_all("Content-Length", [])) != 1
-                        or (not upload and (endpoint not in ("run", "import-checkpoint", "delete-run")
+                        or (not upload and (endpoint not in ("run", "list-checkpoints", "import-checkpoint", "delete-run")
                                             or path.query))):
                     return self.send_data(403, {"error": "Forbidden"})
                 length = self.headers.get("Content-Length", "0")
@@ -539,6 +558,8 @@ def serve(root, registry=None, port=0, checkpoints=Path("checkpoints"), *,
                 _check(0 < size <= 16384)
                 self.connection.settimeout(5)
                 req = json.loads(self.rfile.read(size))
+                if endpoint == "list-checkpoints":
+                    return self.send_data(200, studio.list_checkpoints(req))
                 if endpoint == "import-checkpoint":
                     return self.send_data(200, studio.add_checkpoint(req))
                 if endpoint == "delete-run":
@@ -574,8 +595,8 @@ def serve(root, registry=None, port=0, checkpoints=Path("checkpoints"), *,
                 return
             except (ValueError, RecursionError, OverflowError, TypeError, KeyError) as exc:
                 self.send_data(400, {"error": str(exc)[:130] if type(exc) is ValueError else "Invalid request"})
-            except OSError:
-                self.send_data(500, {"error": "로컬 실행 파일을 읽거나 생성할 수 없습니다."})
+            except OSError as exc:
+                self.send_data(500, {"error": "로컬 실행 파일을 읽거나 생성할 수 없습니다.", **issue_fields(exc)})
 
         do_GET = do_POST = handle_request
 

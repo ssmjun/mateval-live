@@ -6,7 +6,7 @@ function currentModel(){return config?.models.find(m=>m.id===$('model')?.value)}
 const scopeNames={full:'WBM 전체',sample:'WBM 표본',preview:'산화물 예제'};
 const benchmarkLabel = m => m.suites.length>1?'두 벤치마크':m.suites[0]==='discovery'?'Discovery 전용':'Matbench 전용';
 const friendly = m => ({chgnet_probe:'CHGNet',chgnet:'CHGNet 0.3.0',composition:'원소 임베딩',our_model:'사용자 모듈 예제'})[m?.id]||m?.label||'';
-const modelTitle = m => friendly(m)+(m.preset&&studio&&!m.installed?' · 설치 필요':'');
+const modelTitle = m => friendly(m).replaceAll('\u00b7',' ')+(m.preset&&studio&&!m.installed?' (설치 필요)':'');
 function historyLabel(r){
   const m=config.models.find(m=>m.id===r.model);
   const title=r.checkpoint==='chgnet-0.3.0.safetensors'?'CHGNet 0.3.0':r.checkpoint||friendly(m)||r.model;
@@ -14,7 +14,7 @@ function historyLabel(r){
   if(r.limit)parts.push((scopeNames[r.wbm_scope]||'WBM')+' '+number(r.limit)+'개');
   if(r.tasks?.length)parts.push(r.tasks.length===1?(labels[r.tasks[0].replace(/^matbench_/,'')]||r.tasks[0]):'Matbench '+r.tasks.length+'과제');
   const date=r.id.replace(/^(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)(\d\d)-.*$/,'$1.$2.$3  $4:$5:$6');
-  return {title,description:parts.join(' · '),date};
+  return {title,description:parts.join(', '),date};
 }
 function updateStudio(){
   if(!config||!$('model'))return;
@@ -27,7 +27,7 @@ function updateStudio(){
       const status=({running:'실행 중',complete:'완료',failed:'오류',interrupted:'중단'})[r.status]||r.status;
       return `<div class="recentItem"><button data-run="${esc(r.id)}" title="${esc(r.id)}">
         <div class="line"><b>${esc(title)}</b>${pill(status,r.status==='complete'?'':r.status==='failed'?'warn':'neutral')}</div>
-        <p>${esc(description)}</p><small>${esc(date)} · ${formatTime(r.elapsed,true)}</small>
+        <p>${esc(description)}</p><small>${esc(date)}, ${formatTime(r.elapsed,true)}</small>
         <strong>결과 열기 ↗</strong></button>
         ${r.status!=='running'?'<button class="deleteRun" data-delete="'+esc(r.id)+'" aria-label="'+esc(date)+' 실행 기록 삭제">삭제</button>':''}</div>`;
     }).join('')||'<p class="muted emptyHistory">아직 실행한 실험이 없습니다.</p>';
@@ -48,7 +48,7 @@ function historySetup(){
     if(!row||row.status==='running')return;
     const label=historyLabel(row);
     dialog.dataset.removeId=id;$('removeError').textContent='';
-    $('removeName').textContent=[label.title,label.description,label.date].filter(Boolean).join(' · ');
+    $('removeName').textContent=[label.title,label.description,label.date].filter(Boolean).join(', ');
     dialog.showModal();
   };
   $('keepRun').onclick=()=>dialog.close();
@@ -66,28 +66,27 @@ function historySetup(){
 }
 async function putWeight(file){
   if(!file||busyLaunch||importing)return;
+  $('importStatus').textContent='';
   const status=$('dropStatus');
   status.className='bad';
+  if(umaFile(file.name)){status.innerHTML=diagnosticCard('uma');return}
   const family=file.name.endsWith('.json')?'composition':file.name.endsWith('.safetensors')?'chgnet_probe':'';
   const target=config.models.find(m=>m.id===family&&m.can_import&&!m.disabled_reason);
-  if(!target){status.textContent='지원하는 CHGNet .safetensors 또는 원소 임베딩 .json 파일을 선택하세요.';return}
+  if(!target){status.innerHTML=diagnosticCard('file_type');return}
   const max=family==='composition'?1:8;
   if(!file.size||file.size>max*1048576){status.textContent='빈 파일은 사용할 수 없습니다. 최대 '+max+' MiB까지 지원합니다.';return}
-  if(extra.demo){status.textContent='미리보기에서는 전송하지 않습니다. Studio에 연결하면 서버에서 검증 후 추가됩니다.';return}
-  importing=true;fields();
-  $('model').disabled=true;$('addWeight').disabled=true;
+  if(extra.demo){status.textContent='미리보기에서는 파일을 전송하지 않아요. Studio에서 파일을 추가하세요.';return}
+  importBusy(true);
   try{
-    status.className='';status.textContent='파일 전송 및 검증 중…';
+    status.className='';status.textContent='파일을 올리고 형식을 확인하고 있어요…';
     const qs=new URLSearchParams({model:family,name:file.name});
     const res=await fetch('upload-checkpoint?'+qs,{method:'POST',body:file,headers:{'Content-Type':'application/octet-stream','X-MatFM':'1'}});
     const entry=await res.json();
-    if(!res.ok)throw Error(entry.error||'파일을 추가하지 못했습니다.');
-    const cfg=await callAPI('config');++readCount;config=cfg;
-    $('model').value=family;suiteOptions();$('checkpoint').value=entry.id;
-    if($('checkpoint').value!==entry.id)throw Error('목록을 새로고침한 후 선택하세요.');
-    lostWeight=false;status.textContent='✓ '+entry.name+' 추가 및 선택 완료';
-  }catch(err){status.className='bad';status.textContent=err.message}
-  finally{importing=false;$('model').disabled=false;$('addWeight').disabled=false;fields()}
+    if(!res.ok)throw Object.assign(Error(entry.error||'파일을 추가하지 못했습니다.'),{issue:entry.issue});
+    await refreshWeight(family,entry.id);
+    status.textContent=entry.name+' 파일을 선택했어요.';
+  }catch(err){status.className='bad';showIssue(status,err)}
+  finally{importBusy(false)}
 }
 function dropSetup(){
   const box=$('dropZone'), el=$('weightFile');
@@ -110,14 +109,6 @@ function scanOptions(fresh){
   $('weights').hidden=!m.requires_checkpoint;
   if(fresh){
     lostWeight=false;
-    if(studio){
-      $('remoteFile').hidden=!m.can_import;
-      $('importBox').hidden=true;
-      $('remoteFile').setAttribute('aria-expanded','false');
-      $('sourceURL').value='';
-      $('importStatus').textContent='';
-      $('importHint').textContent='공개 파일만 지원합니다. '+(m.id==='composition'?'원소 임베딩 JSON · 최대 1 MiB':'CHGNet Safetensors · 최대 8 MiB')+' · GitHub 또는 Hugging Face';
-    }
   }
   if(old&&!files.some(f=>f.id===old))lostWeight=true;
   $('checkpoint').innerHTML='<option value="">'+(files.length?'파일 선택':'호환되는 파일 없음')+'</option>'+
@@ -174,39 +165,46 @@ function fields(){
   const files=m.checkpoints||[], f=files.find(x=>x.id===d.checkpoint);
   const dir=m.id==='chgnet_probe'?'chgnet/':m.id==='composition'?'composition/':'';
   $('weightMeta').textContent=extra.demo?'예제 체크포인트':!studio?'설치 후 예제 생성 명령으로 준비할 수 있습니다.':
-    f?[(f.size>=1048576?fixed(f.size/1048576,2)+' MiB':fixed(f.size/1024,1)+' KiB'),new Date(f.mtime*1000).toLocaleString('ko-KR')+' 수정','서버 파일'].join('  ·  '):
+    f?[(f.size>=1048576?fixed(f.size/1048576,2)+' MiB':fixed(f.size/1024,1)+' KiB'),new Date(f.mtime*1000).toLocaleString('ko-KR')+' 수정','서버에 저장됨'].join('　'):
     '서버의 체크포인트 루트 아래 '+(dir||'등록된 하위 폴더')+'에 파일을 넣어 주세요. 5초마다 갱신됩니다.';
   $('pickTasks').hidden=!mb;$('pickCrystal').hidden=!wbm;$('mdValues').hidden=!md;
-  $('mdLabel').innerHTML=md&&d.md_steps>0&&d.dt_fs>0?`셀별 측정 ${physical(d.md_steps*d.dt_fs)} · 예열 10스텝 제외`:'';
+  $('mdLabel').innerHTML=md&&d.md_steps>0&&d.dt_fs>0?`셀당 시뮬레이션 시간 ${physical(d.md_steps*d.dt_fs)} (예열 10스텝 제외)`:'';
   $('nChosen').textContent=number(d.tasks.length)+' / '+(m.tasks?.length??config.tasks.length)+'개';
   const picked=d.tasks.map(k=>labels[k.replace(/^matbench_/,'')]||k);
-  $('selectedNames').textContent=picked.length?(picked.slice(0,2).join(' · ')+(picked.length>2?' 외 '+(picked.length-2)+'개':'')):'평가할 과제를 선택하세요';
+  $('selectedNames').textContent=picked.length?(picked.slice(0,2).join(', ')+(picked.length>2?' 외 '+(picked.length-2)+'개':'')):'평가할 과제를 선택하세요';
   $('addSDK').hidden=!(m.preset&&(!studio||!m.installed));
   $('sdkCmd').textContent=m.preset?'python -m pip install -e ".[all,'+m.preset+']"':'';
   const official=d.wbm_scope!=='preview',full=d.wbm_scope==='full';
-  const unsupported=m.preset&&(!official||!['mace_mpa','mattersim_5m'].includes(m.id))||f?.name==='chgnet-r2scan.safetensors';
-  $('benchWBM').textContent=$('enableWBM').disabled?'지원하지 않음':unsupported?'구조 최적화':'결정 안정성 · 구조 최적화';
-  $('scopeHint').textContent=(official?(full?'전체 실행은 오래 걸립니다. 첫 실행 시 원자료를 받습니다.':'고정 시드로 무작위 추출합니다.'):'3D 경로를 확인하는 예제입니다.')+
-    (unsupported?' 구조만 평가합니다.':full?' 에너지 기준을 확인한 모델만 안정성을 채점합니다.':' F1을 계산할 수 있으면 표본 내 참고 순위를 표시합니다.');
+  const unsupported=m.preset&&($('wbmScope').value==='preview'||!['mace_mpa','mattersim_5m'].includes(m.id))||f?.name==='chgnet-r2scan.safetensors';
+  const customWeights=m.id==='chgnet_probe'&&f&&f.name!=='chgnet-0.3.0.safetensors'&&!unsupported;
+  $('benchWBM').textContent=$('enableWBM').disabled?'지원하지 않음':unsupported?'구조 최적화':
+    customWeights?'구조 최적화, 안정성은 조건부':'결정 안정성 예측과 구조 최적화';
+  $('discoveryTasks').hidden=!wbm;
+  $('discoveryTasks').textContent=unsupported?
+    '이 설정에서는 5개 과제 중 WBM 구조 최적화 1개만 평가해요.':
+    customWeights?'5개 과제 중 WBM 구조 최적화를 평가해요. 에너지 기준이 맞으면 결정 안정성도 평가해요.':
+    '전체 5개 과제 중 WBM 데이터셋을 쓰는 2개만 평가해요.';
+  $('scopeHint').textContent=full?'처음 실행하면 WBM 데이터를 다운로드해요.':
+    official?'물질 수가 같으면 매번 같은 표본으로 평가해요.':'산화물 예제로 구조가 어떻게 변하는지 확인할 수 있어요.';
   $('rankSource').hidden=!full||unsupported;
-  $('methodNote').textContent=official?'FIRE · 최대 500스텝 · '+(m.id==='mattersim_5m'?'0.02':'0.05')+' eV/Å에서 조기 종료':'초기 구조 포함 · 고정 횟수';
+  $('methodNote').textContent=official?'최대 힘이 '+(m.id==='mattersim_5m'?'0.02':'0.05')+' eV/Å 미만이면 멈춰요':'초기 구조 평가도 포함해요';
   $('modelTag').textContent=benchmarkLabel(m);
   $('selectedModel').textContent=(m.id==='chgnet_probe'&&f?.name==='chgnet-0.3.0.safetensors')?'CHGNet 0.3.0':friendly(m);
   const captions={
-    chgnet_probe:'Discovery는 에너지·힘·응력을 직접 계산합니다. Matbench는 CHGNet 특징으로 과제별 예측기를 따로 학습합니다.',
+    chgnet_probe:'Discovery는 에너지와 힘, 응력을 계산해요. Matbench는 과제별 예측기를 따로 학습해요.',
     composition:'원소별 특징을 고정하고 과제와 폴드마다 새 예측기를 학습합니다. 입력은 원소 비율입니다.',
     both:'물성 예측은 ExtraTrees, 구조 최적화와 MD는 CHGNet을 사용합니다. 장치 선택은 CHGNet에 적용됩니다.',
     baseline:'원소별 원자 비율로 다섯 폴드에서 ExtraTrees를 각각 학습합니다.',
     chgnet:'내장 CHGNet 0.3.0 가중치로 구조를 최적화합니다.'
   };
-  $('modelCaption').textContent=m.preset?'공개 가중치 · MIT   /   첫 실행 시 서버에 다운로드합니다.':captions[m.id]||'서버에 등록한 Python 모듈로 지원 과제를 평가합니다.';
+  $('modelCaption').textContent=m.preset?'처음 실행하면 모델 가중치를 서버에 다운로드해요.':captions[m.id]||'서버에 등록한 Python 모듈로 지원 과제를 평가합니다.';
   const plan=[];
-  $('planModel').textContent=(f?.name||m.label).replace(/\.safetensors$|\.json$/,'');
+  $('planModel').textContent=(f?.name||m.label).replaceAll('\u00b7',' ').replace(/\.safetensors$|\.json$/,'');
   $('planDevice').textContent=d.device.toUpperCase();
-  if(wbm)plan.push([scopeNames[d.wbm_scope],number(d.limit)+'개 · '+(official?'최대 500스텝':number(d.steps)+'회')]);
-  if(mb)plan.push(['Matbench v0.1',number(d.tasks.length)+'개 과제 · '+number(d.tasks.length*5)+'개 폴드']);
-  if(md)plan.push(['별도 MD 속도 측정','10 / 80원자 · 셀별 '+number(d.md_steps)+'스텝']);
-  plan.push(['검산 및 저장','리포트 · 점수 · 실행 기록']);
+  if(wbm)plan.push([scopeNames[d.wbm_scope],number(d.limit)+'개, 구조당 '+(official?'최대 500스텝':number(d.steps)+'회')]);
+  if(mb)plan.push(['Matbench v0.1',number(d.tasks.length)+'개 과제, '+number(d.tasks.length*5)+'개 폴드']);
+  if(md)plan.push(['별도 MD 속도 측정','10원자와 80원자 셀에서 각각 '+number(d.md_steps)+'스텝']);
+  plan.push(['결과 확인 및 저장','점수와 실행 기록, 리포트']);
   $('planList').innerHTML=plan.map(([a,b],i)=>`<li><span>${i+1}</span><div><b>${esc(a)}</b><small>${esc(b)}</small></div></li>`).join('');
   $('formHint').textContent=msg;
   const running=!!config.runs?.some(r=>r.status==='running');
@@ -229,20 +227,20 @@ function setupScope(){
   $('nWBM').max=limit;$('nWBM').min=all?256963:1;$('nWBM').readOnly=all;
   $('nSteps').value=preview?80:500;$('nSteps').readOnly=!preview;
   $('stepName').textContent=preview?'구조당 평가 횟수':'최대 최적화 스텝';
-  $('countRange').textContent=all?'256,963개 전체 · 고정':'최소 1개 ~ 최대 '+number(limit)+'개';
+  $('countRange').textContent=all?'WBM 전체 물질':'1개부터 '+number(limit)+'개까지';
   $('presets').innerHTML=(all?[]:preview?[3,12,48,96]:[1,96,1000,10000,256962]).map(x=>'<button data-count="'+x+'">'+number(x)+'</button>').join('');
 }
 function drawStudio(){
   const models=config.models;
   const first=models.find(m=>m.id==='chgnet_probe'&&!m.disabled_reason&&m.checkpoints?.some(f=>f.name==='chgnet-0.3.0.safetensors'))||
     models.find(m=>!m.disabled_reason&&m.checkpoints?.length)||models.find(m=>m.id==='chgnet')||models.find(m=>!m.disabled_reason);
-  const section=(name,set)=>set.length?`<optgroup label="${name}">${set.map(m=>`<option value="${esc(m.id)}" ${m.disabled_reason||studio&&m.preset&&!m.installed?'disabled':''}>${esc(m.disabled_reason?friendly(m)+' · 미지원':modelTitle(m))}</option>`).join('')}</optgroup>`:'';
+  const section=(name,set)=>set.length?`<optgroup label="${name}">${set.map(m=>`<option value="${esc(m.id)}" ${m.disabled_reason||studio&&m.preset&&!m.installed?'disabled':''}>${esc(m.disabled_reason?friendly(m)+' (미지원)':modelTitle(m))}</option>`).join('')}</optgroup>`:'';
   const rest=models.filter(m=>m!==first&&m.id!=='both'&&!(first.id==='chgnet_probe'&&m.id==='chgnet'));
   const options=section('기본 모델',[first])+section('Matbench 전용',rest.filter(m=>m.suites.length===1&&m.suites.includes('matbench')))+
       section('Discovery 전용',rest.filter(m=>m.suites.length===1&&m.suites.includes('discovery')))+
       section('등록한 모델',rest.filter(m=>m.suites.length!==1));
   $('studio').innerHTML=`<div class="heading studioHead"><div><h1>${studio?'새 실험':'실행 설정'}</h1>
-     <p class="muted">${extra.demo?'미리보기 · 예제 결과만 열립니다. 파일은 전송되지 않습니다.':studio?'모델과 평가할 벤치마크를 선택하세요.':'저장된 리포트에서 서버용 명령을 만들 수 있습니다.'}</p></div>
+     <p class="muted">${extra.demo?'저장된 CHGNet 예제를 볼 수 있어요. 실제 계산이나 다운로드는 하지 않아요.':studio?'모델과 평가할 벤치마크를 선택하세요.':'설정을 고르면 서버에서 실행할 명령을 만들 수 있어요.'}</p></div>
      ${studio?'<button class="btn" id="historyJump">↺ 이전 실행 보기 <b id="runsTotal"></b></button>':''}</div>
    <div class="launchGrid"><div>
    <section class="card pad setupCard">
@@ -250,35 +248,39 @@ function drawStudio(){
    <div class="selectGrid"><div class="modelBox"><b id="selectedModel"></b><span class="pill" id="modelTag"></span>
    <select id="model" hidden aria-label="다른 모델 선택">${options}</select></div>
    <label>장치<select id="device"></select></label></div>
-   <div id="weights"><div class="line"><label for="checkpoint">체크포인트</label><div class="fileTools"><span id="fileCount"></span>${studio?'<button id="remoteFile" aria-expanded="false" aria-controls="importBox" class="jump" hidden>＋ 링크로 추가</button>':''}</div></div>
-    <select id="checkpoint"></select><small id="weightMeta"></small>
-    ${studio?`<div id="importBox" hidden>
-      <label for="sourceURL">공개 체크포인트 주소</label>
-      <div class="fileTools"><input id="sourceURL" type="url" autocomplete="off" maxlength="2048" spellcheck="false" placeholder="https://…" aria-describedby="importHint">
-      <button class="btn" id="addWeight">가져오기</button></div>
-      <small id="importHint"></small><small>인증 정보나 비공개 링크는 입력하지 마세요.</small>
-    </div><div role="status" id="importStatus"></div>`:''}</div>
+   <div id="weights"><div class="line"><label for="checkpoint">체크포인트</label><span id="fileCount"></span></div>
+    <select id="checkpoint"></select><small id="weightMeta"></small></div>
    <p class="muted" id="modelCaption"></p>
     ${studio?`<input type="file" accept=".safetensors,.json" id="weightFile" hidden>
-    <button type="button" id="dropZone"><b>＋ 체크포인트를 놓거나 파일 선택</b><small>CHGNet .safetensors · 8 MiB 이내　/　원소 임베딩 .json · 1 MiB 이내</small></button>
-    <div role="status" id="dropStatus"></div>`:''}
+    <div class="weightInputs">
+    <button type="button" id="dropZone"><b>체크포인트를 여기에 놓거나 <u>파일을 선택하세요</u></b>
+      <small>CHGNet .safetensors (최대 8 MiB)　원소 임베딩 .json (최대 1 MiB)</small></button>
+    <div role="status" id="dropStatus"></div>
+    <div id="importBox">
+      <div class="fileTools"><input id="sourceURL" aria-label="Hugging Face 또는 GitHub 주소" type="url" autocomplete="off" maxlength="2048" spellcheck="false" placeholder="Hugging Face 링크 입력" aria-describedby="importStatus">
+      <button class="btn" type="button" id="addWeight">가져오기</button></div>
+      <div id="repoFiles" hidden><label for="repoFile">가져올 파일</label><select id="repoFile"></select></div>
+      <div role="status" id="importStatus"></div>
+      <div id="recentLinks"></div>
+    </div></div>`:''}
    <div id="addSDK" hidden><code id="sdkCmd" class="setup"></code><small>MACE와 MatterSim을 함께 쓸 때는 각각 별도 가상환경에 설치하세요. 준비 후 Studio를 다시 시작하세요.</small></div>
    </section>
    <section class="card pad setupCard">
    <div class="line"><h2>평가 범위</h2><small>중복 선택 가능</small></div>
    <div id="chooseSuites"><label><input id="enableWBM" type="checkbox"><span>Matbench Discovery<small id="benchWBM"></small></span></label>
    <label><input id="enableMB" type="checkbox"><span>Matbench<small id="benchMB"></small></span></label></div>
+   <p id="discoveryTasks" role="status" hidden></p>
    <details id="pickTasks"><summary><span>Matbench <small id="nChosen"></small></span><span id="selectedNames"></span></summary>
    <div class="line taskTools"><span class="muted">과제마다 공식 5개 폴드를 사용합니다.</span><button id="allTasks" class="jump">전체 선택 / 해제</button></div>
    <div id="taskSet">${config.tasks.map(k=>`<label><input type="checkbox" value="${esc(k)}"><span>${esc(labels[k.replace(/^matbench_/,'')]||k)}<small>${esc(k.replace(/^matbench_/,''))}</small></span></label>`).join('')}</div>
-   <p class="muted">처음 실행할 때 데이터를 내려받습니다. 구조가 많은 과제는 오래 걸릴 수 있습니다.</p></details>
-   <div id="pickCrystal"><div class="line"><h3>WBM 평가 범위</h3><select id="wbmScope" aria-label="WBM 평가 범위"><option value="full">전체 · 256,963개</option><option value="sample">일부 · 직접 지정</option><option value="preview">예제 · 산화물 1~96개</option></select></div>
+   <p class="muted">처음 실행하면 선택한 과제의 데이터를 다운로드해요.</p></details>
+   <div id="pickCrystal"><div class="line"><h3>WBM 평가 범위</h3><select id="wbmScope" aria-label="WBM 평가 범위"><option value="full">전체 (256,963개)</option><option value="sample">일부 직접 지정</option><option value="preview">산화물 예제 (1~96개)</option></select></div>
     <div class="wbmInputs"><label>물질 수<input type="number" inputmode="numeric" id="nWBM"><small id="countRange"></small></label>
     <label><span id="stepName"></span><input type="number" min="1" max="10000" inputmode="numeric" id="nSteps"><small id="methodNote"></small></label></div>
     <div id="presets"></div>
     <p class="muted" id="scopeHint"></p>
-    <p class="rankNote" id="rankSource" hidden>순위 기준 · <a href="https://matbench-discovery.materialsproject.org/?sort=-F1" target="_blank" rel="noopener noreferrer">공식 F1 표 ↗</a> · 고유 원형 215,488개 · 힘 예측 모델</p>
-    <label class="flex"><input type="checkbox" id="timeMD"> MD 속도도 측정하기 <small>10원자 · 80원자</small></label>
+    <p class="rankNote" id="rankSource" hidden><a href="https://matbench-discovery.materialsproject.org/?sort=-F1" target="_blank" rel="noopener noreferrer">공식 F1 표 ↗</a> (고유 원형 215,488개, 힘 예측 모델)</p>
+    <label class="flex"><input type="checkbox" id="timeMD"> MD 속도도 측정하기 <small>10원자와 80원자</small></label>
     <div id="mdValues"><div class="inputs"><label>셀별 MD 스텝<input type="number" id="nMD" value="60" min="1"></label><label>Δt<input type="number" min="0.001" step="any" value="1" id="dtMD">fs</label></div><div class="muted" id="mdLabel"></div></div>
    </div></section>
    <details class="quickHelp"><summary>${studio?'내 체크포인트 연결하기':'서버에서 시작하기'}</summary>
@@ -321,46 +323,7 @@ function drawStudio(){
     const on=!boxes.every(b=>b.checked);boxes.forEach(b=>b.checked=on);fields();
   };
   if(studio){
-    historySetup();dropSetup();
-    $('remoteFile').onclick=()=>{
-      const open=$('importBox').hidden;
-      $('importBox').hidden=!open;
-      $('remoteFile').setAttribute('aria-expanded',String(open));
-      $('importStatus').textContent='';
-      if(open)$('sourceURL').focus();else $('sourceURL').value='';
-    };
-    $('sourceURL').onkeydown=e=>{
-      if(e.key==='Enter'){e.preventDefault();$('addWeight').click()}
-      else if(e.key==='Escape')$('remoteFile').click();
-    };
-    $('addWeight').onclick=async()=>{
-      if(importing||busyLaunch||!currentModel()?.can_import)return;
-      const url=$('sourceURL').value.trim(), model=currentModel().id, note=$('importStatus');
-      const controls=['model','checkpoint','remoteFile','sourceURL','addWeight','rescan'];
-      note.className='bad';
-      if(extra.demo){note.textContent='미리보기에서는 다운로드하지 않습니다.';return}
-      if(!url.startsWith('https://')){note.textContent='https://로 시작하는 공개 파일 링크를 입력하세요.';return}
-      importing=true;
-      controls.forEach(k=>$(k).disabled=true);
-      note.className='';note.textContent='파일을 받아 호환성을 확인하고 있습니다…';fields();
-      try{
-        const file=await callAPI('import-checkpoint',{model,url});
-        const updated=await callAPI('config');
-        ++readCount;config=updated;
-        scanOptions(true);
-        if(!currentModel().checkpoints.some(f=>f.id===file.id))throw Error('목록을 새로고침해 추가한 파일을 선택하세요.');
-        $('checkpoint').value=file.id;lostWeight=false;
-        note.textContent='✓ '+file.name+' 선택 완료';
-      }catch(e){
-        note.className='bad';
-        note.textContent=e.message;
-      }finally{
-        importing=false;
-        controls.forEach(k=>$(k).disabled=false);
-        $('checkpoint').disabled=!currentModel()?.checkpoints?.length;
-        fields();
-      }
-    };
+    historySetup();dropSetup();linkSetup();
   }
   $('launch').onclick=async()=>{
     if(!studio){
@@ -376,7 +339,7 @@ function drawStudio(){
     busyLaunch=true;$('launchError').textContent='';fields();
     try{
       const ans=await callAPI('run',plan.data);openRun(ans.id);await getConfig();
-    }catch(e){$('launchError').textContent=e.message;await getConfig()}
+    }catch(e){showIssue($('launchError'),e);await getConfig()}
     finally{busyLaunch=false;fields()}
   };
   suiteOptions();updateStudio();
@@ -391,19 +354,19 @@ async function getConfig(){
     if(!$('model'))drawStudio();
     if(view==='studio')$('message').hidden=true;
     updateStudio();
-  }catch(e){showAlert('서버에 연결할 수 없습니다. '+e.message)}
+  }catch(e){showAlert('',e.issue||'connection')}
 }
 function configureOffline(){
   const tasks=Object.keys(labels).filter(k=>k!=='WBM').map(k=>'matbench_'+k);
   const files=names=>names.map(name=>({id:name,name}));
   const both=['matbench','discovery'],devices=['cpu','cuda'];
   config={tasks,models:[
-    {id:'chgnet_probe',module:'examples.chgnet_probe',label:'CHGNet · 체크포인트',suites:both,devices,requires_checkpoint:true,checkpoints:files(['chgnet-0.3.0.safetensors','chgnet-r2scan.safetensors'])},
-    {id:'mace_mpa',label:'MACE-MPA-0 · Medium',preset:'mace',suites:['discovery'],devices,module:'examples.mace_mpa'},
-    {id:'mace_mp',label:'MACE-MP-0b3 · Medium',preset:'mace',suites:['discovery'],devices,module:'examples.mace_mp'},
-    {id:'mattersim_1m',label:'MatterSim v1 · 1M',preset:'mattersim',suites:['discovery'],devices,module:'examples.mattersim_1m'},
-    {id:'mattersim_5m',label:'MatterSim v1 · 5M',preset:'mattersim',suites:['discovery'],devices,module:'examples.mattersim_5m'},
-    {id:'composition',module:'examples.composition_weights',label:'조성 기반 예제 · 체크포인트',suites:['matbench'],requires_checkpoint:true,checkpoints:files(['periodic-pca-3.json','periodic-pca-6.json'])},
+    {id:'chgnet_probe',module:'examples.chgnet_probe',label:'CHGNet, 체크포인트',suites:both,devices,requires_checkpoint:true,checkpoints:files(['chgnet-0.3.0.safetensors','chgnet-r2scan.safetensors'])},
+    {id:'mace_mpa',label:'MACE-MPA-0 Medium',preset:'mace',suites:['discovery'],devices,module:'examples.mace_mpa'},
+    {id:'mace_mp',label:'MACE-MP-0b3 Medium',preset:'mace',suites:['discovery'],devices,module:'examples.mace_mp'},
+    {id:'mattersim_1m',label:'MatterSim v1 1M',preset:'mattersim',suites:['discovery'],devices,module:'examples.mattersim_1m'},
+    {id:'mattersim_5m',label:'MatterSim v1 5M',preset:'mattersim',suites:['discovery'],devices,module:'examples.mattersim_5m'},
+    {id:'composition',module:'examples.composition_weights',label:'조성 기반 예제, 체크포인트',suites:['matbench'],requires_checkpoint:true,checkpoints:files(['periodic-pca-3.json','periodic-pca-6.json'])},
     {id:'both',label:'ExtraTrees + CHGNet',suites:both,devices},
     {id:'baseline',label:'ExtraTrees',suites:['matbench']},
     {id:'chgnet',label:'CHGNet 0.3.0',suites:['discovery'],devices}
@@ -411,3 +374,136 @@ function configureOffline(){
   $('studioTab').hidden=false;$('studioTab').textContent='실행 설정';drawStudio();
 }
 setInterval(()=>{if(studio&&view==='studio'&&!document.hidden&&!busyLaunch&&!importing)getConfig()},5000);
+
+function chooseWeight(family,id){
+  const model=config.models.find(m=>m.id===family&&m.can_import&&!m.disabled_reason);
+  const file=model?.checkpoints.find(f=>f.id===id);
+  if(!file)return false;
+  if(currentModel()!==model){$('model').value=family;suiteOptions()}
+  else scanOptions(false);
+  $('checkpoint').value=id;
+  if($('checkpoint').value!==id)return false;
+  lostWeight=false;fields();
+  return true;
+}
+async function refreshWeight(family,id){
+  const cfg=await callAPI('config');++readCount;config=cfg;
+  if(!chooseWeight(family,id))throw Error('목록을 새로고침한 뒤 파일을 선택하세요.');
+}
+function importBusy(on){
+  importing=on;
+  for(const id of ['model','sourceURL','addWeight','repoFile','dropZone'])$(id).disabled=on;
+  fields();
+}
+function recentCheckpoints(){
+  // Keep only normalized public addresses and local file revisions. Never include them in reports.
+  const key='matfm-live.links.v1'+(extra.demo?'.demo':'');
+  let links=[];
+  try{
+    const stored=JSON.parse(localStorage.getItem(key));
+    if(Array.isArray(stored))for(const row of stored){
+      const link=parseCheckpointLink(row?.url);
+      if(!link.url||links.some(item=>item.url===link.url))continue;
+      links.push({url:link.url,id:/^[a-f0-9]{64}$/.test(row.id)?row.id:''});
+      if(links.length===5)break;
+    }
+  }catch{} // Private windows and file previews can disable storage.
+  function save(){
+    try{
+      if(links.length)localStorage.setItem(key,JSON.stringify(links));
+      else localStorage.removeItem(key);
+    }catch{}
+  }
+  return {
+    get entries(){return links},
+    remember(url,id=''){
+      const link=parseCheckpointLink(url);
+      if(!link.url)return;
+      url=link.url;
+      links=[{url,id},...links.filter(item=>item.url!==url)].slice(0,5);save();
+    },
+    remove(url){links=links.filter(item=>item.url!==url);save()}
+  };
+}
+function linkSetup(){
+  const input=$('sourceURL'),button=$('addWeight'),status=$('importStatus');
+  const select=$('repoFile'),history=recentCheckpoints();
+  function reset(){
+    $('repoFiles').hidden=true;select.replaceChildren();
+    $('dropStatus').textContent='';status.className='';status.textContent='';
+  }
+  function hint(issue){
+    if(issue==='credentials')input.value='';
+    status.className='bad';status.innerHTML=diagnosticCard(issue);
+  }
+  function renderLinks(){
+    const box=$('recentLinks');
+    box.replaceChildren();
+    if(!history.entries.length)return;
+    const title=document.createElement('h3');title.textContent='최근 링크';box.append(title);
+    for(const {url,id} of history.entries){
+      const row=document.createElement('div');row.className='recentLink';
+      const open=document.createElement('button'),remove=document.createElement('button');
+      open.type=remove.type='button';open.title=url;
+      open.textContent=url.replace(/^https:\/\/(?:huggingface\.co\/)?/,'');
+      open.onclick=()=>{
+        if(importing||busyLaunch)return;
+        reset();input.value=url;input.focus();
+        const model=id&&config.models.find(m=>m.checkpoints?.some(f=>f.id===id));
+        if(model&&chooseWeight(model.id,id))status.textContent='서버에 저장된 체크포인트를 선택했어요.';
+      };
+      remove.textContent='×';remove.title='링크 기록 삭제';
+      remove.setAttribute('aria-label',open.textContent+' 링크 기록 삭제');
+      remove.onclick=()=>{
+        if(importing)return;
+        history.remove(url);renderLinks();
+        if(input.value===url){input.value='';reset()}
+        input.focus();
+      };
+      row.append(open,remove);box.append(row);
+    }
+  }
+  input.oninput=()=>{
+    reset();
+    const {issue}=parseCheckpointLink(input.value);
+    if(issue==='uma'||issue==='credentials')hint(issue);
+  };
+  input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();button.click()}};
+  button.onclick=async()=>{
+    if(importing||busyLaunch)return;
+    const source=parseCheckpointLink(input.value);
+    if(source.issue){hint(source.issue);return}
+    $('dropStatus').textContent='';status.className='';
+    if(extra.demo){
+      history.remember(source.url);renderLinks();
+      status.textContent='미리보기에는 링크만 남아요. 파일을 받으려면 Studio에서 같은 주소를 입력하세요.';
+      return;
+    }
+    importBusy(true);
+    try{
+      let file=source;
+      if(source.repo){
+        if(!select.options.length){
+          status.textContent='모델 파일을 찾고 있어요…';
+          const {files}=await callAPI('list-checkpoints',{url:source.url});
+          for(const item of files)select.add(new Option(item.name,item.url));
+          if(files.length>1){
+            $('repoFiles').hidden=false;
+            status.textContent='파일을 하나 고르고 가져오기를 눌러 주세요.';return;
+          }
+        }
+        file=parseCheckpointLink(select.value);
+      }
+      if(file.issue){hint(file.issue);return}
+      const {family,url}=file;
+      if(!family||!config.models.some(m=>m.id===family&&m.can_import&&!m.disabled_reason)){hint('file_type');return}
+      status.textContent='파일을 받아 형식을 확인하고 있어요…';
+      const entry=await callAPI('import-checkpoint',{model:family,url});
+      await refreshWeight(family,entry.id);
+      history.remember(source.url,entry.id);renderLinks();
+      input.value='';reset();status.textContent=entry.name+' 파일을 선택했어요.';
+    }catch(error){status.className='bad';showIssue(status,error)}
+    finally{importBusy(false);if(!$('repoFiles').hidden)select.focus()}
+  };
+  renderLinks();
+}

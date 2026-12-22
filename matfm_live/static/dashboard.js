@@ -5,8 +5,8 @@ const extra=JSON.parse($('reference').textContent)||{};
 const labels={
   expt_gap:'실험 밴드갭',mp_gap:'계산 밴드갭',mp_e_form:'형성 에너지',perovskites:'페로브스카이트 형성 에너지',
   log_gvrh:'전단 탄성률',log_kvrh:'체적 탄성률',steels:'강철 항복 강도',dielectric:'굴절률',phonons:'포논 주파수',
-  jdft2d:'2D 소재 박리 에너지',expt_is_metal:'금속 여부 · 실험',mp_is_metal:'금속 여부 · 계산',glass:'유리 형성 여부',
-  WBM:'결정 구조 최적화 · WBM'
+  jdft2d:'2D 소재 박리 에너지',expt_is_metal:'금속 여부(실험)',mp_is_metal:'금속 여부(계산)',glass:'유리 형성 여부',
+  WBM:'WBM 구조 최적화'
 };
 const mLabels={r2:'R² ↑',mae:'MAE ↓',rocauc:'ROC AUC ↑',balanced_accuracy:'균형 정확도 ↑',f1:'F1 ↑',accuracy:'정확도 ↑',mape:'MAPE ↓',max_error:'최대 오차 ↓',rmsd_auc:'RMSD AUC ↑',convergence:'수렴률 ↑',precision:'정밀도 ↑',recall:'재현율 ↑',daf:'DAF ↑'};
 let detailFrom='overview', previousScroll=0, flowInitialized=false;
@@ -76,7 +76,7 @@ function liveBlock(){
   const run=items().find(j=>reportOf(j).status==='running');
   if(extra.measuring&&fetching){
     const o=extra.measuring;
-    return `<div class="running line"><div><b>MD 처리 시간 측정 중 · ${+o.atoms}개 원자</b><small>${o.step?'현재 '+o.step+' / '+o.steps+'스텝 · 물리 시간 '+physical(o.step*o.dt_fs):'모델 준비 및 예열 중'}</small></div><span>${o.step?fixed(o.mean,4)+'초/step · 실측 '+formatTime(o.step*o.mean)+' · 이 셀의 남은 시간 약 '+formatTime((o.steps-o.step)*o.mean):'첫 측정 대기'}</span></div>`;
+    return `<div class="running line"><div><b>MD 처리 시간 측정 중, ${+o.atoms}개 원자</b><small>${o.step?'현재 '+o.step+' / '+o.steps+'스텝, 물리 시간 '+physical(o.step*o.dt_fs):'모델 준비 및 예열 중'}</small></div><span>${o.step?fixed(o.mean,4)+'초/step, 실측 '+formatTime(o.step*o.mean)+', 이 셀의 남은 시간 약 '+formatTime((o.steps-o.step)*o.mean):'첫 측정 대기'}</span></div>`;
   }
   if(!run||!fetching)return '';
   const d=isDiscovery(run),done=d?wbmTally(run).done:run.folds.length,total=run.task.total||0;
@@ -97,7 +97,9 @@ function updateStatus(){
   $('points').disabled=!detail||!ready(active);
   $('dlRef').hidden=!extra.card;
   if(!loading&&(!studio||config))$('message').hidden=true;
-  if(extra.md_error){$('message').hidden=false;$('message').textContent='MD 속도 측정 실패 · '+extra.md_error}
+  if(extra.md_error&&view==='time'){
+    $('message').hidden=false;$('message').innerHTML=runIssues([],extra);
+  }
   $('exportToggle').disabled=loading||!items().length;
   $('exportToggle').hidden=view==='studio';
   $('resultBack').hidden=!['report','time'].includes(view);
@@ -133,14 +135,15 @@ function render(){
     resize?.disconnect();resize=null;stageJob=null;
     $('clock').textContent=fetching?'실시간으로 갱신 중':'표시된 범위의 평가 기록';
   }
-  if(view==='studio'){updateStudio();$('clock').textContent=studio?'실행 결과는 서버의 출력 폴더에 자동 저장됩니다.':'오프라인 리포트 · 설정 미리보기';return}
+  if(view==='studio'){updateStudio();$('clock').textContent=studio?'실행 결과는 서버의 출력 폴더에 자동 저장됩니다.':'오프라인 리포트 설정';return}
   if(view==='overview')overview();
   else if(view==='explorer')renderExplorer();
   else if(view==='detail'){
     if(!active)return;
     $('taskFlow').innerHTML=taskFlow(active);renderDetail();
     const r=reportOf(active);
-    if(r.reason){$('message').hidden=false;$('message').textContent=r.reason}
+    if(r.status==='failed'){$('message').hidden=false;$('message').innerHTML=runIssues([active])}
+    else if(r.reason){$('message').hidden=false;$('message').textContent=r.reason}
   }else if(view==='time')timePage();
   else paper();
 }
@@ -154,7 +157,7 @@ function cardSummary(){
   if(mbs().length>1&&!wbms().length){
     info.push(`<div class="overviewCard"><div class="overline">Matbench 완료</div><div class="big">${n}<small> / ${totalTasks} 과제</small></div>
        <div class="ticks">${Array.from({length:totalTasks},(_,i)=>'<i class="'+(i<n?'yes':'')+'"></i>').join('')}</div>
-       <div class="footnote">${number(finished.reduce((s,j)=>s+reportOf(j).n,0))}개 예측 · ${finished.length*5}개 폴드</div></div>`);
+       <div class="footnote">${number(finished.reduce((s,j)=>s+reportOf(j).n,0))}개 예측, ${finished.length*5}개 폴드</div></div>`);
     if(worst){
       const hi=reportOf(worst).scaled_error;
       info.push(`<button data-job="${ix(worst)}" class="overviewCard linkcard ${hi>1?'caution':''}"><div class="overline">가장 큰 상대 오차 <span>↗</span></div>
@@ -163,9 +166,9 @@ function cardSummary(){
     }
   }
   if(c)info.push(`<button class="overviewCard linkcard timed" data-view="time">
-      <div class="overline">MD · 스텝당 실측 평균 <span>↗</span></div><div class="big">${fixed(c.mean_s,3)}<small> 초/step</small></div>
-      <div class="mainlabel">${+c.atoms}개 원자 · ${esc(String(extra.md.device).toUpperCase())}</div>
-      <div class="footnote">${number(c.steps)}스텝 실측 ${fixed(c.measured_wall_s,2)}초 · Δt ${+c.dt_fs} fs</div></button>`);
+      <div class="overline">MD 스텝당 실측 평균 <span>↗</span></div><div class="big">${fixed(c.mean_s,3)}<small> 초/step</small></div>
+      <div class="mainlabel">${+c.atoms}개 원자, ${esc(String(extra.md.device).toUpperCase())}</div>
+      <div class="footnote">${number(c.steps)}스텝 실측 ${fixed(c.measured_wall_s,2)}초, Δt ${+c.dt_fs} fs</div></button>`);
   else if(mbs().length>1&&!wbms().length){
     const slow=items().filter(x=>ready(x)&&duration(x)!=null).sort((a,b)=>duration(b)-duration(a))[0];
     if(slow)info.push(`<button class="overviewCard linkcard timed" data-view="time"><div class="overline">최장 소요 과제 <span>↗</span></div>
@@ -178,7 +181,7 @@ function overview(){
   const names=unique(all.map(j=>presetNames[j.meta.model]||j.meta.checkpoint||modelName(j)).filter(Boolean));
   const device=unique(all.map(j=>j.meta.device?.toUpperCase()).filter(Boolean));
   const elapsed=all.length===1&&ready(all[0])?formatTime(duration(all[0])):'';
-  $('runInfo').textContent=[names.join(' · '),device.join(' / '),elapsed,error?'미완료 '+error+'건':''].filter(Boolean).join('  ·  ');
+  $('runInfo').textContent=[names.join(', '),device.join(' / '),elapsed,error?'미완료 '+error+'건':''].filter(Boolean).join('　');
   $('flowCount').textContent=all.filter(ready).length+' / '+all.length+' 완료';
   if(!flowInitialized&&all.length){
     $('flowPanel').open=fetching||!!error;flowInitialized=true;
@@ -188,10 +191,11 @@ function overview(){
   $('highlights').hidden=!$('highlights').childElementCount;
   $('flow').innerHTML=runFlow();
   $('monitor').innerHTML=liveBlock();
+  $('runIssues').innerHTML=runIssues(all,extra);
   $('timePair').innerHTML=mdStatic();
   $('mbPanel').hidden=!list.length;
-  $('mblabel').textContent='v0.1   ·   공식 5개 분할';
-  $('scaleNote').innerHTML='표시된 예상 순위는 해당 날짜에 공개된 같은 과제·지표의 점수와 내 결과를 합친 비교입니다. 분류 ROC AUC는 확률을 제출한 모델만 포함합니다. 주요 오류에서 최대 절대 오차가 발생한 시료나 분류 오판 건수를 선택하면 물질별 결과가 열립니다. 상대 오차는 <b>1.0이 기준</b>이며 작을수록 좋습니다. 회귀는 MAE ÷ 전체 정답의 평균 절대편차(MAD), 분류는 (1 − 균형 정확도) ÷ 0.5입니다. 행을 누르면 개별 예측과 폴드별 결과가 열립니다.';
+  $('mblabel').textContent='v0.1 공식 5개 분할';
+  $('scaleNote').innerHTML='표시된 예상 순위는 해당 날짜에 공개된 같은 과제와 지표의 점수와 내 결과를 합친 비교입니다. 분류 ROC AUC는 확률을 제출한 모델만 포함합니다. 주요 오류에서 최대 절대 오차가 발생한 시료나 분류 오판 건수를 선택하면 물질별 결과가 열립니다. 상대 오차는 <b>1.0이 기준</b>이며 작을수록 좋습니다. 회귀는 MAE ÷ 전체 정답의 평균 절대편차(MAD), 분류는 (1 − 균형 정확도) ÷ 0.5입니다. 행을 누르면 개별 예측과 폴드별 결과가 열립니다.';
   drawTable();
   const expanded=new Set([...$('discoPanel').querySelectorAll('[data-scope][open]')].map(el=>el.dataset.scope));
   $('discoPanel').innerHTML=wbms().map(j=>disco(j,false)).join('');
@@ -215,7 +219,7 @@ function drawTable(){
     const unit=esc(a.unit==='unitless'?'':a.unit);
     const scale=a.scaled_error;
     const metric=cl?'ROC AUC ↑':'MAE ↓';
-    const name=`<b>${esc(taskName(j))}</b><small>${esc(slug(j))}${byModel?' · '+esc(modelName(j)):''}</small>`;
+    const name=`<b>${esc(taskName(j))}</b><small>${esc(slug(j))}${byModel?', '+esc(modelName(j)):''}</small>`;
     const mid=flag?`<strong>${fmt(a,key)}</strong> <small>± ${metricVal(key,a.std[key])}</small>`:
        (a.status==='running'&&j.folds.length?'잠정 '+fixed(mean(j.folds.map(x=>x.score)),4):'—');
     return `<tr class="taskRow" data-job="${ix(j)}" tabindex="0">
@@ -227,7 +231,7 @@ function drawTable(){
     <td>${flag?`<div class="meter ${scale>1?'weak':''}"><span><i style="width:${100*scale/cap}%"></i><u style="left:${100/cap}%"></u></span><b>${fixed(scale,3)}</b></div>`:'—'}</td>
     <td data-duration="${ix(j)}">${formatTime(duration(j))}</td><td>${diagnosticLink(j)}</td></tr>`;
   }).join('');
-  $('tableMain').innerHTML=`<div class="roll"><table class="mainTable"><thead><tr><th>태스크</th><th>상태 · 폴드</th><th>시료 수</th><th>주 지표</th><th><span class="desktopMetric">평균 ± 표준편차</span><span class="mobileMetric">주 지표</span></th><th>상대 오차 ↓</th><th>소요 시간</th><th>주요 오류</th></tr></thead><tbody>${rows||'<tr><td colspan="8">해당하는 태스크가 없습니다.</td></tr>'}</tbody></table></div>`;
+  $('tableMain').innerHTML=`<div class="roll"><table class="mainTable"><thead><tr><th>태스크</th><th>폴드 진행 상황</th><th>시료 수</th><th>주 지표</th><th><span class="desktopMetric">평균 ± 표준편차</span><span class="mobileMetric">주 지표</span></th><th>상대 오차 ↓</th><th>소요 시간</th><th>주요 오류</th></tr></thead><tbody>${rows||'<tr><td colspan="8">해당하는 태스크가 없습니다.</td></tr>'}</tbody></table></div>`;
 }
 function scoreTiles(j){
   const a=reportOf(j);
@@ -238,37 +242,46 @@ function scoreTiles(j){
 }
 function rankBadge(report,key,label=''){
   const comp=report?.comparison,r=comp?.ranks?.[key];if(!r)return '';
-  return `<div class="rankBadge">${esc(label)} 예상 ${r.tied?'공동 ':''}${r.rank}위 / ${r.total}<small>${esc(comp.as_of)} 기준 · 공개 ${r.peers}개 + 내 결과</small></div>`;
+  return `<div class="rankBadge">${esc(label)} 예상 ${r.tied?'공동 ':''}${r.rank}위 / ${r.total}<small>${esc(comp.as_of)} 기준, 공개 ${r.peers}개 + 내 결과</small></div>`;
 }
 function rankText(r){
   return (r.tied?'공동 ':'')+number(r.rank)+'위';
 }
 function wbmHeadline(j,print){
   const a=reportOf(j),v=a.metrics,c=a.comparison;
-  const part=a.scope==='wbm_subset'||a.scope==='wbm_sample', matched=c?.matched;
-  const r=matched||(part?c?.ranks?.sample_f1:c?.ranks?.unique_prototypes);
+  const part=a.scope==='wbm_subset'||a.scope==='wbm_sample';
+  const matched=part&&c?.matched, r=part?matched:c?.ranks?.unique_prototypes;
   const ranked=r&&Number.isFinite(r.score);
   const structure=!a.energy_compatible;
-  const label=structure?'구조 일치도 · RMSD AUC':part?'안정성 F1':'고유 원형 F1';
+  const label=structure?'구조 일치도 RMSD AUC':part?'표본 F1':'고유 원형 F1';
   const score=structure?v.rmsd_auc:part?v.f1:a.discovery?.unique_prototypes?.F1;
   const value=Number.isFinite(score)?fixed(score,4):'—';
-  const context=matched?'동일 물질 '+number(a.n)+'개 · 공개 모델 '+number(r.peers)+'개':
-    ranked?(part?'표본 F1을 공개 고유 원형 점수와 비교했습니다.':'고유 원형 215,488개 · 공개 모델 '+number(r.peers)+'개'):
+  const context=matched?'같은 물질 '+number(a.n)+'개로 공개 모델 '+number(r.peers)+'개의 예측을 다시 채점했어요.<br>모델마다 최적화 조건은 달라요.':
+    ranked?'고유 원형 215,488개, 공개 모델 '+number(r.peers)+'개':
     structure?'에너지 기준이 달라 안정성은 채점하지 않았어요.':
     !Number.isFinite(score)?((v.tp+v.fp)===0?'안정으로 예측한 물질이 없어 F1을 표시할 수 없어요.':'안정 물질이 없어 F1을 표시할 수 없어요.'):
+    part&&c?.ranks?.sample_f1?'같은 물질로 비교할 수 없어 표본 순위는 생략했어요.':
     '공개 모델과 비교할 수 있는 기록이 없어요.';
   return `<div class="wbmHeadline">
     <div class="wbmTop">
-    ${ranked?`<div><span>${part?'참고 순위':'예상 순위'}</span>
+    ${ranked?`<div><span>${part?'표본 순위':'예상 순위'}</span>
       <div class="wbmRank">${rankText(r)}<small> / ${number(r.total)}</small></div></div>`:''}
     <div><span>${label}</span><div class="wbmValue">${value}</div></div>
     ${structure?`<div><span>수렴률</span><div class="wbmValue">${fmt(a,'convergence')}</div></div>`:''}
     </div>
     <p>${context}</p>
     ${ranked?`<div class="rankMeta">${(matched||c.board)&&!print?`<button class="boardOpen" data-board="${ix(j)}">순위표 보기 <span aria-hidden="true">›</span></button>`:''}
-      <small>${esc(c.as_of)} 기준${part?' · 부분 평가':''}</small></div>`:''}
+      <small>${esc(c.as_of)} 기준</small></div>`:''}
     ${!print&&!matched&&!c?.board?`<button class="boardOpen" data-board="${ix(j)}">공개 모델 순위 <span aria-hidden="true">›</span></button>`:''}
     </div>`;
+}
+function sampleRankNote(a){
+  const c=a.comparison,r=c?.ranks?.sample_f1;
+  if(!['wbm_sample','wbm_subset'].includes(a.scope)||!a.energy_compatible||
+     !Number.isFinite(a.metrics.f1)||!Number.isFinite(r?.score))return '';
+  // A direct lookup is never a rank on the same materials. Keep it outside the leaderboard.
+  const date=c.matched?'':esc(c.as_of)+' 기준, ';
+  return `<p class="sampleRankNote">${date}표본 F1을 <a target="_blank" rel="noopener noreferrer" href="https://matbench-discovery.materialsproject.org/?sort=-F1">공식 고유 원형 F1 표</a>에 대입하면 <b>${rankText(r)} / ${number(r.total)}</b>입니다. 평가 대상이 달라 <strong>WBM 전체 순위로 볼 수 없어요.</strong></p>`;
 }
 // "Best" always gets rank 1, even when the user reverses the display order.
 const boardMetrics=[
@@ -295,7 +308,7 @@ function orderBoard(rows,{key,lower},reverse){
 // phonon or DynaMat scores with a similarly named public checkpoint's scores.
 const publicMetrics={
   cps:[
-    {key:'cps',label:'CPS',digits:5,hint:'결정 안정성 50% · 구조 10% · 열전도도 40%'},
+    {key:'cps',label:'CPS',digits:5,hint:'결정 안정성 50%, 구조 10%, 열전도도 40%'},
     {key:'score',label:'F1',digits:3,hint:'고유 원형 안정성'},
     {key:'rmsd_auc',label:'RMSD AUC',digits:4,hint:'전체 WBM 구조 일치도'},
     {key:'kappa_srme',label:'κ SRME',digits:4,hint:'열전도도 상대 오차',lower:true}
@@ -314,7 +327,7 @@ function localBoard(j){
   if(!board)return null;
   const sample=!!c.matched;
   const current={...(sample?{...a.metrics,score:board.score}:board.current),current:true,
-    name:'내 결과 · '+(j.meta.checkpoint||modelName(j))};
+    name:'내 결과  '+(j.meta.checkpoint||modelName(j))};
   const rows=[...board.models.map(m=>({...m})),current];
   const metrics=boardMetrics.filter(({key})=>board.models.some(m=>Number.isFinite(m[key])));
   const mine={};
@@ -323,7 +336,7 @@ function localBoard(j){
     mine[metric.key]={rank:current.rank,tied:current.tied,count};
   }
   const scope=sample?wbmScopeText(j)+' '+number(a.n)+'개':'WBM 고유 원형 215,488개';
-  return {rows,metrics,mine,sample,caption:scope+' · 공개 모델 '+number(board.models.length)+'개 + 내 결과',date:c.as_of};
+  return {rows,metrics,mine,sample,caption:scope+', 공개 모델 '+number(board.models.length)+'개 + 내 결과',date:c.as_of};
 }
 function quickRanks(j,print){
   const board=localBoard(j);
@@ -333,7 +346,7 @@ function quickRanks(j,print){
   const tag=print?'span':'button';
   return '<div class="quickRanks">'+entries.map(m=>{
     const r=board.mine[m.key];
-    return `<${tag} data-board="${ix(j)}" data-metric="${m.key}" title="${m.hint} · ${r.count}개 중">${m.label} <b>${rankText(r)}${r.count!==board.rows.length?' / '+r.count:''}</b></${tag}>`;
+    return `<${tag} data-board="${ix(j)}" data-metric="${m.key}" title="${m.hint}, ${r.count}개 중">${m.label} <b>${rankText(r)}${r.count!==board.rows.length?' / '+r.count:''}</b></${tag}>`;
   }).join('')+'</div>';
 }
 function showBoard(j,key){
@@ -350,15 +363,15 @@ function showBoard(j,key){
     }
     const info=isLocal?local:{
       rows:published[group],metrics:publicMetrics[group],date:published.as_of,
-      caption:(isMD?'DynaMat 베타 · 8개 시스템 · 각 20 ps':'고유 원형 F1 · 전체 구조 · 열전도도')+
-        ' · 공개 모델 '+number(published[group].length)+'개'
+      caption:(isMD?'DynaMat 베타, 8개 시스템, 각 20 ps':'고유 원형 F1, 전체 구조, 열전도도')+
+        ', 공개 모델 '+number(published[group].length)+'개'
     };
-    $('rankCaption').textContent=info.caption+' · '+info.date.replaceAll('-','‑');
+    $('rankCaption').textContent=info.caption+', '+info.date.replaceAll('-','‑');
     $('myRank').hidden=!isLocal;
     $('boardStatus').hidden=isLocal;
-    $('boardStatus').textContent=isMD?'내 CMDS 미평가 · DynaMat 필요':aFull?'내 CPS 미평가 · 포논 필요':'내 CPS 미평가 · 전체 WBM과 포논 필요';
+    $('boardStatus').textContent=isMD?'CMDS를 평가하려면 DynaMat이 필요해요.':aFull?'CPS를 평가하려면 포논 결과가 필요해요.':'CPS를 평가하려면 WBM 전체와 포논 결과가 필요해요.';
     const speed=extra.md?.cases?.[0];
-    if(isMD&&speed)$('boardStatus').textContent='내 MD '+number(speed.atoms)+'원자 · '+fixed(speed.mean_s,4)+'초/step · CMDS 미평가';
+    if(isMD&&speed)$('boardStatus').textContent='내 MD '+number(speed.atoms)+'원자, '+fixed(speed.mean_s,4)+'초/step, CMDS 미평가';
     $('rankFoot').textContent=isLocal?'MAE 단위는 meV/atom입니다.'+(info.rows.some(m=>m.missing_preds)?' 누락값은 오차 계산에서 제외합니다.':''):
       isMD?'압력 MAE는 GPa 단위입니다. GPU는 모델마다 다르며 추정 시간에는 *를 표시합니다.':
       'CPS = 0.5 × F1 + 0.1 × RMSD AUC + 0.4 × (1 − κ SRME / 2)';
@@ -372,7 +385,7 @@ function renderBoard({rows,metrics,mine,sample},initialKey){
   const list=$('rankDialog').querySelector('.rankScroll'),select=$('rankMetric'),head=$('rankHead');
   select.innerHTML=metrics.map(m=>`<option value="${m.key}">${m.label}</option>`).join('');
   head.innerHTML='<th scope="col">순위</th><th scope="col">모델</th>'+metrics.map(m=>
-    `<th scope="col"><button data-sort="${m.key}" title="${m.hint} · ${m.lower?'낮을수록 좋음':'높을수록 좋음'}">${m.label}<span aria-hidden="true"></span></button></th>`).join('');
+    `<th scope="col"><button data-sort="${m.key}" title="${m.hint}, ${m.lower?'낮을수록 좋음':'높을수록 좋음'}">${m.label}<span aria-hidden="true"></span></button></th>`).join('');
   const buttons=[...head.querySelectorAll('button')];
   let metric=metrics.find(m=>m.key===initialKey)||metrics[0],reverse=false;
   function goToMe(){
@@ -403,7 +416,7 @@ function renderBoard({rows,metrics,mine,sample},initialKey){
       const cells=metrics.map(col=>{
         const value=m[col.key],digits=col.digits??(sample?4:col.lower?0:3);
         const runtime=col.key==='run_time_sec';
-        const note=runtime?m.hardware+(m.timing_source==='estimated'?' · 추정':' · 실측'):
+        const note=runtime?m.hardware+(m.timing_source==='estimated'?', 추정':', 실측'):
           col.key==='mae'&&m.missing_preds?'누락 '+number(m.missing_preds)+'개 제외':'';
         const rank=m.current&&mine[col.key].rank?`<small>${rankText(mine[col.key])}</small>`:'';
         const suffix=runtime&&m.timing_source==='estimated'?'*':col.suffix||'';
@@ -427,64 +440,75 @@ function renderBoard({rows,metrics,mine,sample},initialKey){
 // Project targets in meV/atom. The audited run MAE covers the selected materials.
 // Leaderboard MAE can use a different population (unique prototypes).
 const wbmMaeTargets=[50,30,20];
+function maeLeaderMessage(a,mae){
+  const ref=a.mae_reference;
+  if(!ref||ref.n!==a.n||ref.scope!==a.scope||!Number.isFinite(ref.best)||ref.best<0||
+     !Number.isFinite(ref.score)||ref.score<0||!(ref.peers>0)||!ref.as_of)return '같은 평가 범위의 공개 MAE가 없어 1위와 비교할 수 없어요.';
+  const full=a.scope==='wbm_full';
+  const context=esc(ref.as_of)+' 기준 '+(full?'WBM 전체':'같은 표본')+' MAE';
+  const best=full?String(ref.best):fixed(ref.best,4);
+  const gap=mae-ref.best;
+  if(ref.score<=ref.best){
+    return `${context} <b>${ref.score===ref.best?'공동 ':''}1위</b>예요. 공개 모델 최고 기록은 ${best} meV/atom이에요.`;
+  }
+  const reduction=gap<.0001?'0.0001 meV/atom 미만':'약 '+fixed(gap,4)+' meV/atom';
+  return `${context} 1위는 <b>${best} meV/atom</b>이에요. MAE를 <b>${reduction}</b> 더 낮추면 공동 1위에 도달해요.`;
+}
 function wbmProgress(a){
   const {mae,missing_preds:missing=0}=a.metrics||{};
   if(a.task!=='WBM'||a.kind!=='discovery'||a.status!=='complete'||a.energy_compatible!==true||
      a.unit!=='meV/atom'||!Number.isFinite(mae)||mae<0||
      !Number.isInteger(a.n)||!Number.isInteger(missing)||missing<0||missing>=a.n)return '';
   const full=a.scope==='wbm_full';
-  if(full?a.n!==256963:!['wbm_sample','wbm_subset'].includes(a.scope)||a.n>=256963)return '';
-  const scope=missing?`유효 ${number(a.n-missing)} / ${number(a.n)}개 기준`:
-    (full?'전체 ':'표본 ')+number(a.n)+'개 기준';
+  if(full?a.n!==wbmTotal:!['wbm_sample','wbm_subset'].includes(a.scope)||a.n>=wbmTotal)return '';
+  const scope=missing?`유효 ${number(a.n-missing)} / ${number(a.n)}개`:
+    (full?'전체 ':'표본 ')+number(a.n)+'개';
   const passed=wbmMaeTargets.filter(limit=>mae<=limit).length;
   const next=wbmMaeTargets[passed];
-  const verdict=full&&!missing?'목표 달성':'기준 충족';
-  const title=passed?`${passed}차년도${passed>1?'까지':''} ${verdict}`:'1차년도 목표는 '+next+' meV/atom 이하예요';
-  let score=fixed(mae,4),message='최종 목표인 '+wbmMaeTargets.at(-1)+' meV/atom 이하예요.';
+  const title=passed?`<strong>${wbmMaeTargets[passed-1]} meV/atom 이하 성능 달성!</strong>`:'';
+  let score=fixed(mae,4),message='';
   if(next!=null){
-    const gap=mae-next,goal=`${passed+1}차년도 목표${passed?'('+next+' 이하)':''}`;
+    const gap=mae-next;
     if(gap<.0001){
       // Never turn a small positive gap into an apparent tie.
       score=String(mae);
-      message=`${goal}와의 차이는 <b>0.0001 meV/atom 미만</b>이에요.`;
+      message=`${next} meV/atom까지 <b>0.0001 meV/atom 미만</b> 남았어요.`;
     }else{
       const reduction=(mae===+score?'':'약 ')+fixed(gap,4)+' meV/atom';
-      message=`MAE를 <b>${reduction}</b> 더 낮추면 ${goal}에 도달해요.`;
+      message=`MAE를 <b>${reduction}</b> 더 낮추면 <b>${next} meV/atom 이하</b>에 도달해요.`;
     }
-  }
-  return `<section class="wbmGoal" aria-label="WBM 연차별 MAE 목표">
-    <div><span>WBM MAE · ${scope}</span><div class="goalScore">${score} <small>meV/atom</small></div></div>
-    <div><strong>${title}</strong><p>${message}</p></div>
+  }else message=maeLeaderMessage(a,mae);
+  return `<section class="wbmGoal" aria-label="WBM MAE 목표">
+    <div><span>WBM MAE <span class="goalBasis">${scope}</span></span><div class="goalScore">${score} <small>meV/atom</small></div></div>
+    <div>${title}${message?`<p>${message}</p>`:''}</div>
   </section>`;
 }
 function disco(j,print){
   const a=reportOf(j),v=a.metrics,yes=ready(j),t=j.task,scope=t.scope||j.meta.wbm_scope;
-  const standard=scope==='full'||scope==='sample',c=a.comparison;
-  const protocol=standard?'FIRE 최대 500스텝 · '+forceTolerance(t)+' eV/Å':'구조당 '+number(a.steps||t.steps||0)+'회';
-  const title=`<div class="line discoHead"><h2>Matbench Discovery ${pill(wbmScopeText(j)+(yes?' · '+number(a.n)+'개':''),'neutral')}</h2>
+  const standard=scope==='full'||scope==='sample';
+  const protocol=standard?'FIRE 최대 500스텝, '+forceTolerance(t)+' eV/Å':'구조당 '+number(a.steps||t.steps||0)+'회';
+  const title=`<div class="line discoHead"><h2>Matbench Discovery ${pill((yes&&wbmCoverage(a.n))||wbmScopeText(j),'neutral')}</h2>
     ${print?'':`<button data-job="${ix(j)}" class="openStructure">구조 보기 <span aria-hidden="true">›</span></button>`}</div>`;
   if(!yes)return `<section class="card disco">${title}<p class="muted">${esc(a.reason||statusNames[a.status])}</p>${print?'':wbmOutcomeLinks(j)}</section>`;
   const labels=a.energy_compatible?['mae','rmsd_auc','convergence','precision','recall','accuracy','daf',...(standard?['r2']:[])]:[];
   if(scope==='full'&&a.energy_compatible)labels.unshift('f1');
   const nums=labels.length?`<div class="discoNums">${labels.map(k=>`<div><small>${k==='f1'?'전체 F1 ↑':mLabels[k]}${k==='mae'?' (meV/atom)':''}</small><b>${fmt(a,k)}</b></div>`).join('')}</div>`:'';
-  const compare=c?.ranks?.sample_f1;
-  const reference=compare?`<p class="rankNote">${c.matched?'공개 모델의 예측도 같은 물질만 골라 다시 채점했습니다. 최적화 조건은 모델마다 다릅니다. ':''}이 표본의 F1을 <a target="_blank" rel="noreferrer" href="https://matbench-discovery.materialsproject.org/?sort=-F1">공식 고유 원형 F1 표</a>에 그대로 대입하면 ${rankText(compare)} / ${compare.total}입니다. 평가 대상이 달라 전체 순위로 해석할 수 없습니다.</p>`:
-    scope==='full'?`<div class="rankBand">${rankBadge(a,'full_test_set','전체 F1')}${rankBadge(a,'rmsd_auc','RMSD AUC')}</div><p class="rankNote"><a target="_blank" rel="noreferrer" href="https://matbench-discovery.materialsproject.org/?sort=-F1">공식 F1 표 ↗</a> · 고유 원형 · 힘 예측 모델 · 동점은 공동 순위입니다.</p>`:'';
-  const body=`<div class="wbmBody">${wbmHeadline(j,print)}${print?'':wbmSummary(j)}</div>`;
+  const reference=scope==='full'?`<div class="rankBand">${rankBadge(a,'full_test_set','전체 F1')}${rankBadge(a,'rmsd_auc','RMSD AUC')}</div><p class="rankNote"><a target="_blank" rel="noreferrer" href="https://matbench-discovery.materialsproject.org/?sort=-F1">공식 F1 표 ↗</a>, 고유 원형, 힘 예측 모델, 동점은 공동 순위입니다.</p>`:'';
+  const body=`<div class="wbmBody">${wbmHeadline(j,print)}${print?'':wbmSummary(j)}</div>${sampleRankNote(a)}`;
   const goal=wbmProgress(a);
   const detail=`${discoveryScope(j)}${nums}
-    ${goal?'<p class="goalLimits">WBM MAE 목표 · '+wbmMaeTargets.map((limit,i)=>(i+1)+'차년도 '+limit+' 이하').join(' · ')+' (meV/atom)</p>':''}
-    <p class="muted">${esc(modelName(j))} · ${protocol} · 총 ${number(a.calls)}회 평가 · ${formatTime(duration(j))} · 구조 매칭 ${number(v.matched)}개 · 수렴 ${number(v.n_converged)}개</p>
+    ${goal?'<p class="goalLimits">WBM MAE 목표  '+wbmMaeTargets.join(' → ')+' meV/atom 이하</p>':''}
+    <p class="muted">${wbmScopeText(j)}, ${esc(modelName(j))}, ${protocol}, 총 ${number(a.calls)}회 평가, ${formatTime(duration(j))}, 구조 매칭 ${number(v.matched)}개, 수렴 ${number(v.n_converged)}개</p>
     ${reference}
-    ${Object.entries(a.symmetry||{}).map(([key,x])=>'<p class="muted">'+esc(key)+' · 공간군 일치 '+metricVal('convergence',x.symmetry_match)+' · 유지 '+metricVal('convergence',x.symmetry_preservation)+' · 복원 '+metricVal('convergence',x.symmetry_recovery)+'</p>').join('')}
-    ${standard&&a.energy_compatible?'<p class="muted">누락·이상치는 분류 점수에서 불안정 예측으로 집계하고 회귀 오차와 네 가지 직접 판정에서 제외합니다.</p>':''}`;
-  const counts=print&&a.energy_compatible?' <p>TP '+v.tp+' · FP '+v.fp+' · FN '+v.fn+' · TN '+v.tn+' · 누락 '+(v.missing_preds||0)+'</p>':'';
+    ${Object.entries(a.symmetry||{}).map(([key,x])=>'<p class="muted">'+esc(key)+', 공간군 일치 '+metricVal('convergence',x.symmetry_match)+', 유지 '+metricVal('convergence',x.symmetry_preservation)+', 복원 '+metricVal('convergence',x.symmetry_recovery)+'</p>').join('')}
+    ${standard&&a.energy_compatible?'<p class="muted">누락값과 이상치는 분류 점수에서 불안정 예측으로 집계하고 회귀 오차와 네 가지 직접 판정에서 제외합니다.</p>':''}`;
+  const counts=print&&a.energy_compatible?' <p>TP '+v.tp+', FP '+v.fp+', FN '+v.fn+', TN '+v.tn+', 누락 '+(v.missing_preds||0)+'</p>':'';
   return `<section class="card disco">${title}${body}${goal}${quickRanks(j,print)}${counts}${print?detail:`<details class="scopeNote" data-scope="${ix(j)}"><summary>세부 지표와 평가 기준</summary>${detail}</details>`}</section>`;
 }
 function referenceCard(){
   const card=extra.card;
   if(!card)return '';
-  return `<details class="card external"><summary>공개 모델 카드 보기 · ${esc(card.model)} ${esc(card.version)} <span class="pill neutral">외부 보고값</span></summary>
+  return `<details class="card external"><summary>공개 모델 카드 보기, ${esc(card.model)} ${esc(card.version)} <span class="pill neutral">외부 보고값</span></summary>
     <p class="muted">이 표는 모델 카드에서 읽었습니다. 이 실행에서 계산한 점수와 합산하지 않습니다. <a target="_blank" rel="noreferrer" href="${esc(card.source)}">출처 ↗</a></p>
     <div class="refs">${card.groups.map(q=>`<div><h3>${esc(q.title)}</h3>${q.metrics.filter(r=>!r.label.includes('RMSE')).map(r=>`<div class="line"><span>${esc(r.label)}</span><b>${esc(r.value)} ${esc(r.unit)}</b></div>`).join('')}</div>`).join('')}</div></details>`;
 }
@@ -506,7 +530,7 @@ function mdStatic(){
   const rows=d.cases.map(a=>extra.check?.cases?.find(x=>x.atoms===a.atoms&&x.steps===1000&&x.dt_fs===dt)||a);
   return `<div class="mdline">
     <div><span>시뮬레이션 물리 시간</span>${physical(1000*dt)}<small>Δt ${+dt} fs × 1,000스텝</small></div>
-    ${rows.map(a=>`<div><span>${+a.atoms}원자 · ${esc(String(d.device).toUpperCase())} 평균</span><b>${fixed(a.mean_s,3)}초/step</b>
+    ${rows.map(a=>`<div><span>${+a.atoms}원자, ${esc(String(d.device).toUpperCase())} 평균</span><b>${fixed(a.mean_s,3)}초/step</b>
       <small>1,000스텝 ${a.steps===1000?'실측 '+fixed(a.measured_wall_s,2)+'초':'예상 '+formatTime(a.mean_s*1000)}</small></div>`).join('')}
     <button class="jump" data-view="time">시간 계산기 →</button>
   </div>`;
@@ -535,7 +559,7 @@ function mdCalc(){
   const basis=check||c;
   $('calculated').innerHTML=`<div class="dual">
     <div><span>시뮬레이션 물리 시간</span><div>${physical(steps*dt)}</div><p>${precise(dt)} fs × ${number(steps)} = ${precise(dt*steps)} fs</p></div>
-    <div><span>${esc(String(extra.md.device).toUpperCase())} 계산 시간 · ${exact||check?'실측':'예상'}</span><div>${runCost(basis,dt,steps)}</div><p>평균 ${fixed(basis.mean_s,5)}초/step × ${number(steps)}스텝</p></div>
+    <div><span>${esc(String(extra.md.device).toUpperCase())} 계산 시간, ${exact||check?'실측':'예상'}</span><div>${runCost(basis,dt,steps)}</div><p>평균 ${fixed(basis.mean_s,5)}초/step × ${number(steps)}스텝</p></div>
     </div>
     ${check?`<div class="callout">${number(c.steps)}스텝 측정치(평균 ${fixed(c.mean_s,4)}초/step)로 예측한 시간은 <b>${fixed(steps*c.mean_s,2)}초</b>입니다. 위 실측값과 ${fixed(Math.abs(check.measured_wall_s-steps*c.mean_s),2)}초 차이입니다.</div>`:''}
     <p class="muted">${dt!==c.dt_fs?'실측 시간 간격은 '+c.dt_fs+' fs입니다. 변경한 Δt에서도 계산 속도가 같다는 가정으로 추정합니다. ':''}모델 로딩, 최초 힘 계산, 예열과 출력 저장 시간은 제외했습니다. 스텝 수가 같으면 시간 간격을 바꿔도 추정 계산 시간은 같습니다.</p>`;
@@ -544,11 +568,11 @@ function mdTables(){
   const d=extra.md;
   if(!d)return '';
   const rows=[...d.cases,...(extra.check?.cases||[])];
-  return `<section class="card mdTable"><div class="line section"><h2>분자동역학 실측 기록</h2>${pill('속도 측정 · 공식 MD 성능과 별도','neutral')}</div>
+  return `<section class="card mdTable"><div class="line section"><h2>분자동역학 실측 기록</h2>${pill('속도 측정, 공식 MD 성능과 별도','neutral')}</div>
    <div class="roll"><table><thead><tr><th>원자 수</th><th>측정 스텝</th><th>Δt</th><th>물리 시간</th><th>평균 초/step</th><th>중앙값</th><th>90백분위</th><th>스텝/초</th><th>실측 경과</th></tr></thead><tbody>
    ${rows.map(c=>`<tr><td>${+c.atoms}개</td><td>${number(c.steps)}</td><td>${+c.dt_fs} fs</td><td>${physical(c.dt_fs*c.steps)}</td>
     <td><strong>${fixed(c.mean_s,4)}</strong></td><td>${fixed(c.median_s,4)}</td><td>${fixed(c.p90_s,4)}</td><td>${fixed(c.steps_per_s,3)}</td><td>${fixed(c.measured_wall_s,2)}초</td></tr>`).join('')}</tbody></table></div>
-    <div class="baseNote">${esc(d.model)} · ${esc(d.integrator)} · ${esc(d.ensemble)} · 초기 ${+d.temperature_K} K · ${esc(d.cpu||d.device)} · ${d.threads?+d.threads+' 스레드':'스레드 수 미기록'}<br>
+    <div class="baseNote">${esc(d.model)}, ${esc(d.integrator)}, ${esc(d.ensemble)}, 초기 ${+d.temperature_K} K, ${esc(d.cpu||d.device)}, ${d.threads?+d.threads+' 스레드':'스레드 수 미기록'}<br>
     예열 ${+d.cases[0].warmup_steps}스텝을 뺀 측정 구간의 물리 시간과 실제 경과 시간입니다. ${extra.check?'마지막 행은 같은 모델로 별도 실행한 검증 측정입니다.':''} 기기와 다른 작업의 부하에 따라 달라집니다.</div></section>`;
 }
 function timingRows(){
@@ -567,12 +591,12 @@ function timePage(){
       <div class="inputs"><label>Δt <input type="number" id="dtInput" value="${+(requestedDt??c.dt_fs)}" min="0.000001" step="any"> fs</label>
       <span>×</span><label><input id="stepsInput" type="number" min="1" step="1" value="${+requestedSteps}"> 스텝</label>
       <div class="seg">${unique([c.steps,1000,10000,100000]).map(n=>`<button data-steps="${+n}">${number(n)}</button>`).join('')}</div>
-      <span>${esc(d.model)} · ${sub(c.name)} </span></div>
+      <span>${esc(d.model)}, ${sub(c.name)} </span></div>
       <div id="calculated"></div></section>
     ${mdTables()}
-    <section class="card pad mdCurve"><div class="line"><h2>스텝별 경과 시간 · ${+c.atoms}원자 · ${number(c.steps)}스텝${c.steps>2500?' (2,500개 시점 표시)':''}</h2><span class="muted">평균 ${fixed(c.mean_s,4)}초 · 주황색 점선</span></div>
+    <section class="card pad mdCurve"><div class="line"><h2>스텝별 경과 시간, ${+c.atoms}원자, ${number(c.steps)}스텝${c.steps>2500?' (2,500개 시점 표시)':''}</h2><span class="muted">평균 ${fixed(c.mean_s,4)}초, 주황색 점선</span></div>
     <div class="graph">${traceSVG(c.times_s)}<div class="line muted"><span>1번째</span><span>최소 ${fixed(c.times_s.reduce((a,b)=>Math.min(a,b)),4)}초 / 최대 ${fixed(c.times_s.reduce((a,b)=>Math.max(a,b)),4)}초</span><span>${+c.steps}번째</span></div></div>
-    <p class="muted">모델 로딩 ${fixed(d.model_load_s,2)}초 · 최초 힘 계산 ${fixed(c.initial_force_s,3)}초 · 예열 ${+c.warmup_steps}스텝 ${fixed(c.warmup_s,2)}초 · 측정 ${+c.steps}스텝 ${fixed(c.measured_wall_s,2)}초</p></section>`:
+    <p class="muted">모델 로딩 ${fixed(d.model_load_s,2)}초, 최초 힘 계산 ${fixed(c.initial_force_s,3)}초, 예열 ${+c.warmup_steps}스텝 ${fixed(c.warmup_s,2)}초, 측정 ${+c.steps}스텝 ${fixed(c.measured_wall_s,2)}초</p></section>`:
     '<div class="card pad">이 기록에는 별도로 측정한 MD 속도가 없습니다. MD 속도를 추가하려면 계산기 모델 실행 시 <code>--md-steps 60</code>을 지정하세요.</div>'}
     <section class="card"><div class="line section"><h2>태스크별 소요 시간</h2><small>개별 실행 기준</small></div>
     <div class="roll"><table><thead><tr><th>태스크</th><th>전체 경과</th><th>측정 단위</th><th>단위당 평균</th><th>최소</th><th>최대</th><th>상세</th></tr></thead><tbody>
@@ -604,24 +628,24 @@ function paper(){
       const r=reportOf(j);
       return `<tr class="pick" data-job="${ix(j)}"><td><b>${esc(taskName(j))}</b><small>${esc(slug(j))}</small></td><td>${number(r.n)}</td><td>${esc(r.unit||'—')}</td>${keys.map(m=>`<td>${fmt(r,m,true)}${rankBadge(r,m)}</td>`).join('')}</tr>`;
     }).join('');
-    return `<section class="card reportGroup"><div class="line section"><h2>Matbench · ${groupNames[k]}</h2><small>${group.length}개 · ${esc(unique(group.map(modelName)).join(' / '))}</small></div>
+    return `<section class="card reportGroup"><div class="line section"><h2>Matbench ${groupNames[k]}</h2><small>${group.length}개, ${esc(unique(group.map(modelName)).join(' / '))}</small></div>
      <div class="roll"><table><thead><tr><th>태스크</th><th>시료 수</th><th>단위</th>${keys.map(m=>'<th>'+mLabels[m]+'</th>').join('')}</tr></thead><tbody>${rows}</tbody></table></div>
      <div class="baseNote">${k==='regression'?'MAE와 최대 오차는 과제별 단위로 표시했습니다. MAPE는 |정답| > 10⁻⁵인 시료만 포함한 백분율입니다.':'ROC AUC는 양성 확률을 사용합니다. 나머지 세 지표는 양성 확률이 0.5를 초과할 때 양성으로 판정했습니다.'}</div></section>`;
   }).join('');
-  $('paper').innerHTML=`<div class="heading"><div><h1>소재 모델 평가 리포트</h1></div><button id="printReport" class="btn noprint">인쇄 · PDF 저장</button></div>
+  $('paper').innerHTML=`<div class="heading"><div><h1>소재 모델 평가 리포트</h1></div><button id="printReport" class="btn noprint">인쇄 또는 PDF 저장</button></div>
     <div class="card pad paperIntro"><h2>평가 범위</h2>
     <p ${mbs().length?'':'hidden'}>Matbench v0.1에서 ${unique(done.map(taskID)).length}개 과제를 완료했습니다. 총 ${number(done.reduce((s,j)=>s+reportOf(j).n,0))}건의 예측과 ${done.length*5}개 공식 테스트 분할을 확인했습니다. 점수는 각 과제의 5개 폴드 평균 ± 모집단 표준편차입니다.</p>
     <p>${mbs().length?'Matbench는 시료 ID와 정답을 공식 분할별로 대조한 뒤 예측을 다시 채점합니다. ':''}${wbms().length?'Discovery는 선택한 WBM 범위의 구조와 에너지를 집계합니다. ':''}이 결과는 연구용 로컬 평가이며 공식 리더보드 순위가 아닙니다.</p>
-    ${failed.length?'<p class="bad">최종 집계 제외 · '+failed.map(j=>esc(taskName(j))+' ('+statusNames[reportOf(j).status]+')').join(', ')+'</p>':''}
+    ${failed.length?'<p class="bad">최종 집계에서 제외한 과제  '+failed.map(j=>esc(taskName(j))+' ('+statusNames[reportOf(j).status]+')').join(', ')+'</p>':''}
     </div>${sections}${wbms().map(j=>disco(j,true)).join('')}
     ${extra.md?`<div class="paperBlock">${mdTables()}${mdStatic()}</div>`:''}
     <div class="card pad paperIntro"><h2>재현 정보</h2>
     ${unique(items().filter(j=>j.meta.checkpoint).map(j=>weightStamp(j))).map(t=>'<p class="stamp">'+t+'</p>').join('')}
     ${items().some(j=>j.raw.some(e=>e.type==='features'))?'<p>고정된 특징을 사용한 물성 과제는 해당 체크포인트와 폴드별 예측기의 결합 성능입니다. 사전학습 데이터와 평가 데이터의 중복은 별도 확인이 필요합니다.</p>':''}
-    <p>${esc(unique(items().map(modelName)).join(' · '))} · ${esc(unique(items().map(j=>j.meta.created?.slice(0,10)).filter(Boolean)).join(' / '))}</p>
-    <p>${esc(unique(items().flatMap(j=>Object.entries(j.meta.versions||{}).map(([k,v])=>k+' '+v))).join(' · '))}</p>
-    <p>${esc(items().filter(j=>j.task.model==='ExtraTrees').length?'기본 예측기는 원소의 원자 비율을 사용하는 ExtraTrees 64개 트리로, 난수 시드는 42입니다. ':'')}${wbms().length?'WBM은 ASE FIRE로 원자와 셀을 최적화했습니다. 표본·전체 실행 시 모델별 수렴 기준을 적용했습니다.':''}</p>
-    <p class="muted">Dunn et al. · doi.org/10.1038/s41524-020-00406-3<br>J. Riebesell · Matbench Discovery, adapted WBM data · doi.org/10.6084/m9.figshare.22715158.v42 · CC BY 4.0</p></div>`;
+    <p>${esc(unique(items().map(modelName)).join(', '))}, ${esc(unique(items().map(j=>j.meta.created?.slice(0,10)).filter(Boolean)).join(' / '))}</p>
+    <p>${esc(unique(items().flatMap(j=>Object.entries(j.meta.versions||{}).map(([k,v])=>k+' '+v))).join(', '))}</p>
+    <p>${esc(items().filter(j=>j.task.model==='ExtraTrees').length?'기본 예측기는 원소의 원자 비율을 사용하는 ExtraTrees 64개 트리로, 난수 시드는 42입니다. ':'')}${wbms().length?'WBM은 ASE FIRE로 원자와 셀을 최적화했습니다. WBM 표본과 전체 평가에는 모델별 수렴 기준을 적용했어요.':''}</p>
+    <p class="muted">Dunn et al., doi.org/10.1038/s41524-020-00406-3<br>J. Riebesell, Matbench Discovery, adapted WBM data, doi.org/10.6084/m9.figshare.22715158.v42, CC BY 4.0</p></div>`;
   $('printReport').onclick=()=>window.print();
 }
 
@@ -700,14 +724,18 @@ $('dlHtml').onclick=()=>{
 };
 const studio=!!extra.studio;
 let config,runID='',pollNo=0,hasConnection=false;
-function showAlert(s){$('message').hidden=false;$('message').textContent=s}
+function showAlert(s,code){
+  $('message').hidden=false;
+  if(code)$('message').innerHTML=diagnosticCard(code);
+  else $('message').textContent=s;
+}
 async function callAPI(path,payload){
   const options={cache:'no-store',headers:{'X-MatFM':'1'}};
   if(payload){options.method='POST';options.headers['Content-Type']='application/json';options.body=JSON.stringify(payload)}
   const res=await fetch(path,options);
   let obj;
   try{obj=await res.json()}catch(e){throw Error('서버의 응답을 확인하세요. HTTP '+res.status)}
-  if(!res.ok)throw Error(obj.error||'HTTP '+res.status);
+  if(!res.ok)throw Object.assign(Error(obj.error||'HTTP '+res.status),{issue:obj.issue});
   return obj;
 }
 async function poll(n){
@@ -726,19 +754,20 @@ async function poll(n){
     if(done||rows.length||extra.measuring||old!==active||!$('loading').hidden)render();else updateStatus();
     if(done){
       $('dlHtml').hidden=data.status==='interrupted'||data.report_available===false;
-      if(data.status==='failed'||data.status==='interrupted')showAlert('실행이 완료되지 않았습니다. 실행 창과 로그를 확인하세요.');
+      if((data.status==='failed'||data.status==='interrupted')&&!extra.md_error&&
+          !items().some(j=>reportOf(j).status==='failed'))showAlert('',data.status==='interrupted'?'interrupted':'unknown');
       if(studio)await getConfig();
       return;
     }
   }catch(e){
-    hasConnection=false;showAlert('실행 서버 연결 확인 중 · '+e.message);
+    hasConnection=false;showAlert('',e.issue||'connection');
   }
   setTimeout(()=>poll(n),hasConnection?500:2500);
 }
 function openRun(id){
   flowInitialized=false;runID=id;pollNo++;offset=0;active=null;mdIndex=0;requestedDt=null;requestedSteps=1000;
   viewer?.destroy();viewer=null;resize?.disconnect();resize=null;stageJob=null;
-  delete extra.md;delete extra.measuring;delete extra.check;delete extra.md_error;
+  delete extra.md;delete extra.measuring;delete extra.check;delete extra.md_error;delete extra.md_issue;
   for(const k of Object.keys(audits))delete audits[k];
   jobs.clear();resetExplorer();stopPlay();filter='all';pinned=false;follow=true;fetching=true;loading=true;
   $('dlHtml').hidden=true;

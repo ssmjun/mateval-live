@@ -21,7 +21,7 @@ python -m pip install "matminer==0.10.1" "matbench @ git+https://github.com/mate
 python -m matfm_live.native_matbench gap.jsonl metal.jsonl -o results.json.gz
 ```
 
-기본 데이터 위치는 `MATFM_CACHE` 또는 `~/.cache/matfm_live`입니다. 파일이 없으면 원자료를 내려받습니다. `MATMINER_DATA`를 지정한 경우 그 경로에 미리 받아 둔 데이터만 사용합니다. 기존 출력 파일은 덮어쓰지 않습니다. 메모리 사용을 줄이기 위해 과제를 순서대로 읽고 해제합니다. 공식 로더는 큰 MP 과제의 모든 구조를 메모리로 읽으므로 충분한 RAM이 필요합니다.
+기본 데이터 위치는 `MATFM_CACHE` 또는 `~/.cache/matfm_live`입니다. 파일이 없으면 해당 과제의 원본 데이터를 내려받습니다. `MATMINER_DATA`를 지정한 경우 그 경로에 미리 받아 둔 데이터만 사용합니다. 기존 출력 파일은 덮어쓰지 않습니다. 메모리 사용을 줄이기 위해 과제를 순서대로 읽고 해제합니다. 공식 로더는 큰 MP 과제의 모든 구조를 메모리로 읽으므로 충분한 RAM이 필요합니다.
 
 1. 과제명, 단위, 데이터 해시, 폴드 수, 시료 수를 확인합니다.
 2. 각 공식 폴드에서 `get_test_data(include_target=True)`가 반환하는 ID 순서와 정답을 로그와 비교합니다. 변경된 값이나 중복·누락을 발견하면 변환을 중단합니다.

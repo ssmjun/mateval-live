@@ -1,4 +1,4 @@
-:root{--ink:#17293b;--low:#637487;--line:#dfe6ea;--green:#007969;--bright:#22ccab;--tint:#e2f6ef;--orange:#b45224;--bg:#f3f6f8}
+:root{--ink:#17293b;--low:#455b70;--line:#dfe6ea;--green:#007969;--bright:#22ccab;--tint:#e2f6ef;--orange:#b45224;--bg:#f3f6f8}
 *{box-sizing:border-box}
 dialog{color-scheme:only light;background:#fff;color:var(--ink)}
 body{margin:0;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,"Apple SD Gothic Neo","Noto Sans CJK KR","Malgun Gothic",sans-serif;background:var(--bg);color:var(--ink);font-size:14px;letter-spacing:-.015em;font-variant-numeric:tabular-nums;word-break:keep-all}
@@ -121,3 +121,17 @@ nav{width:100%;order:3;height:41px;gap:14px;font-size:13px}.tools .btn{font-size
 #follow{float:right;margin:0 0 7px 8px;font-size:12px}
 .progress>div:nth-child(2){display:flex;justify-content:space-between;gap:10px;clear:both}
 @media(max-width:500px){.nav .tools .btn{font-size:11px;padding:6px}.tools:has(a) #state{display:none}}
+
+/* The icon and knob remain visible when space is tight. */
+#themeSwitch{display:inline-flex;align-items:center;gap:7px;min-height:38px;font-weight:600;font-size:13px;color:var(--ink);border-radius:10px}
+#themeSwitch svg{width:17px;height:17px}
+#themeSwitch b{font-weight:inherit}
+#themeSwitch i{width:37px;height:22px;border-radius:15px;display:flex;align-items:center;padding:3px;background:#566a7c}
+#themeSwitch i:after{content:"";height:16px;width:16px;background:white;border-radius:50%;box-shadow:0 1px 2px #0003}
+#themeSwitch[aria-checked=true] i{background:#64ebce}
+#themeSwitch[aria-checked=true] i:after{transform:translateX(15px);background:#0d302b}
+#themeSwitch:hover{color:var(--green)}
+@media(prefers-reduced-motion:no-preference){#themeSwitch i:after{transition:transform .18s ease-out}}
+@media(max-width:1080px){#themeSwitch b{display:none}}
+@media(max-width:600px){.nav #state:not(.live){display:none}.nav .tools{gap:9px}}
+@media(max-width:415px){.nav #state.live{font-size:0;gap:0}.nav .brand svg{margin-right:4px}.nav .tools{gap:6px}.nav #themeSwitch{gap:4px}}

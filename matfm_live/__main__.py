@@ -17,6 +17,7 @@ from pathlib import Path
 
 from . import __version__
 from .audit import assess, write_reports
+from .diagnostics import issue_fields, safe_kind
 from .record import Recorder, page, read_logs, serve
 
 
@@ -255,7 +256,7 @@ def main(argv=None):
             # Studio renders a failed task even when the adapter could not be imported.
             # Keep raw details and paths exclusively on the local server.
             traceback.print_exc()
-            return _preflight_failed(args, folder, stage, type(exc).__name__)
+            return _preflight_failed(args, folder, stage, exc)
         return _run(args, folder, jobs)
 
 
@@ -266,8 +267,10 @@ def _recorder(args, folder):
     return Recorder(folder, info)
 
 
-def _preflight_failed(args, folder, stage, kind):
+def _preflight_failed(args, folder, stage, exc):
     from .matbench_runner import TASKS
+    kind = safe_kind(type(exc).__name__)
+    fields = issue_fields(exc, checkpoint=stage == "체크포인트 확인")
     log = _recorder(args, folder)
     jobs = []
     if args.suite != "matbench":
@@ -280,7 +283,7 @@ def _preflight_failed(args, folder, stage, kind):
         emit = log.emit_for(key)
         emit("queued", suite=suite, task=task, model=args.model, limit=args.limit, steps=args.steps)
         emit("start", **dict(log.meta, suite=suite, task=task))
-        emit("error", message=f"{stage} 실패 · {kind} · 서버 터미널을 확인하세요.")
+        emit("error", message=f"{stage} 실패 · {kind} · 서버 터미널을 확인하세요.", **fields)
     log.finish()
     return 1
 
@@ -313,15 +316,19 @@ def _run(args, folder, jobs):
             except Exception as exc:
                 # Detailed tracebacks stay in the local terminal, never in shareable HTML.
                 traceback.print_exc()
-                emit("error", message=f"과제 실행 실패 · {type(exc).__name__} · 서버 터미널을 확인하세요.")
+                kind = safe_kind(type(exc).__name__)
+                emit("error", message=f"과제 실행 실패 · {kind} · 서버 터미널을 확인하세요.", **issue_fields(exc))
                 failed = True
         if args.md_steps:
             try:
                 md_session(log,args,jobs['discovery'][2])
             except Exception as exc:
                 traceback.print_exc()
-                log.extra['md_error'] = type(exc).__name__
-                (folder / "md-error.json").write_text(json.dumps({"kind": type(exc).__name__}), encoding="utf8")
+                error = dict(kind=safe_kind(type(exc).__name__), **issue_fields(exc))
+                log.extra["md_error"] = error["kind"]
+                if "issue" in error:
+                    log.extra["md_issue"] = error["issue"]
+                (folder / "md-error.json").write_text(json.dumps(error), encoding="utf8")
                 failed = True
     except KeyboardInterrupt:
         if log.events and log.events[-1]['type']!='summary':

@@ -3,7 +3,7 @@ import hashlib
 import math
 import unittest
 
-from matfm_live.ranking import _data, compare
+from matfm_live.ranking import _data, compare, mae_reference
 from matfm_live.wbm_data import FULL_REFERENCE_SHA256, TOTAL
 
 
@@ -163,3 +163,17 @@ class RankingTests(unittest.TestCase):
             self.assertEqual(compare(full_report() | change), {})
         self.assertEqual(compare(matbench("matbench_unknown", mae=0)), {})
         self.assertEqual(compare(matbench("matbench_steels", mae=math.inf)), {})
+
+    def test_full_mae_reference_is_force_only_full_set_at_public_precision(self):
+        report = full_report() | dict(task="WBM", kind="discovery", energy_compatible=True,
+                                      unit="meV/atom", metrics=dict(mae=19.61))
+        report["discovery"] = {"full_test_set": dict(MAE=.01961), "unique_prototypes": dict(MAE=.111)}
+        self.assertEqual(mae_reference(report), dict(scope="wbm_full", n=TOTAL, as_of="2026-12-22",
+                                                    best=16, score=20, peers=57))
+        for update in (dict(status="failed"), dict(energy_compatible=False), dict(n=TOTAL-1),
+                       dict(reference_sha256="1"*64), dict(unit="eV/atom"), dict(task="other"),
+                       dict(scope="wbm_sample"), dict(comparison=dict(as_of="2020-01-01"))):
+            with self.subTest(update=update):
+                self.assertIsNone(mae_reference(report | update))
+        for mae in (None, False, -1, 20.001, math.inf, math.nan):
+            self.assertIsNone(mae_reference(report | dict(metrics=dict(mae=mae))))

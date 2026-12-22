@@ -9,41 +9,108 @@ STATIC = Path(__file__).resolve().parents[1] / "matfm_live" / "static"
 
 @unittest.skipUnless(shutil.which("node"), "Node.js is optional")
 class MaterialFilters(unittest.TestCase):
-    def test_wbm_mae_goals_use_the_audited_run_without_a_leaderboard(self):
+    def test_wbm_mae_goals_use_the_audited_run_and_matching_leader(self):
+        viewer = (STATIC / "viewer.js").read_text(encoding="utf8")
         script = (STATIC / "dashboard.js").read_text(encoding="utf8")
-        code = script[script.index("const wbmMaeTargets="):script.index("function disco(")] + r"""
+        code = viewer[:viewer.index("const jobs =")] + script[
+            script.index("const wbmMaeTargets="):script.index("function disco(")
+        ] + r"""
 const assert = require('node:assert/strict');
-const number=x=>x.toLocaleString('en-US'), fixed=(x,d)=>x.toFixed(d);
 const run={task:'WBM',kind:'discovery',status:'complete',scope:'wbm_full',
   unit:'meV/atom',n:256963,energy_compatible:true};
 const result=(mae,overrides={})=>wbmProgress({...run,metrics:{mae},...overrides});
-for(const [value,year,gap] of [[55,0,5],[50,1,20],[30,2,10],[20,3,0],[0,3,0]]){
+for(const [value,limit,gap] of [[55,null,5],[50,50,20],[30,30,10],[20,20,0],[0,20,0]]){
   const html=result(value);
-  assert.match(html,/전체 256,963개 기준/);
-  if(year)assert.ok(html.includes(year+'차년도'+(year>1?'까지':'')+' 목표 달성'));
+  assert.match(html,/전체 256,963개/);
+  assert.doesNotMatch(html,/차년|연차|년도|NaN|undefined/);
+  if(limit)assert.ok(html.includes(limit+' meV/atom 이하 성능 달성'));
   else assert.doesNotMatch(html,/달성|충족/);
-  if(gap)assert.ok(html.includes('<b>'+gap.toFixed(4)+' meV/atom</b>'));
-  else assert.doesNotMatch(html,/4차년도|더 낮추면|NaN|undefined/);
+  if(gap){
+    assert.ok(html.includes('<b>'+gap.toFixed(4)+' meV/atom</b>'));
+    assert.doesNotMatch(html,/1위/);
+  }else assert.match(html,/1위와 비교할 수 없어요/);
+}
+const leader={n:run.n,scope:run.scope,best:14,score:20,peers:57,as_of:'2026-12-22'};
+const gap=result(20,{mae_reference:leader});
+assert.match(gap,/2026-12-22 기준 WBM 전체 MAE 1위는 <b>14 meV\/atom/);
+assert.match(gap,/약 6\.0000 meV\/atom/);
+// The published full-set comparison uses rounded eV, independently of the actual score.
+assert.match(result(14.2,{mae_reference:{...leader,score:14}}),/<b>공동 1위<\/b>/);
+assert.match(result(13,{mae_reference:{...leader,score:13}}),/<b>1위<\/b>/);
+for(const invalid of [{scope:'wbm_sample'},{n:96},{best:null},{score:NaN},{peers:0},{as_of:''}]){
+  const html=result(20,{mae_reference:{...leader,...invalid}});
+  assert.match(html,/1위와 비교할 수 없어요/);
+  assert.doesNotMatch(html,/공동 1위|최고 기록|더 낮추면/);
 }
 for(const scope of ['wbm_subset','wbm_sample']){
-  const sample=result(32.52803161682126,{scope,n:96,comparison:{board:{current:{mae:18}}}});
-  assert.match(sample,/표본 96개 기준/);
-  assert.match(sample,/1차년도 기준 충족/);
-  assert.match(sample,/2\.5280 meV\/atom.*2차년도 목표/);
-  assert.doesNotMatch(sample,/달성/);
+  const base={scope,n:96,comparison:{board:{current:{mae:18}}}};
+  const sample=result(32.52803161682126,base);
+  assert.match(sample,/표본 96개/);
+  assert.match(sample,/50 meV\/atom 이하 성능 달성/);
+  assert.match(sample,/2\.5280 meV\/atom.*30 meV\/atom 이하/);
+  const ref={...leader,scope,n:96,best:13.25,score:19.75};
+  const ranked=result(ref.score,{...base,mae_reference:ref});
+  assert.match(ranked,/같은 표본 MAE 1위는 <b>13\.2500 meV\/atom/);
+  assert.match(ranked,/약 6\.5000 meV\/atom/);
+  assert.match(result(20,{...base,mae_reference:leader}),/1위와 비교할 수 없어요/);
+  assert.match(result(20,{...base,mae_reference:{...ref,best:19.999999,score:20}}),
+    /0\.0001 meV\/atom 미만/);
 }
 const missing=result(25,{metrics:{mae:25,missing_preds:3}});
-assert.match(missing,/유효 256,960 \/ 256,963개 기준/);
-assert.doesNotMatch(missing,/목표 달성/);
+assert.match(missing,/유효 256,960 \/ 256,963개/);
 const near=result(30.000001);
-assert.match(near,/1차년도 목표 달성/);
+assert.match(near,/50 meV\/atom 이하 성능 달성/);
 assert.match(near,/0\.0001 meV\/atom 미만/);
-assert.doesNotMatch(near,/2차년도까지 목표 달성|0\.0000 meV/);
+assert.doesNotMatch(near,/30 meV\/atom 이하 성능 달성|0\.0000 meV/);
 for(const x of [-1,null,undefined,NaN,Infinity,'25'])assert.equal(result(x),'');
 for(const invalid of [{energy_compatible:false},{task:'matbench_mp_e_form'},{kind:'regression'},
   {unit:'eV/atom'},{status:'partial'},{status:'invalid'},{n:3},{scope:'unknown'},
   {metrics:{mae:10,missing_preds:256963}},{metrics:{mae:10,missing_preds:-1}}])
   assert.equal(result(10,invalid),'');
+"""
+        subprocess.run(["node", "-"], input=code, text=True, check=True, timeout=15)
+
+    def test_wbm_coverage_and_visible_sample_comparison(self):
+        viewer = (STATIC / "viewer.js").read_text(encoding="utf8")
+        script = (STATIC / "dashboard.js").read_text(encoding="utf8")
+        code = viewer[:viewer.index("const jobs =")] + script[
+            script.index("function rankBadge("):script.index("const boardMetrics=")
+        ] + script[script.index("const wbmMaeTargets="):script.index("function referenceCard(")] + r"""
+const assert = require('node:assert/strict');
+for(const n of [null,undefined,NaN,0,-1,1.5,'96',256964])assert.equal(wbmCoverage(n),'');
+assert.match(wbmCoverage(1),/0\.0004%.*부분 평가/);
+assert.match(wbmCoverage(96),/0\.0374% \(96개\).*부분 평가/);
+assert.match(wbmCoverage(256962),/99\.9996%.*부분 평가/);
+assert.equal(wbmCoverage(256963),'WBM 전체 평가 100% (256,963개)');
+
+const reportOf=j=>j.report, ready=j=>j.report.status==='complete', ix=()=>0;
+const mLabels={},fmt=()=>'',wbmSummary=()=>'',quickRanks=()=>'',discoveryScope=()=>'';
+const modelName=()=>'',duration=()=>0,formatTime=()=>'';
+const ref={rank:42,total:58,peers:57,score:.8};
+const comparison={as_of:'2026-12-22',matched:{...ref,rank:54},ranks:{sample_f1:ref}};
+const sample={status:'complete',scope:'wbm_subset',n:96,energy_compatible:true,
+  task:'WBM',kind:'discovery',unit:'meV/atom',metrics:{f1:.8,mae:32.528},comparison};
+const job={task:{scope:'preview',steps:80},meta:{},report:sample};
+const headline=wbmHeadline(job,false);
+assert.match(headline,/표본 순위.*54위.*\/ 58/s);
+assert.doesNotMatch(headline,/42위/);
+for(const scope of ['wbm_sample','wbm_subset']){
+  const note=sampleRankNote({...sample,scope});
+  assert.match(note,/공식 고유 원형 F1 표.*42위 \/ 58/);
+  assert.match(note,/전체 순위로 볼 수 없어요/);
+  assert.doesNotMatch(note,/54위/);
+}
+for(const print of [false,true]){
+  const html=disco(job,print);
+  assert.equal(html.split('class="sampleRankNote"').length-1,1);
+  assert.match(html.split('<details')[0],/0\.0374%.*54위.*42위 \/ 58/s);
+}
+const fallback={...sample,comparison:{...comparison,matched:undefined}};
+assert.doesNotMatch(wbmHeadline({...job,report:fallback},false),/wbmRank|42위|54위/);
+assert.match(sampleRankNote(fallback),/2026-12-22 기준.*42위 \/ 58/);
+for(const changes of [{scope:'wbm_full',n:256963},{metrics:{f1:null}},
+  {energy_compatible:false},{comparison:null},{comparison:{ranks:{}}}])
+  assert.equal(sampleRankNote({...sample,...changes}),'');
 """
         subprocess.run(["node", "-"], input=code, text=True, check=True, timeout=15)
 
@@ -75,7 +142,7 @@ const assert = require('node:assert/strict');
 const nodes = {};
 const LIVE = false, window = globalThis;
 const document = {getElementById: id => nodes[id] ??= {
-  value:'', replaceChildren(){}, classList:{toggle(){}}
+  value:'', setAttribute(k,v){this[k]=v}, replaceChildren(){}, classList:{toggle(){}}
 }};
 const items=()=>[...jobs.values()], ix=()=>0, taskName=()=> 'WBM', modelName=()=> 'test';
 const ready=()=>true, kind=()=> 'discovery', showView=()=>{};

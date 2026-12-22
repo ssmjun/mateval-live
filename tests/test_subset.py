@@ -1,11 +1,14 @@
 """Matched WBM comparisons use exact decisions for the same material IDs."""
+import hashlib
 import math
 import unittest
 from unittest.mock import patch
 
 from matfm_live import subset
 from matfm_live.discovery_runner import _load
-from matfm_live.ranking import compare
+from matfm_live.ranking import compare, mae_reference
+from matfm_live.audit import evaluate
+from matfm_live.wbm_data import reference_bytes
 
 
 def preview(n=3):
@@ -139,3 +142,57 @@ class MatchedComparisonTests(unittest.TestCase):
         with patch.object(subset, "_FILE") as path:
             self.assertIsNotNone(subset.matched_comparison(report, rows))
             path.read_bytes.assert_not_called()
+
+    def test_mae_without_stable_predictions_or_f1(self):
+        first = _load("inputs")[0]
+        mid = first["id"]
+        ref = _load("references")[mid]
+        target = 1000 * ref["hull"]
+        energy = ref["element_ref_per_atom"] + ref["hull_reference"] + ref["hull"]
+        events = [
+            dict(type="task", task="WBM", total=1, steps=1),
+            dict(type="crystal", id=mid, symbols=first["numbers"], energy_convention="mp2020"),
+            dict(type="frame", id=mid, step=1, xyz=first["positions"], cell=first["cell"],
+                 energy=energy, fmax=0., hull=target),
+            dict(type="result", id=mid, target=target, hull=target, converged=True, rms=0.,
+                 auc=1., mae=0.),
+            dict(type="summary", n=1, n_converged=1, auc=1., mae=0., f1=None),
+        ]
+        result = evaluate(events)
+        self.assertEqual(result["status"], "complete")
+        self.assertNotIn("comparison", result)
+        self.assertEqual(result["mae_reference"],
+                         dict(best=.216, as_of="2026-12-22", scope="wbm_subset", n=1, peers=57, score=0.))
+        with patch.object(subset, "_error_file", side_effect=FileNotFoundError):
+            missing = evaluate(events)
+        self.assertEqual(missing["status"], "complete")
+        self.assertNotIn("mae_reference", missing)
+
+    def test_sample_mae_uses_cached_peer_scores_and_checks_ids(self):
+        report, rows = preview()
+        report.update(task="WBM", unit="meV/atom")
+        report["metrics"]["mae"] = 17.89234
+        report["comparison"]["matched"] = subset.matched_comparison(report, rows)
+        with patch.object(subset, "_regression", side_effect=AssertionError("repeated decoding")):
+            result = mae_reference(report, rows)
+            self.assertAlmostEqual(result["best"], .8466666666666667)
+            self.assertEqual((result["score"], result["peers"]), (17.89234, 57))
+            for mid in ("not-wbm", rows[2]["id"], "wbm-5-23308"):
+                self.assertIsNone(mae_reference(report, [rows[0] | dict(id=mid), *rows[1:]]))
+            report["comparison"]["as_of"] = "2024-01-01"
+            self.assertIsNone(mae_reference(report, rows))
+
+    def test_sample_mae_verifies_digest_and_does_not_require_f1(self):
+        report, rows = preview()
+        row = rows[0] | dict(hull=20., dft_formation=-1., unique_prototype=True)
+        digest = hashlib.sha256(reference_bytes(row["id"], -1., row["target"]/1000, True)).hexdigest()
+        report.update(task="WBM", unit="meV/atom", n=1, scope="wbm_sample", reference_sha256=digest,
+                      discovery={"full_test_set": dict(F1=None)},
+                      metrics=dict(mae=.32, tp=0, tn=1, fp=0, fn=0, failed=0, excluded=0, missing_preds=0))
+        report.pop("comparison")
+        result = mae_reference(report, [row])
+        self.assertEqual((result["scope"], result["best"], result["score"]), ("wbm_sample", .216, .32))
+        self.assertIsNone(mae_reference(report, [row | dict(id="wbm-5-23308")]))
+        with patch.object(subset, "_decisions", side_effect=AssertionError("unexpected lookup")):
+            report["metrics"]["mae"] = math.nextafter(20., math.inf)
+            self.assertIsNone(mae_reference(report, [row]))

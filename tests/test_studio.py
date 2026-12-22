@@ -63,7 +63,16 @@ class StudioTest(unittest.TestCase):
                 return json.load(res)
 
         self.assertEqual(len(fetch("config")["tasks"]), 13)
+        link = "https://huggingface.co/lab/model"
+        with patch("matfm_live.import_weights.huggingface_files", return_value=[]) as listing:
+            self.assertEqual(fetch("list-checkpoints", {"url": link}), {"files": []})
+            listing.assert_called_once_with(link)
         for route, body, override, code in (
+                ("list-checkpoints", {"url": link}, {"X-MatFM": "0"}, 403),
+                ("list-checkpoints", {"url": link}, {"Origin": "https://example.org"}, 403),
+                ("list-checkpoints", {"url": link, "token": "test"}, {}, 400),
+                ("list-checkpoints", {"url": "x" * 2049}, {}, 400),
+                ("list-checkpoints", {"url": "https://127.0.0.1/example"}, {}, 400),
                 ("config", None, {"Host": "wrong-host"}, 403),
                 ("run", valid, {"Origin": "https://example.org"}, 403),
                 ("run", valid, {"X-MatFM": "0"}, 403),

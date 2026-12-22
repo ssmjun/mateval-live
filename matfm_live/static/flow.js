@@ -1,26 +1,26 @@
 'use strict';
-const phaseLabels={dataset:'공식 데이터 로딩',verified:'시료 및 분할 검증 완료',model:'모델 준비',predict:'테스트 예측',relax:'구조 최적화 준비'};
+const phaseLabels={dataset:'공식 데이터 불러오는 중',verified:'시료와 데이터 분할 검증 완료',model:'모델 준비',predict:'테스트 시료 예측',relax:'구조 최적화 준비'};
 const taskInputs={
   dielectric:'결정 구조 → 굴절률',expt_gap:'화학식 → 실험 밴드갭',expt_is_metal:'화학식 → 실험 금속 여부',
   glass:'화학식 → 유리 형성 여부',jdft2d:'결정 구조 → 박리 에너지',log_gvrh:'결정 구조 → log₁₀ 전단 탄성률',
   log_kvrh:'결정 구조 → log₁₀ 체적 탄성률',mp_e_form:'결정 구조 → 원자당 형성 에너지',mp_gap:'결정 구조 → DFT 밴드갭',
   mp_is_metal:'결정 구조 → DFT 금속 여부',perovskites:'결정 구조 → 단위 셀 형성 에너지',
-  phonons:'결정 구조 → 포논 주파수',steels:'화학식 → 강철 항복 강도',WBM:'초기 구조 → 최종 구조 및 안정성'
+  phonons:'결정 구조 → 포논 주파수',steels:'화학식 → 강철 항복 강도',WBM:'초기 구조 → 최종 구조와 안정성'
 };
 function weightStamp(j,compact=false){
   const m=j.meta;
   if(!m.checkpoint)return esc(modelName(j));
   const digest=m.checkpoint_sha256||'';
-  return `<b>${esc(m.checkpoint)}</b> · ${esc((m.device||'').toUpperCase())} ${digest?'<code title="'+esc(digest)+'">SHA-256 '+esc(compact?digest.slice(0,12):digest)+'</code>':''}`;
+  return `<b>${esc(m.checkpoint)}</b> ${esc((m.device||'').toUpperCase())} ${digest?'<code title="'+esc(digest)+'">SHA-256 '+esc(compact?digest.slice(0,12):digest)+'</code>':''}`;
 }
 function phaseCaption(j){
   const e=j.raw.at(-1);
-  if(e.type==='features')return e.method+' · '+number(e.done)+' / '+number(e.n)+'개 특징 추출';
-  if(e.type==='phase')return (e.fold?'폴드 '+e.fold+' · ':'')+(phaseLabels[e.stage]||e.stage)+(e.file?' · '+e.file:'');
+  if(e.type==='features')return e.method+' 특징 추출 '+number(e.done)+' / '+number(e.n)+'개';
+  if(e.type==='phase')return (e.fold?'폴드 '+e.fold+' ':'')+(phaseLabels[e.stage]||e.stage)+(e.file?' ('+e.file+')':'');
   if(e.type==='fold')return '폴드 '+e.fold+' 평가 완료';
-  if(e.type==='train')return '폴드 '+e.fold+' · '+number(e.ntrain)+'개 학습';
+  if(e.type==='train')return '폴드 '+e.fold+' 학습 중 ('+number(e.ntrain)+'개)';
   if(e.type==='result')return e.id+' 최종 구조 채점';
-  if(e.type==='crystal'||e.type==='frame')return e.id+' · '+(e.step||0)+' / '+frameBudget(j.task)+'회';
+  if(e.type==='crystal'||e.type==='frame')return e.id+' 평가 '+(e.step||0)+' / '+frameBudget(j.task)+'회';
   return '실행 준비 중';
 }
 function taskFlow(j){
@@ -28,24 +28,24 @@ function taskFlow(j){
   const g=j.raw.findLast(e=>e.type==='features'),err=j.raw.findLast(e=>e.type==='batch_error');
   const stages=d?[
     ['구조 준비','WBM '+number(t.total||0)+'개',!!t.total],
-    ['구조 최적화',t.protocol?'FIRE · 최대 500스텝':'FIRE · 구조당 '+(t.steps||0)+'회',j.crystals.length===t.total&&!!j.crystals.at(-1)?.result],
-    ['DFT 비교','구조 매칭 및 힘 수렴',!!j.summary],
-    ['검산',ready(j)?(r.energy_compatible?'구조 · 안정성':'구조만 평가'):statusNames[r.status],ready(j)]
+    ['구조 최적화',t.protocol?'FIRE 최대 500스텝':'FIRE 구조당 '+(t.steps||0)+'회',j.crystals.length===t.total&&!!j.crystals.at(-1)?.result],
+    ['DFT 비교','구조 일치도와 힘 수렴 여부',!!j.summary],
+    ['검산',ready(j)?(r.energy_compatible?'구조와 안정성':'구조만 평가'):statusNames[r.status],ready(j)]
   ]:[
     ['공식 분할',t.n?number(t.n)+'개 시료':'데이터 확인',!!(g||j.trains.length||j.raw.some(x=>x.stage==='verified'))],
-    [g?'고정 특징 추출':'입력 준비',g?g.method+' · '+number(g.done)+'개':(j.task.model==='ExtraTrees'?'원소 비율':'모델별 전처리'),g?g.done===g.n:!!j.trains.length],
-    ['폴드별 학습·예측',(g?.head||t.model||'예측기')+' · '+j.folds.length+'/5',j.folds.length===5],
-    ['검산',ready(j)?(t.metric+' · 5개 평균'):statusNames[r.status],ready(j)]
+    [g?'고정 특징 추출':'입력 준비',g?g.method+' '+number(g.done)+'개':(j.task.model==='ExtraTrees'?'원소 비율':'모델별 전처리'),g?g.done===g.n:!!j.trains.length],
+    ['폴드별 학습과 예측',(g?.head||t.model||'예측기')+' '+j.folds.length+'/5',j.folds.length===5],
+    ['검산',ready(j)?(t.metric+' (5개 폴드 평균)'):statusNames[r.status],ready(j)]
   ];
   const cur=stages.findIndex(x=>!x[2]);
   const text=stages.map(([label,info,ok],i)=>`<div class="${ok?'past':i===cur?r.status==='running'?'doing':r.status==='queued'?'':'fault':''}"><span>${ok?'✓':i+1}</span><div><b>${esc(label)}</b><small>${esc(info)}</small></div></div>`).join('');
   const failed=['failed','invalid','partial','skipped'].includes(r.status);
-  const location=err?'실패한 입력 묶음 · '+err.ids.join(', '):d&&j.crystals.length&&!j.crystals.at(-1).result?j.crystals.at(-1).id+' · 마지막 기록 '+j.crystals.at(-1).frames.length+'회':!d&&j.trains.length>j.folds.length?'폴드 '+j.trains.at(-1).fold:'';
+  const location=err?'특징 추출에 실패한 시료 '+err.ids.join(', '):d&&j.crystals.length&&!j.crystals.at(-1).result?j.crystals.at(-1).id+' ('+j.crystals.at(-1).frames.length+'회 평가)':!d&&j.trains.length>j.folds.length?'폴드 '+j.trains.at(-1).fold:'';
   return `<section class="card route"><div class="line"><h3>${esc(taskInputs[slug(j)]||taskName(j))}</h3>
    <button class="jump" data-samples="${ix(j)}">물질별 진단 ↗</button></div>
    <div class="trail">${text}</div>
-   <div class="stamp">${weightStamp(j,true)}${g?' · 고정 특징과 별도로 학습한 예측기의 결합 성능':''}</div>
-   ${failed?'<div class="bad">'+esc([location,r.reason||j.error||statusNames[r.status]].filter(Boolean).join(' · '))+'</div>':''}
+   <div class="stamp">${weightStamp(j,true)}${g?'&emsp;고정된 특징으로 별도 예측기를 학습한 결과입니다.':''}</div>
+   ${failed?'<div class="bad">'+esc([location,r.reason||j.error||statusNames[r.status]].filter(Boolean).join('\u2003'))+'</div>':''}
    </section>`;
 }
 function runFlow(){
@@ -54,13 +54,13 @@ function runFlow(){
   const bad=rows.filter(j=>['failed','invalid','partial','skipped'].includes(reportOf(j).status));
   const links=rows.map((j,i)=>{
     const r=reportOf(j);
-    return `<button class="unit ${r.status}" data-job="${i}" title="${esc(taskInputs[slug(j)]||taskName(j))}"><span>${i+1}</span> ${esc(isDiscovery(j)?'WBM 구조·안정성':taskName(j))} <small>${statusNames[r.status]}</small></button>`;
+    return `<button class="unit ${r.status}" data-job="${i}" title="${esc(taskInputs[slug(j)]||taskName(j))}"><span>${i+1}</span> ${esc(isDiscovery(j)?'WBM 구조와 안정성':taskName(j))} <small>${statusNames[r.status]}</small></button>`;
   }).join('');
   return `<section class="card pathBlock"><div class="line"><div><h2>평가 흐름 <small>${k} / ${rows.length} 완료</small></h2>
-    <div class="stamp">${g?weightStamp(g,true):'각 과제를 누르면 입력, 처리 단계와 결과를 확인할 수 있습니다.'}</div></div>
+    <div class="stamp">${g?weightStamp(g,true):'과제를 선택하면 입력 데이터와 평가 과정, 결과를 볼 수 있습니다.'}</div></div>
     <button class="btn" data-view="explorer">물질별 오류 찾기 ↗</button></div>
     <div class="pathSteps">${links}</div>
-    ${bad.map(j=>'<div class="bad">'+esc(taskName(j)+' · '+(reportOf(j).reason||statusNames[reportOf(j).status]))+'</div>').join('')}</section>`;
+    ${bad.map(j=>'<div class="bad">'+esc(taskName(j)+' ('+(reportOf(j).reason||statusNames[reportOf(j).status])+')')+'</div>').join('')}</section>`;
 }
 function diagnosticLink(j){
   if(!ready(j)&&!(j.folds.length||j.crystals.some(c=>c.result)))return '—';
@@ -81,8 +81,8 @@ function discoveryScope(j){
   const r=reportOf(j);
   const parts=[
    ['결정 안정성',r.energy_compatible?'WBM '+number(r.n)+'개':'에너지 기준 미확인'],
-   ['구조 최적화',r.symmetry?'구조·대칭성':'구조 일치도'],
-   ['포논·열전도도','미평가'],['분자동역학',extra.md?'속도만 측정':'미평가'],['이원자 분자','미평가']
+   ['구조 최적화',r.symmetry?'구조와 대칭성':'구조 일치도'],
+   ['포논과 열전도도','미평가'],['분자동역학',extra.md?'속도만 측정':'미평가'],['이원자 분자','미평가']
   ];
   return `<div class="scopeGrid">${parts.map(([a,b])=>'<div>'+a+'<small>'+esc(b)+'</small></div>').join('')}</div>`;
 }

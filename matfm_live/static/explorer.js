@@ -4,12 +4,12 @@
   'use strict';
   const size = 30;
   const filters = [
-    ['all','전체 시료','태스크별 시료를 각각 집계'],
+    ['all','전체 시료','같은 시료도 태스크별로 따로 집계합니다'],
     ['correctMB','분류 정답','Matbench에서 맞힌 시료'],
     ['wrongMB','분류 오판','Matbench에서 잘못 분류한 시료'],
     ['large','큰 회귀 오차','태스크별 절대 오차 상위 5%'],
-    ['unrelaxed','힘 미수렴','최종 최대 힘이 모델별 수렴 기준에 미달'],
-    ['unmatched','구조 매칭 실패','DFT 구조와 대응 불가']
+    ['unrelaxed','힘 미수렴','최종 최대 힘이 수렴 기준을 충족하지 못한 물질'],
+    ['unmatched','구조 매칭 실패','예측 구조와 DFT 구조를 짝짓지 못한 물질']
   ];
   const labels = {...Object.fromEntries(filters.map(([id,title])=>[id,title])),
     ...wbmLabels,correct:'맞힌 물질',wrong:'틀린 물질'};
@@ -43,13 +43,13 @@
       const target=key==='tp'||key==='fn'?'안정':'불안정';
       const prediction=key==='tp'||key==='fp'?'안정':'불안정';
       return `<button type="button" ${attr(key)} class="${correct?'hit':'miss'}"
-          title="DFT ${target} · 예측 ${prediction} · ${key.toUpperCase()}">
+          title="DFT ${target}, 모델 예측 ${prediction} (${key.toUpperCase()})">
         <span>${wbmLabels[key]}</span><b>${number(counts[key])}</b>
       </button>`;
     };
     const extras=['failed','excluded','unscored'].filter(key=>counts[key]||(here&&mode===key));
     const notice=compat&&(counts.failed||counts.excluded)?
-      '계산 실패와 이상치는 아래 네 유형에서 제외하고 분류 점수에는 불안정 예측으로 반영합니다.':
+      '계산에 실패했거나 이상치가 나온 물질은 아래 네 유형에서 제외합니다. 분류 점수를 계산할 때는 불안정으로 예측한 것으로 봅니다.':
       counts.unscored&&!(counts.correct+counts.wrong)?
       '에너지 기준을 확인할 수 없어 구조와 수렴 여부만 표시합니다.':'';
     return `<section class="wbmOutcomes noprint" aria-label="WBM 안정성 예측">
@@ -140,7 +140,7 @@
       <button class="btn" id="mxExport">필터 결과 CSV ↓</button></div>
       <div class="card mxPanel">
         <div class="mxControls" id="mxControls">
-          <label>태스크 · 모델<select id="mxTask"></select></label>
+          <label>태스크와 모델<select id="mxTask"></select></label>
           <label>화학식 또는 시료 ID<input type="search" id="mxFind" class="search" placeholder="예) Fe2O3, wbm-4-26499"></label>
           <label id="mxOrderLabel">표시 순서<select id="mxOrder"><option value="alternate">태스크별로 번갈아 보기</option><option value="group">태스크별로 모아 보기</option></select></label>
           <button class="btn" id="mxClear">초기화</button>
@@ -157,8 +157,8 @@
           <span id="mxScore"></span>
         </div>
         <div class="roll" id="mxScroll">
-          <table><thead><tr><th>물질 · 시료 ID</th><th>진단</th>
-            <th>정답</th><th>예측</th><th title="태스크별로 큰 오차부터 표시">절대 오차 ↓</th><th>태스크 · 모델</th><th>태스크 성능</th><th>폴드</th><th></th></tr></thead>
+          <table><thead><tr><th>물질과 시료 ID</th><th>진단</th>
+            <th>정답</th><th>예측</th><th title="태스크별로 큰 오차부터 표시">절대 오차 ↓</th><th>태스크와 모델</th><th>태스크 성능</th><th>폴드</th><th></th></tr></thead>
           <tbody id="mxResults"></tbody></table>
         </div>
         <div class="line mxPager" id="mxPager"><small id="mxRange"></small>
@@ -167,9 +167,9 @@
           </div>
         </div>
         <details class="baseNote"><summary>판정 기준</summary>
-          <p id="mxHull">WBM은 DFT hull 대비 에너지가 0 meV/atom 이하이면 안정으로 분류합니다.</p>
-          <p id="mxLarge">큰 회귀 오차는 태스크별 절대 오차 상위 5%입니다. 경계 동점은 포함하고 오차 0은 제외합니다.</p>
-          <p id="mxClass">분류는 예측 확률이 0.5를 초과하면 양성입니다. 오차는 정답과 예측 확률의 절대 차이입니다.</p>
+          <p id="mxHull">WBM에서는 DFT 기준선(hull) 대비 에너지가 0&nbsp;meV/atom 이하면 안정으로 분류합니다.</p>
+          <p id="mxLarge">태스크마다 절대 오차가 가장 큰 상위 5%를 표시합니다. 기준값과 같은 오차는 포함하고 오차가 0인 시료는 제외합니다.</p>
+          <p id="mxClass">예측 확률이 0.5를 넘으면 양성으로 분류합니다. 오차는 정답과 예측 확률 차이의 절댓값입니다.</p>
         </details>
       </div>`;
     $('mxTask').onchange = $('mxOrder').onchange = () => apply(true);
@@ -215,7 +215,7 @@
     ]));
     if (state === signature) return;
     signature = state;
-    const menu = jobs.map((j,i) => `<option value="${i}">${esc(taskName(j))} · ${esc(j.meta.checkpoint || modelName(j))} · #${i+1}</option>`).join('');
+    const menu = jobs.map((j,i) => `<option value="${i}">${esc(taskName(j))} (${esc(j.meta.checkpoint || modelName(j))}) #${i+1}</option>`).join('');
     if (menu !== previousOptions) {
       const selected = $('mxTask').value;
       $('mxTask').innerHTML = '<option value="">전체 태스크</option>'+menu;
@@ -248,7 +248,7 @@
     const groups = [], warnings = [];
     for (const job of jobs) {
       const status = reportOf(job).status;
-      if (status !== 'complete') warnings.push(taskName(job)+' · '+(statusNames[status] || status));
+      if (status !== 'complete') warnings.push(taskName(job)+' ('+(statusNames[status] || status)+')');
       if (['invalid','skipped','queued'].includes(status)) continue;
       const group = [];
       for (const r of index(job)) {
@@ -288,7 +288,7 @@
       `<button type="button" data-mx-filter="${id}" aria-pressed="${mode===id}" title="${caption}">
         <span>${title}</span> <b>${number(counts[id])}</b></button>`).join('');
     $('mxStability').innerHTML=disc?outcomePanel(counts,jobs.some(usesOfficialEnergy)):'';
-    $('mxTotal').textContent = labels[mode]+'  ·  '+number(rows.length)+'건';
+    $('mxTotal').textContent = labels[mode]+' '+number(rows.length)+'건';
     $('mxExport').disabled = rows.length===0;
     draw();
   }
@@ -310,7 +310,7 @@
       return pill(sign,r.large?'warn':'neutral')+(r.large?' <small>상위 5%</small>':'');
     }
     if (r.group==='classification') {
-      const label = {FP:'FP · 양성 오판',FN:'FN · 음성 오판',TP:'TP · 양성 일치',TN:'TN · 음성 일치'};
+      const label = {FP:'음성을 양성으로 예측 (FP)',FN:'양성을 음성으로 예측 (FN)',TP:'양성을 맞힘 (TP)',TN:'음성을 맞힘 (TN)'};
       return pill(label[r.outcome],r.wrong?'warn':'');
     }
     const result=r.point.result;
@@ -318,7 +318,7 @@
     if(result.failure)return items[0]+'<small>'+esc(result.failure)+'</small>';
     if (r.unrelaxed) items.push(pill('미수렴','warn'));
     if (r.unmatched) items.push(pill('매칭 실패','warn'));
-    return items.join(' ')+`<small>구조 점수 ${fixed(result.auc)} · 최대 힘 ${fixed(result.fmax??r.point.frames.at(-1)?.fmax)} eV/Å</small>`;
+    return items.join(' ')+`<small>구조 점수 ${fixed(result.auc)}&emsp;최대 힘 ${fixed(result.fmax??r.point.frames.at(-1)?.fmax)}&nbsp;eV/Å</small>`;
   }
 
   function taskScore(job) {
@@ -344,12 +344,12 @@
         <td><b>${sub(r.point.name)}</b><small>${esc(r.point.id)}</small></td>
         <td>${diagnosis(r)}</td>
         <td>${fixed(r.value,cls?0:4)}<small>${caption}</small></td>
-        <td>${fixed(r.predicted,4)}<small>${disc?hullName(r.predicted)+' · ':''}${esc(unit)}</small></td>
+        <td>${fixed(r.predicted,4)}<small>${disc?hullName(r.predicted)+' ':''}${esc(unit)}</small></td>
         <td class="${r.large||r.wrong?'bad':''}"><b>${fixed(r.error,4)}</b></td>
-        <td>${esc(taskName(j))}<small>#${ix(j)+1} · ${esc(j.meta.checkpoint || modelName(j))}</small></td>
+        <td>${esc(taskName(j))}<small>#${ix(j)+1} ${esc(j.meta.checkpoint || modelName(j))}</small></td>
         <td>${taskScore(j)}</td>
         <td>${r.fold==null?'—':+r.fold}</td><td aria-hidden="true">›</td></tr>`;
-    }).join('') || '<tr><td class="mxEmpty" colspan="9">표시할 시료가 없습니다. 검색어나 필터, 태스크 진행 상태를 확인하세요.</td></tr>';
+    }).join('') || '<tr><td class="mxEmpty" colspan="9">조건에 맞는 시료가 없습니다. 검색어와 필터, 평가 진행 상태를 확인하세요.</td></tr>';
     $('mxPage').textContent = number(page+1)+' / '+number(totalPages);
     $('mxPager').hidden=totalPages===1;
     $('mxRange').textContent = rows.length ? number(start+1)+'–'+number(end)+' / '+number(rows.length)+'건' : '0건';

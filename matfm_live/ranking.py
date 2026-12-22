@@ -25,7 +25,7 @@ def public_boards():
     return dict(as_of=data['as_of'], commit=data['commit'], cps=combined, md=md['models'])
 
 
-def _sample_eligible(report):
+def _sample_eligible(report, *, require_f1=True):
     """Accept only the two partial report formats produced by the WBM audits."""
     oxide = report['scope'] == 'wbm_subset'
     n, metrics = report.get('n'), report.get('metrics')
@@ -35,13 +35,14 @@ def _sample_eligible(report):
         return False
     score = metrics.get('f1')
     counts = [metrics.get(k) for k in ('tp', 'fp', 'tn', 'fn')]
-    if (type(score) not in (int, float) or not 0 <= score <= 1
-            or not all(type(x) is int and x >= 0 for x in counts) or sum(counts) != n):
+    if not all(type(x) is int and x >= 0 for x in counts) or sum(counts) != n:
         return False
     tp, fp, tn, fn = counts
-    denom = 2 * tp + fp + fn
-    if not denom or not math.isclose(score, 2 * tp / denom, abs_tol=1e-12):
-        return False
+    if require_f1:
+        denom = 2 * tp + fp + fn
+        if (type(score) not in (int, float) or not 0 <= score <= 1 or not denom
+                or not math.isclose(score, 2 * tp / denom, abs_tol=1e-12)):
+            return False
     if oxide:
         return ('reference_sha256' not in report and 'discovery' not in report
                 and type(report.get('steps')) is int and report['steps'] > 0
@@ -54,7 +55,7 @@ def _sample_eligible(report):
     failed, excluded, missing = (metrics.get(k) for k in ('failed', 'excluded', 'missing_preds'))
     return (isinstance(digest, str) and re.fullmatch('[0-9a-f]{64}', digest) is not None
             and digest != FULL_REFERENCE_SHA256 and isinstance(all_rows, dict)
-            and all_rows.get('F1') == score
+            and (not require_f1 or all_rows.get('F1') == score)
             and all(type(x) is int and x >= 0 for x in (failed, excluded, missing))
             and failed + excluded == missing < n and missing <= tn + fn)
 
@@ -128,3 +129,49 @@ def compare(report):
     if not ranks:
         return {}
     return dict(as_of=data['as_of'], source=data['source'], commit=data['commit'], ranks=ranks, **context)
+
+
+def mae_reference(report, events=()):
+    """Best published force-model MAE for this audit's cohort, in meV/atom."""
+    try:
+        value = report['metrics'].get('mae')
+        if (type(value) not in (int, float) or not 0 <= value <= 20
+                or report.get('task') != 'WBM' or report.get('status') != 'complete'
+                or report.get('kind') != 'discovery' or report.get('unit') != 'meV/atom'
+                or report.get('energy_compatible') is not True):
+            return None
+        scope, n = report['scope'], report['n']
+        missing = report['metrics'].get('missing_preds', 0)
+        if type(n) is not int or type(missing) is not int or not 0 <= missing < n:
+            return None
+        data = _data('discovery')
+        comp = report.get('comparison')
+        if comp and any(comp[k] != data[k] for k in ('as_of', 'commit')):
+            return None
+        if scope == 'wbm_full':
+            if (n != TOTAL or n != data['sizes']['full_test_set']
+                    or report.get('reference_sha256') != FULL_REFERENCE_SHA256):
+                return None
+            # Match the precision of the published full-set column before
+            # converting to meV. The F1 leaderboard uses a different cohort.
+            digits = data['decimals']['F1']
+            full = report['discovery']['full_test_set']
+            if (type(full.get('MAE')) not in (int, float) or full['MAE'] < 0
+                    or not math.isclose(full['MAE'] * 1000, value, abs_tol=1e-10)):
+                return None
+            value = _board_row(full, digits)['mae']
+            peers = (_board_row(model['full_test_set'], digits)['mae']
+                     for model in data['models'] if model['has_forces'] is True)
+        elif scope in ('wbm_subset', 'wbm_sample') and _sample_eligible(report, require_f1=False):
+            from .subset import sample_maes
+            peers = sample_maes(report, events)
+        else:
+            return None
+        valid = [x for x in peers if type(x) in (int, float) and math.isfinite(x) and x >= 0]
+        if valid:
+            return dict(best=min(valid), as_of=data['as_of'], scope=scope, n=n,
+                        peers=len(valid), score=value)
+    except (OSError, EOFError, ValueError, AttributeError, TypeError, KeyError, OverflowError):
+        # Missing comparison data must never invalidate an audited run.
+        return None
+    return None

@@ -41,7 +41,7 @@
 #mxScroll td:first-child b,#mxScroll td:nth-child(2) small,#mxScroll td:nth-child(6) small{display:block;overflow-wrap:anywhere;white-space:normal;max-width:216px;min-width:100px}
 #mxScroll tr:focus-visible{outline:2px solid #398675;outline-offset:-2px}
 #mxScroll tr:hover td,#mxScroll tr:focus-visible td{background:#eff8f6}
-#mxScroll td:last-child{color:#708797;font-size:20px;padding-right:22px}
+#mxScroll td:last-child{color:var(--low);font-size:20px;padding-right:22px}
 #mxScroll td.mxEmpty{text-align:center;color:var(--low);padding:45px 14px;font-size:14px;white-space:normal}
 .mxPager{padding:13px 22px;border-top:1px solid var(--line)}
 .mxPager .flex{gap:15px;font-size:13px}

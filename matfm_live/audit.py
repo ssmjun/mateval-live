@@ -199,7 +199,15 @@ def evaluate(events):
         ensure(kinds.count('task')==kinds.count('summary')==1 and kinds[-1]=='summary', '과제 또는 종료 기록 불일치')
         method=discovery if task=='WBM' else matbench
         result.update(method(events,t,events[-1]))
-        from .ranking import compare
+        if 't' in events[-1] and meta.get('t') is not None:
+            result['elapsed_s']=round(events[-1]['t']-meta['t'],4)
+    except (TypeError,ValueError,OverflowError,KeyError,IndexError,ZeroDivisionError,ImportError) as exc:
+        result.update(status='invalid',metrics={},reason='기록 검증 실패 · '+str(exc))
+        return result
+
+    # Leaderboards are optional local data, separate from benchmark validation.
+    try:
+        from .ranking import compare, mae_reference
         if comparison := compare(result):
             result['comparison'] = comparison
             if comparison.get("provisional"):
@@ -211,10 +219,10 @@ def evaluate(events):
                     comparison['ranks']['matched_f1'] = {
                         k: matched[k] for k in ('rank', 'total', 'peers', 'tied', 'score')
                     }
-        if 't' in events[-1] and meta.get('t') is not None:
-            result['elapsed_s']=round(events[-1]['t']-meta['t'],4)
-    except (TypeError,ValueError,OverflowError,KeyError,IndexError,ZeroDivisionError,ImportError) as exc:
-        result.update(status='invalid',metrics={},reason='기록 검증 실패 · '+str(exc))
+        if task == 'WBM' and (reference := mae_reference(result, events)):
+            result['mae_reference'] = reference
+    except (OSError, EOFError, ImportError, KeyError, ValueError, TypeError, OverflowError):
+        pass
     return result
 
 

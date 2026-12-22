@@ -1,18 +1,25 @@
-# 예제 결과 · 내 모델은 어떤 물질을 틀렸을까?
+# CHGNet은 어떤 물질의 안정성을 잘못 예측했을까?
 
 ![산화물 96개의 F1과 MAE 순위를 비교하고, 틀린 물질의 3D 구조와 DFT 기준을 확인하는 25초 영상](media/results-guide.webp)
 
-**[HTML 데모 내려받기 · ZIP ↓](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatFM-Live-Preview.zip)**
+**[설치 없이 써 보기 (ZIP)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatFM-Live-Preview.zip)**
 
-압축을 풀고 `MatFM-Live-Preview.html`을 열어 보세요. 새 계산 없이 영상 속 산화물 96개의 순위와 3D 구조를 직접 확인할 수 있어요.
+압축을 풀고 `MatFM-Live-Preview.html`을 열면 영상 속 96개 물질의 3D 구조와 모델 순위를 확인할 수 있습니다. 오른쪽 위에서 **다크 모드**를 켜거나 끌 수 있어요.
 
 ## 평가 결과
 
-CHGNet 0.3.0으로 산화물 96개를 평가했습니다. **92개를 맞혔고 4개를 틀렸습니다.** 안정 물질 10개 중 8개를 찾아냈고, 안정하다고 예측한 10개 중 8개가 실제로 안정했습니다. 그래서 정밀도와 재현율, F1이 모두 0.8000입니다.
+CHGNet 0.3.0은 산화물 96개 중 **92개의 안정성을 맞혔습니다.**
 
-![CHGNet으로 산화물 96개를 평가한 결과. WBM MAE 32.5280 meV/atom으로 표본에서 1차년도 기준을 충족했습니다.](media/wbm-results.png)
+- 실제로 안정한 10개 중 8개를 찾았습니다. 재현율은 80%입니다.
+- 안정하다고 예측한 10개 중 8개가 실제로 안정했습니다. 정밀도도 80%입니다.
 
-**WBM MAE**에서 다음 목표까지 남은 오차를 확인하세요. 이 표본에서는 MAE를 약 **2.5280 meV/atom** 더 낮추면 2차년도 기준인 30 meV/atom 이하에 도달합니다.
+![CHGNet으로 산화물 96개를 평가한 결과. WBM 전체의 0.0374%를 평가했고 MAE는 32.5280 meV/atom입니다.](media/wbm-results.png)
+
+같은 산화물 96개로 공개 모델 57개와 비교하면 **F1은 0.8000으로 54위, MAE는 32.5280 meV/atom으로 52위**입니다.
+
+공식 고유 원형 점수표에 이 F1을 그대로 대입하면 42위입니다. [평가한 물질이 다르므로](ranking.md#일부-물질만-평가했을-때) WBM 전체 순위로 해석할 수 없습니다.
+
+MAE를 **2.5280 meV/atom** 더 낮추면 다음 목표인 30 meV/atom에 도달합니다.
 
 **순위표 보기 → MAE → 내 MAE 순위**를 누르세요. 강조된 행에서 지표별 점수와 순위를 함께 읽을 수 있습니다. 좁은 화면에서는 오른쪽 목록에서 지표를 바꾸세요.
 
@@ -54,9 +61,11 @@ CHGNet 0.3.0으로 산화물 96개를 평가했습니다. **92개를 맞혔고 4
 <details>
 <summary>영상과 소규모 예제 내려받기</summary>
 
-- [결과 분석 영상 · 25초 · 1080p MP4](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatFM-Results.mp4)
-- [산화물 3개 리포트 · ZIP](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatFM-Example.zip)
+- [결과 분석 영상 (25초, 1440p MP4)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatFM-Results.mp4)
+- [산화물 3개 리포트 (ZIP)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatFM-Example.zip)
 
 </details>
 
-이 예시는 CPU에서 실행했습니다. 오판 사례를 살펴보려고 고른 산화물로 전체 모델의 정확도를 추정할 수 없습니다. [WBM 원자료와 변경 내역](wbm.md#데이터-출처와-공유) · [Janosh Riebesell, Matbench Discovery](https://doi.org/10.6084/m9.figshare.22715158.v42) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+이 예제는 CPU에서 실행했습니다. 오판 사례를 살펴보려고 고른 표본이므로 WBM 전체의 정확도를 추정하기 어렵습니다.
+
+[Janosh Riebesell의 Matbench Discovery 데이터](https://doi.org/10.6084/m9.figshare.22715158.v42)를 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)에 따라 가공했습니다. [WBM 데이터 출처와 변경 내역](wbm.md#데이터-출처와-공유)을 확인하세요.

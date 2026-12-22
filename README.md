@@ -1,10 +1,11 @@
 # MatFM Live
 
-Matbench와 Matbench Discovery에서 순위를 보고, 틀린 물질을 3D로 확인하세요.
+Matbench와 Matbench Discovery에서 내 모델을 평가해 보세요.<br>
+공개 모델과 점수를 비교하고, 예측이 빗나간 물질의 결정 구조를 3D로 살펴볼 수 있어요.
 
-**[HTML 데모 내려받기 · ZIP ↓](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatFM-Live-Preview.zip)**
+**[설치 없이 써 보기 (ZIP)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatFM-Live-Preview.zip)**
 
-압축을 풀고 `MatFM-Live-Preview.html`을 열면 설치 없이 산화물 96개의 결과를 살펴볼 수 있어요.
+압축을 풀고 `MatFM-Live-Preview.html`을 열면 영상 속 산화물 96개의 결과가 나와요.
 
 [![CHGNet으로 산화물 96개를 평가한 결과에서 순위를 비교하고 오판한 물질의 3D 구조를 확인하는 25초 영상](docs/media/results-guide.webp)](docs/example.md)
 
@@ -13,7 +14,7 @@ Matbench와 Matbench Discovery에서 순위를 보고, 틀린 물질을 3D로 �
 처음 실행하면 **CHGNet 0.3.0**이 준비되고 브라우저가 열려요.
 
 <details>
-<summary><strong>처음 설치하기</strong> · Linux, Conda, CPU</summary>
+<summary><strong>처음 설치하기</strong> (Linux, Conda, CPU)</summary>
 
 ```bash
 git clone https://github.com/ssmjun/matfm-live.git &&
@@ -40,15 +41,21 @@ conda activate matfm-live && python start.py
 
 </details>
 
-1. **Matbench Discovery**만 선택하세요.
-2. WBM 평가 범위를 전체 256,963개에서 **예제 · 산화물**로 바꾸세요.
-3. 물질 수 **3개**를 확인하고 **평가 시작**을 누르세요.
+### 산화물 3개로 시작해 보세요
+
+1. **실험 실행**에서 **Matbench Discovery**만 선택하세요.
+2. **WBM 평가 범위**를 **전체**에서 **산화물 예제**로 바꾸세요.
+3. 물질 수가 **3개**인지 확인하고 **평가 시작**을 누르세요.
+
+CHGNet 가중치나 원소 임베딩이 있다면 [파일이나 공개 링크로 추가하세요](docs/checkpoints.md).
 
 ## 결과 읽는 법
 
-영상 속 CHGNet은 산화물 96개 중 **4개**를 틀렸어요. 같은 물질로 공개 모델 57개와 비교하면 F1은 **54위**, MAE는 **52위**예요.
+영상 속 CHGNet은 산화물 96개 중 **4개**의 안정성을 잘못 예측했어요.<br>
+같은 96개로 공개 모델 57개와 비교한 표본 순위는 **F1 54위, MAE 52위**예요.
 
-**평가 결과 → 틀린 물질**에서 **Yb₂CrSbO₆**를 선택하세요. 71회째에 모델은 ‘안정’으로 예측을 바꿨지만 DFT 정답은 ‘불안정’이에요.
+**평가 결과 → 틀린 물질**에서 **Yb₂CrSbO₆**를 선택하세요.<br>
+71번째 평가에서 예측이 ‘안정’으로 바뀌었어요. DFT 기준으로는 ‘불안정’인 물질이에요.
 
 [예제 리포트 살펴보기 →](docs/example.md)
 
@@ -70,7 +77,7 @@ conda activate matfm-live && python start.py
 
 - [Matbench 13개 과제](docs/matbench.md)
 - [WBM 표본과 전체 평가](docs/wbm.md)
-- [WBM 순위와 공개 모델의 CPS·CMDS](docs/ranking.md#지표별-순위)
+- [WBM 순위와 공개 모델의 CPS, CMDS](docs/ranking.md#지표별-순위)
 - [MD 스텝당 계산 시간과 시뮬레이션 시간](docs/md.md)
 - [이전 실행 보기, 삭제, 결과 내보내기](docs/first-run.md#저장과-공유)
 
@@ -79,17 +86,17 @@ conda activate matfm-live && python start.py
 <details>
 <summary><strong>영상으로 따라 하기</strong></summary>
 
-**첫 평가 · 49초**
+**첫 평가 따라 하기 (49초)**
 
-강철 312개와 산화물 3개를 함께 평가해요.
+강철 시료 312개와 산화물 3개를 함께 평가하는 과정을 담았어요.
 
 [![첫 실행부터 과제 선택과 오판 분석까지](docs/media/walkthrough.webp)](docs/first-run.md)
 
 [단계별 설명 보기](docs/first-run.md)
 
-**영상 내려받기 · 1080p MP4**
+**영상 내려받기 (1440p MP4)**
 
-- [첫 평가 · 49초](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatFM-Live-Tutorial.mp4)
-- [순위와 물질별 분석 · 25초](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatFM-Results.mp4)
+- [첫 평가 (49초)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatFM-Live-Tutorial.mp4)
+- [순위와 물질별 분석 (25초)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatFM-Results.mp4)
 
 </details>
