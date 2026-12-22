@@ -10,16 +10,19 @@
 
 ## 시작하기
 
-Python 3.12 가상환경에서 실행하세요. 첫 실행 때 기본 체크포인트를 자동으로 준비합니다.
+Linux에서 Conda로 CPU 예제를 실행합니다. [이미 복제한 경우](docs/first-run.md#설치) · [venv 또는 GPU](docs/first-run.md#다른-환경) · [설치 오류](docs/first-run.md#설치-오류)
 
 ```bash
-git clone https://github.com/ssmjun/matfm-live.git
-cd matfm-live
-python -m pip install -e ".[all]"
+git clone https://github.com/ssmjun/matfm-live.git &&
+cd matfm-live &&
+conda create -n matfm-live python=3.12 pip &&
+conda activate matfm-live &&
+python -m pip install --no-cache-dir torch==2.13.0 --index-url https://download.pytorch.org/whl/cpu &&
+python -m pip install --no-cache-dir -e ".[all]" &&
 python start.py
 ```
 
-다음부터는 `python start.py`만 실행하세요. 호환 가중치는 `checkpoints/chgnet/`에 넣거나 **실험 실행 → 링크로 추가**에서 불러옵니다.
+첫 실행 때 기본 체크포인트를 준비합니다. 다음부터는 프로젝트 폴더에서 `conda activate matfm-live && python start.py`를 실행하세요. 내 가중치는 `checkpoints/chgnet/`에 넣거나 **실험 실행 → 링크로 추가**에서 불러옵니다.
 
 ## 결과 찾기
 

@@ -6,18 +6,17 @@ CHGNet으로 강철 312개 시료의 항복 강도를 예측하고, 산화물 �
 
 ## 설치
 
-처음 한 번만 실행합니다. Linux 또는 macOS의 Python 3.12 기준입니다.
+처음이라면 [README의 시작하기](../README.md#시작하기)에서 저장소 복제부터 진행하세요. **이미 복제했다면** 터미널에서 `matfm-live` 폴더를 열고 아래 명령을 실행하세요. Linux용 CPU 예제입니다. Conda가 Python 3.12를 별도로 설치합니다. [venv 또는 GPU](#다른-환경) · [설치 오류](#설치-오류) · [서버에서 실행](#원격-실행)
 
 ```bash
-git clone https://github.com/ssmjun/matfm-live.git
-cd matfm-live
-python3.12 -m venv .venv
-source .venv/bin/activate
-python -m pip install -e ".[all]"
+conda create -n matfm-live python=3.12 pip &&
+conda activate matfm-live &&
+python -m pip install --no-cache-dir torch==2.13.0 --index-url https://download.pytorch.org/whl/cpu &&
+python -m pip install --no-cache-dir -e ".[all]" &&
 python start.py
 ```
 
-첫 실행 때 기본 가중치를 준비하고 브라우저가 열립니다. 다음부터는 프로젝트 폴더에서 가상환경을 켜고 `python start.py`를 실행하세요. 계산 중에는 터미널을 열어 둡니다.
+첫 실행 때 기본 가중치를 준비하고 브라우저가 열립니다. 다음부터는 프로젝트 폴더에서 `conda activate matfm-live && python start.py`를 실행하세요. 계산 중에는 터미널을 열어 둡니다.
 
 ## 평가 시작
 
@@ -26,7 +25,7 @@ python start.py
 | 항목 | 선택할 값 |
 |---|---|
 | 모델 선택 · 체크포인트 | **CHGNet · 체크포인트** → `chgnet-0.3.0.safetensors` |
-| 장치 | **CPU**로 시작하세요. GPU가 할당되고 PyTorch에서 인식되면 **CUDA**를 선택할 수 있습니다. |
+| 장치 | 위 예제에서는 **CPU**를 선택하세요. CUDA에는 [GPU용 PyTorch](#다른-환경)가 필요합니다. |
 | 평가 범위 | **두 벤치마크** |
 | Matbench | 행을 펼쳐 **강철 항복 강도**(`steels`)만 선택 |
 | Matbench Discovery | **물질 수** 1개 · **구조당 평가 횟수** 80회 · **MD 속도도 측정하기** 해제 |
@@ -50,6 +49,41 @@ python start.py
 
 - **내보내기 → 전체 HTML 리포트**로 저장하면 서버 없이 다시 볼 수 있습니다. 문제 시료만 공유하려면 **물질별 분석 → 필터 결과 CSV**를 선택하세요.
 - **실험 실행 → 이전 실행**에서 같은 기록을 다시 열 수 있습니다. 기본 저장 위치는 `studio-runs/<실행 ID>/`입니다. 점수는 `scores.csv`, 소요 시간은 `timing.csv`, 가중치와 환경은 `manifest.json`에서 확인하세요.
+
+## 다른 환경
+
+**venv**를 쓰려면 Python 3.12가 있는 Linux 또는 macOS에서 아래 명령을 실행하세요. macOS에서는 `--index-url https://download.pytorch.org/whl/cpu`만 생략하세요.
+
+```bash
+python3.12 -m venv .venv &&
+.venv/bin/python -m pip install --no-cache-dir torch==2.13.0 --index-url https://download.pytorch.org/whl/cpu &&
+.venv/bin/python -m pip install --no-cache-dir -e ".[all]" &&
+.venv/bin/python start.py
+```
+
+다음부터는 `.venv/bin/python start.py`로 실행하세요.
+
+**GPU**를 쓰려면 새 환경에서 CPU용 torch 설치 줄을 [PyTorch 공식 설치 도구](https://pytorch.org/get-started/locally/)에서 고른 CUDA용 명령으로 바꾸세요. 줄 끝의 `&&`는 유지하세요. venv에서는 설치와 확인 명령에 각각 `.venv/bin/python -m pip`와 `.venv/bin/python`을 사용하세요. GPU를 할당받은 터미널에서 아래 결과가 `True`이면 대시보드에서 **CUDA**를 선택할 수 있습니다.
+
+```bash
+python -c "import torch; print(torch.cuda.is_available())"
+```
+
+## 설치 오류
+
+| 메시지 | 다음에 할 일 |
+|---|---|
+| `python3.12: command not found` 또는 `.venv/bin/activate` 없음 | 상단의 Conda 설치 방법을 사용하세요. `(base)`에서 패키지 설치를 계속하지 마세요. |
+| `No space left on device` | 아래 명령으로 홈과 임시 폴더의 남은 공간, 파일 수 한도, pip 캐시 크기를 확인하세요. 공유 서버에서는 개인 저장 한도도 확인하세요. |
+| `No module named 'safetensors'` | 앞선 설치가 완료됐는지 확인하세요. 중단됐다면 원인을 해결한 뒤 전용 환경을 활성화하고 실패한 설치 단계부터 재개하세요. |
+
+```bash
+df -h . "$HOME" "${TMPDIR:-/tmp}"
+df -i . "$HOME" "${TMPDIR:-/tmp}"
+python -m pip cache info
+```
+
+**화면만 먼저 보기** · Python 3.11 이상이면 `python start.py --models models.json`으로 기본 가중치 준비를 건너뛸 수 있습니다. 원격 접속에는 아래의 `--no-open --port 8765`를 덧붙이세요. 실제 평가에는 해당 모델의 패키지가 필요합니다.
 
 ## 원격 실행
 
