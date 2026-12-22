@@ -1,6 +1,10 @@
 # 예제 결과 · 내 모델은 어떤 물질을 틀렸을까?
 
-[25초 영상 · 1080p MP4](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatFM-Results.mp4)　·　[첫 실험](first-run.md)　·　[README](../README.md)
+![산화물 96개의 F1과 MAE 순위를 비교하고, 틀린 물질의 3D 구조와 DFT 기준을 확인하는 25초 영상](media/results-guide.webp)
+
+**[HTML 데모 내려받기 · ZIP ↓](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatFM-Live-Preview.zip)**
+
+압축을 풀고 `MatFM-Live-Preview.html`을 열어 보세요. 새 계산 없이 영상 속 산화물 96개의 순위와 3D 구조를 직접 확인할 수 있어요.
 
 ## 평가 결과
 
@@ -24,7 +28,7 @@ CHGNet 0.3.0으로 산화물 96개를 평가했습니다. **92개를 맞혔고 4
 
 ![Yb₂CrSbO₆의 구조 최적화 80회와 에너지 변화. 71회에 안정성 예측이 바뀝니다.](media/relaxation.webp)
 
-[3D 리포트 · 산화물 3개 ZIP](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatFM-Example.zip)을 풀고 **MatFM-Example.html**을 열면 빠른 시작 예제에 포함된 같은 물질(`wbm-4-26499`)을 재생할 수 있습니다. Hull 대비 에너지가 0 이하이면 안정입니다.
+**물질별 분석**에서 `wbm-4-26499`를 검색해 물질을 열고 **최적화 경로 → Hull 대비**를 선택하세요. Hull 대비 에너지가 0 이하이면 안정입니다.
 
 | 평가 시점 | Hull 대비 에너지 (meV/atom) | 판정 |
 |---|---:|---|
@@ -37,12 +41,20 @@ CHGNet 0.3.0으로 산화물 96개를 평가했습니다. **92개를 맞혔고 4
 
 ## 강철 항복 강도
 
-빠른 시작 영상에서는 같은 CHGNet 0.3.0 체크포인트로 Matbench의 강철 312개 시료도 평가했습니다. 고정한 원소 임베딩에서 출발해 각 훈련 폴드마다 선형 예측기를 학습했습니다. **MAE가 낮을수록** 실측값에 가깝습니다.
+[첫 실험](first-run.md)에서는 같은 CHGNet 0.3.0 체크포인트로 Matbench의 강철 312개 시료도 평가했습니다. 고정한 원소 임베딩에서 출발해 각 훈련 폴드마다 선형 예측기를 학습했습니다. **MAE가 낮을수록** 실측값에 가깝습니다.
 
 | 폴드 1 | 폴드 2 | 폴드 3 | 폴드 4 | 폴드 5 | 평균 ± 표준편차 |
 |---:|---:|---:|---:|---:|---:|
 | 181.89 | 154.09 | 142.71 | 155.51 | 148.15 | **156.47 ± 13.50 MPa** |
 
 **물질별 분석 → 큰 회귀 오차**를 누르면 이 실험에서 절대 오차가 가장 컸던 상위 5% 시료 16건을 확인할 수 있습니다.
+
+<details>
+<summary>영상과 소규모 예제 내려받기</summary>
+
+- [결과 분석 영상 · 25초 · 1080p MP4](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatFM-Results.mp4)
+- [산화물 3개 리포트 · ZIP](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatFM-Example.zip)
+
+</details>
 
 이 예시는 CPU에서 실행했습니다. 오판 사례를 살펴보려고 고른 산화물로 전체 모델의 정확도를 추정할 수 없습니다. [WBM 원자료와 변경 내역](wbm.md#데이터-출처와-공유) · [Janosh Riebesell, Matbench Discovery](https://doi.org/10.6084/m9.figshare.22715158.v42) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)

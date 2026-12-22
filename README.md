@@ -2,7 +2,9 @@
 
 Matbench와 Matbench Discovery에서 순위를 보고, 틀린 물질을 3D로 확인하세요.
 
-**[산화물 3개로 시작하기 →](#시작하기)**
+**[HTML 데모 내려받기 · ZIP ↓](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatFM-Live-Preview.zip)**
+
+압축을 풀고 `MatFM-Live-Preview.html`을 열면 설치 없이 산화물 96개의 결과를 살펴볼 수 있어요.
 
 [![CHGNet으로 산화물 96개를 평가한 결과에서 순위를 비교하고 오판한 물질의 3D 구조를 확인하는 25초 영상](docs/media/results-guide.webp)](docs/example.md)
 

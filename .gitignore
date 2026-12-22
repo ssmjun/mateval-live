@@ -51,6 +51,7 @@ wandb/
 *.tar
 *.zip
 !/docs/media/MatFM-Example.zip
+!/docs/media/MatFM-Live-Preview.zip
 *.safetensors.*
 *.part
 *.partial

@@ -39,6 +39,18 @@ class GuideTest(unittest.TestCase):
         self.assertIn(b"const LIVE=false;", report)
         self.assertIn(b"wbm-4-26499", report)
 
+    def test_offline_demo_and_inline_walkthrough(self):
+        filename = "MatFM-Live-Preview.zip"
+        with zipfile.ZipFile(DOCS / "media" / filename) as archive:
+            self.assertEqual(archive.namelist(), ["MatFM-Live-Preview.html"])
+            report = archive.read("MatFM-Live-Preview.html")
+        self.assertIn(b"const LIVE=false;", report)
+        self.assertIn(b"connect-src 'none'", report)
+        for path in (ROOT / "README.md", DOCS / "example.md"):
+            body = path.read_text(encoding="utf8")
+            self.assertIn(RAW + "docs/media/" + filename, body)
+            self.assertRegex(body, r"!\[[^\]]+\]\((?:docs/)?media/results-guide\.webp\)")
+
     def test_playable_previews(self):
         for name in ("walkthrough", "relaxation", "results-guide"):
             data = (DOCS / "media" / f"{name}.webp").read_bytes()
