@@ -21,17 +21,11 @@
 
 ## 어떤 과제를 실행하나
 
-MatFM Live는 [Matbench Discovery의 다섯 영역](https://github.com/janosh/matbench-discovery/blob/d7c6d09395f2267aaf447d645d45e7b22e1b6508/matbench_discovery/modeling-tasks.yml) 중 **결정 안정성과 구조 최적화**를 한 번의 구조 최적화로 평가합니다.
+**WBM만**을 선택하면 모델로 초기 구조를 최적화하고 DFT와 구조 일치도를 비교합니다. 에너지 기준이 맞으면 결정 안정성 판정과 에너지 오차를 함께 보여줍니다. 힘 수렴 여부는 별도 항목입니다.
 
-**전체**를 선택하면 이 두 과제에 필요한 WBM 물질을 전부 사용합니다. **평가 결과 → 세부 지표와 평가 기준**에서 실제 채점한 영역을 확인하세요.
+**전체 과제**를 선택하면 포논과 열전도도, 분자동역학, 이원자 분자의 결과를 별도 카드에서 확인할 수 있습니다. 대표 MAE는 두 설정 모두 DFT와 비교할 수 있는 WBM 시료에서만 계산합니다. [추가 과제의 실행 범위와 지표](discovery-extras.md)를 확인하세요.
 
-| 공식 평가 영역 | MatFM Live 실행 범위 |
-|---|---|
-| 결정 안정성 예측 | 초기 구조에서 출발해 최종 에너지로 DFT 기준 hull 거리를 계산합니다. 에너지 기준이 맞는 모델에서 F1과 에너지 오차를 채점합니다. |
-| 구조 최적화 | 최종 구조와 DFT 구조의 RMSD AUC를 계산합니다. 표본과 전체 실행은 대칭성도 비교합니다. |
-| 포논과 열전도도 | [PhononDB-PBE 103개](https://github.com/janosh/matbench-discovery/blob/d7c6d09395f2267aaf447d645d45e7b22e1b6508/site/src/routes/benchmarks/phonons/+page.svelte)는 실행하지 않습니다. |
-| 분자동역학 | [속도 측정 옵션](md.md)은 10원자 셀과 80원자 셀의 NVE 실행 시간과 물리 시간을 기록합니다. [공식 MD](https://github.com/janosh/matbench-discovery/blob/d7c6d09395f2267aaf447d645d45e7b22e1b6508/site/src/routes/benchmarks/md/+page.svelte)의 NVT 궤적 평가와 CMDS 채점은 지원하지 않습니다. |
-| 이원자 분자 | [PBE와 r²SCAN 기준 곡선](https://github.com/janosh/matbench-discovery/blob/d7c6d09395f2267aaf447d645d45e7b22e1b6508/site/src/lib/diatomics-dft.readme.md)을 채점하지 않습니다. |
+산화물 예제에서는 추가 계산도 예제 규모로 줄입니다. WBM을 일부만 직접 지정해도 나머지 과제에는 전체 데이터가 쓰입니다. **MD 속도도 측정하기**는 별도의 [NVE 속도 측정](md.md)입니다.
 
 ## 터미널에서 실행하기
 

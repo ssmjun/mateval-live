@@ -24,7 +24,7 @@ python -m matfm_live.native_matbench gap.jsonl metal.jsonl -o results.json.gz
 기본 데이터 위치는 `MATFM_CACHE` 또는 `~/.cache/matfm_live`입니다. 파일이 없으면 해당 과제의 원본 데이터를 내려받습니다. `MATMINER_DATA`를 지정한 경우 그 경로에 미리 받아 둔 데이터만 사용합니다. 기존 출력 파일은 덮어쓰지 않습니다. 메모리 사용을 줄이기 위해 과제를 순서대로 읽고 해제합니다. 공식 로더는 큰 MP 과제의 모든 구조를 메모리로 읽으므로 충분한 RAM이 필요합니다.
 
 1. 과제명, 단위, 데이터 해시, 폴드 수, 시료 수를 확인합니다.
-2. 각 공식 폴드에서 `get_test_data(include_target=True)`가 반환하는 ID 순서와 정답을 로그와 비교합니다. 변경된 값이나 중복·누락을 발견하면 변환을 중단합니다.
+2. 각 공식 폴드에서 `get_test_data(include_target=True)`가 반환하는 ID 순서와 정답을 로그와 비교합니다. 변경된 값이나 중복이나 누락을 발견하면 변환을 중단합니다.
 3. 회귀는 그대로 예측값을, 분류는 양성 확률을 `task.record`에 전달합니다. [공식 분류 규약](https://github.com/materialsproject/matbench/blob/main/docs_src/How%20To%20Use/probability-migration.md)에 따라 ROC AUC는 연속 확률, 균형 정확도는 양성 확률이 0.5를 초과하는 판정으로 계산합니다. 이미 반올림한 판정값을 실수로 변환해도 원래 확률은 복원되지 않습니다.
 4. 폴드별 주 지표, 평균 및 모집단 표준편차를 비교하고 분류의 균형 정확도도 확인합니다. 공식 `validate()`를 통과한 뒤 `to_file()`로 저장하고 `from_file()`로 다시 열어 전체 점수를 대조합니다.
 

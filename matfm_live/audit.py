@@ -95,8 +95,8 @@ def matbench(events, t, s):
     rows = []
     for i,(fold,train) in enumerate(zip(folds,trains,strict=True)):
         pts = fold['points']
-        ensure(train['ntrain']+train['ntest']==total and train['ntest']==len(pts), '학습·평가 건수 불일치')
-        ensure(signature(pts)==ref['signatures'][i], f'폴드 {i+1}의 공식 ID·정답과 불일치')
+        ensure(train['ntrain']+train['ntest']==total and train['ntest']==len(pts), '학습 및 평가 건수 불일치')
+        ensure(signature(pts)==ref['signatures'][i], f'폴드 {i+1}의 공식 ID 및 정답과 불일치')
         vals = fold_scores(pts,cls)
         ensure(close(fold['score'],vals[primary]), f'폴드 {i+1} 점수 불일치')
         if cls:
@@ -202,7 +202,7 @@ def evaluate(events):
         if 't' in events[-1] and meta.get('t') is not None:
             result['elapsed_s']=round(events[-1]['t']-meta['t'],4)
     except (TypeError,ValueError,OverflowError,KeyError,IndexError,ZeroDivisionError,ImportError) as exc:
-        result.update(status='invalid',metrics={},reason='기록 검증 실패 · '+str(exc))
+        result.update(status='invalid',metrics={},reason='기록 검증 실패, '+str(exc))
         return result
 
     # Leaderboards are optional local data, separate from benchmark validation.

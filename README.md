@@ -5,9 +5,9 @@ Matbench와 Matbench Discovery에서 내 모델을 평가해 보세요.<br>
 
 **[설치 없이 써 보기 (ZIP)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatFM-Live-Preview.zip)**
 
-압축을 풀고 `MatFM-Live-Preview.html`을 열면 영상 속 산화물 96개의 결과가 나와요.
+압축을 풀고 `MatFM-Live-Preview.html`을 열면 영상 속 산화물 96개의 결과가 나와요. 평가 결과 상단에서 **Discovery 전체 과제** 또는 **Matbench 시각화**를 고르면 다른 예제로 전환할 수 있어요.
 
-[![산화물 96개의 MAE를 50, 30, 20 meV/atom과 비교하고 DFT와 모델의 판정이 다른 물질을 찾는 29초 영상](docs/media/results-mae-35a2eb7937.webp)](docs/example.md)
+[![산화물 96개의 MAE를 50, 30, 20 meV/atom과 비교하고 DFT와 모델의 판정이 다른 물질을 찾는 29초 영상](docs/media/results-mae-ecdd352f12.webp)](docs/example.md)
 
 ## 시작하기
 
@@ -40,9 +40,11 @@ conda activate matfm-live && python start.py
 
 ### 산화물 3개로 시작해 보세요
 
-1. **실험 실행**에서 **Matbench Discovery**만 선택하세요.
+1. **실험 실행**에서 **Matbench Discovery**를 켜고 **WBM만**을 선택하세요.
 2. **WBM 평가 범위**를 **전체**에서 **산화물 예제**로 바꾸세요.
 3. 물질 수가 **3개**인지 확인하고 **평가 시작**을 누르세요.
+
+**전체 과제**를 선택하면 이원자 분자, 분자동역학, 포논과 열전도도 결과를 함께 볼 수 있어요. 대표 MAE는 WBM에서 DFT와 비교 가능한 물질만으로 계산해요. [실행 범위와 추가 과제](docs/discovery-extras.md)
 
 **[다른 모델을 쓰고 싶다면?](docs/checkpoints.md)**
 
@@ -73,6 +75,7 @@ DFT 기준은 **불안정**(+19.68 meV/atom)이지만 CHGNet은 **안정**(최�
 - [Matbench 13개 과제](docs/matbench.md)
 - [WBM 표본과 전체 평가](docs/wbm.md)
 - [WBM 순위와 공개 모델의 CPS, CMDS](docs/ranking.md#지표별-순위)
+- [Discovery 전체 과제 실행 방법과 결과 해석](docs/discovery-extras.md)
 - [MD 스텝당 계산 시간과 시뮬레이션 시간](docs/md.md)
 - [이전 실행 보기, 삭제, 결과 내보내기](docs/first-run.md#저장과-공유)
 
@@ -83,15 +86,15 @@ DFT 기준은 **불안정**(+19.68 meV/atom)이지만 CHGNet은 **안정**(최�
 
 **첫 평가 따라 하기 (49초)**
 
-강철 시료 312개와 산화물 3개를 함께 평가하는 과정을 담았어요.
+Discovery 과제 선택부터 산화물 3개의 안정성 판정과 강철 시료 312개의 예측 오차를 읽는 법까지 담았어요. 금속 여부를 분류한 예제도 확인해 보세요.
 
-[![첫 실행부터 과제 선택과 DFT 판정 비교까지](docs/media/tutorial-mae-b92e75956b.webp)](docs/first-run.md)
+[![첫 실행부터 과제 선택과 DFT 판정 비교까지](docs/media/tutorial-mae-e5fdf1da48.webp)](docs/first-run.md)
 
 [단계별 설명 보기](docs/first-run.md)
 
 **영상 내려받기 (1440p MP4)**
 
-- [첫 평가 (49초)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatFM-Live-Tutorial.mp4?v=acfdbd8e3f)
-- [MAE 목표와 물질별 분석 (29초)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatFM-Results.mp4?v=3e68c66dab)
+- [첫 평가 (49초)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatFM-Live-Tutorial.mp4?v=280b5c0ce3)
+- [MAE 목표와 물질별 분석 (29초)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatFM-Results.mp4?v=3d7ebbb4df)
 
 </details>

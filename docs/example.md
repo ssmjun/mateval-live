@@ -1,6 +1,6 @@
 # 어떤 산화물에서 DFT와 CHGNet의 안정성 판정이 달랐을까?
 
-![MAE 32.5280 meV/atom과 다음 목표를 확인하고, DFT와 모델의 판정이 다른 산화물의 3D 구조를 분석하는 29초 영상](media/results-mae-35a2eb7937.webp)
+![MAE 32.5280 meV/atom과 다음 목표를 확인하고, DFT와 모델의 판정이 다른 산화물의 3D 구조를 분석하는 29초 영상](media/results-mae-ecdd352f12.webp)
 
 **[설치 없이 써 보기 (ZIP)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatFM-Live-Preview.zip)**
 
@@ -27,7 +27,7 @@ MAE를 **2.5280 meV/atom** 더 낮추면 다음 목표인 30 meV/atom에 도달�
 
 ## 물질별 분석
 
-**판정 불일치**에서 **DFT 불안정 · 모델 안정**을 고르세요. 두 물질 중 절대 오차가 더 큰 **Yb₂CrSbO₆**를 누르면 구조가 열립니다. **물질별 분석으로 돌아가기**를 누르면 같은 두 물질이 다시 보여요.
+**판정 불일치**에서 **DFT 불안정, 모델 안정**을 고르세요. 두 물질 중 절대 오차가 더 큰 **Yb₂CrSbO₆**를 누르면 구조가 열립니다. **물질별 분석으로 돌아가기**를 누르면 같은 두 물질이 다시 보여요.
 
 ![DFT는 불안정, CHGNet은 안정으로 분류한 두 사례. Yb₂CrSbO₆와 Sr₂CoPtO₆](media/wbm-materials.png)
 
@@ -58,6 +58,12 @@ MAE를 **2.5280 meV/atom** 더 낮추면 다음 목표인 30 meV/atom에 도달�
 
 **구조 점수**는 DFT로 최적화한 구조와 모델의 최종 구조가 얼마나 가까운지 나타냅니다. 점수가 0인 경우에도 원자 대응을 찾았을 수 있습니다. 대응을 찾지 못한 경우는 **구조 매칭 실패** 필터로 확인하세요.
 
+## Discovery 전체 과제
+
+상단에서 **Discovery 전체 과제**를 선택하세요. 이 예제의 대표 MAE **37.8766 meV/atom**은 산화물 3개를 DFT와 비교한 값입니다. 이원자 분자의 에너지 곡선과 MgO 열전도도에는 각각의 비교 지표를 씁니다. 구리의 분자동역학은 기준 궤적을 구하지 못해 온도와 압력만 표시합니다.
+
+![산화물 3개로 계산한 WBM MAE와 추가 과제별 예제 결과](media/discovery-tasks.png)
+
 ## 강철 항복 강도
 
 [첫 실험](first-run.md)에서는 같은 CHGNet 0.3.0 체크포인트로 Matbench의 강철 312개 시료도 평가했습니다. 고정한 원소 임베딩에서 출발해 각 훈련 폴드마다 선형 예측기를 학습했습니다. **MAE가 낮을수록** 실험값에 가깝습니다.
@@ -66,12 +72,22 @@ MAE를 **2.5280 meV/atom** 더 낮추면 다음 목표인 30 meV/atom에 도달�
 |---:|---:|---:|---:|---:|---:|
 | 181.89 | 154.09 | 142.71 | 155.51 | 148.15 | **156.47 ± 13.50 MPa** |
 
+**강철과 산화물 3개**에서 **강철 항복 강도**를 열고 **과소 예측**을 선택하면 실험값보다 낮게 예측한 158개 시료가 표에 나타납니다.
+
+![실험값에서 벗어난 방향과 크기별 강철 시료 수](media/steels-residuals.png)
+
 **물질별 분석 → 큰 회귀 오차**를 누르면 이 실험에서 절대 오차가 가장 컸던 상위 5% 시료 16건을 확인할 수 있습니다.
+
+## 금속 여부 분류
+
+**Matbench 시각화**에서 **금속 여부**를 열면 실험 분류와 ExtraTrees의 예측을 교차한 표가 나옵니다. 분류가 다른 558개 중 실험으로는 비금속이지만 모델이 금속으로 예측한 시료는 251개입니다. 해당 칸을 눌러 시료별 확률을 확인하세요.
+
+![금속 분류 결과에서 실험과 모델이 다르게 분류한 558개 시료 선택](media/metal-confusion.png)
 
 <details>
 <summary>영상과 소규모 예제 내려받기</summary>
 
-- [결과 분석 영상 (29초, 1440p MP4)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatFM-Results.mp4?v=3e68c66dab)
+- [결과 분석 영상 (29초, 1440p MP4)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatFM-Results.mp4?v=3d7ebbb4df)
 - [산화물 3개 리포트 (ZIP)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatFM-Example.zip)
 
 </details>

@@ -16,7 +16,8 @@ reference = ["PyYAML>=6,<7"]
 matbench = ["ijson>=3.2,<4", "scikit-learn>=1.4,<2", "pymatgen>=2024.6,<2026", "numpy>=1.26,<3"]
 discovery = ["moyopy==0.22.0", "ase>=3.26,<4", "pymatgen>=2024.6,<2026", "numpy>=1.26,<3"]
 chgnet = ["moyopy==0.22.0", "chgnet==0.4.2", "safetensors>=0.5,<1", "ase>=3.26,<4", "pymatgen>=2024.6,<2026"]
-all = ["moyopy==0.22.0", "PyYAML>=6,<7", "ijson>=3.2,<4", "scikit-learn>=1.4,<2", "pymatgen>=2024.6,<2026", "numpy>=1.26,<3", "ase>=3.26,<4", "chgnet==0.4.2", "safetensors>=0.5,<1"]
+discovery-all = ["phono3py==3.31.1", "phonopy==3.5.1", "h5py>=3.10", "ase>=3.30,<4", "moyopy==0.22.0", "pymatgen>=2024.6,<2026"]
+all = ["phono3py==3.31.1", "phonopy==3.5.1", "h5py>=3.10", "ase>=3.30,<4", "moyopy==0.22.0", "PyYAML>=6,<7", "ijson>=3.2,<4", "scikit-learn>=1.4,<2", "pymatgen>=2024.6,<2026", "numpy>=1.26,<3", "chgnet==0.4.2", "safetensors>=0.5,<1"]
 
 [project.scripts]
 matfm-live = "matfm_live.__main__:main"

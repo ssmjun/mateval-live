@@ -35,8 +35,8 @@ const pill = (s,cls='') => `<em class="pill ${cls}">${esc(s)}</em>`;
 const hullName = h => !Number.isFinite(h)?'미평가':h<=0?'안정':'불안정';
 const hullRule = 'ΔE는 DFT 기준면(convex hull)과의 에너지 차이입니다. ΔE ≤ 0이면 안정, ΔE > 0이면 불안정으로 분류합니다.';
 const wbmLabels = {
-  tp:'DFT 안정 · 모델 안정',tn:'DFT 불안정 · 모델 불안정',
-  fp:'DFT 불안정 · 모델 안정',fn:'DFT 안정 · 모델 불안정',
+  tp:'DFT 안정, 모델 안정',tn:'DFT 불안정, 모델 불안정',
+  fp:'DFT 불안정, 모델 안정',fn:'DFT 안정, 모델 불안정',
   failed:'계산 실패',excluded:'이상치 제외',unscored:'안정성 미평가'
 };
 function wbmOutcome(result){
@@ -357,7 +357,7 @@ function refreshFrame(){
   const unit={hull:'meV/atom',energy:'eV/atom',fmax:'eV/Å'}[metric];
   const tolerance=forceTolerance(active.task);
   const converged=forceConverged(active.task,f.fmax);
-  const badge=metric==='hull'?pill('모델 예측 · '+hullName(f.hull),'neutral'):
+  const badge=metric==='hull'?pill('모델 예측 '+hullName(f.hull),'neutral'):
     metric==='fmax'?pill(converged?'힘 기준 충족':'힘 기준 미충족','neutral'):'';
   const caption=metric==='hull'&&Number.isFinite(r?.target)?'DFT 기준 '+signed(r.target):'모델 평가 '+Number(f.step)+'회';
   $('readout').innerHTML=`<b>${metric==='hull'?signed(f.hull):fixed(f[metric],4)}</b><span>${unit}</span>${badge}<small>${esc(caption)}</small>`;
@@ -427,11 +427,81 @@ function drawLine(){
 
 // Matbench: keep fold scores separate. Display every out-of-fold prediction.
 let visiblePoints=[], nearest=[], showCount=40;
+let mbFilter='';
+function mbGroups(points,cls){
+  // Tag only the display copies. The event log and fold scores are immutable.
+  const groups=cls?['00','01','10','11','same','different']:['lower','equal','higher'];
+  const counts=Object.fromEntries(groups.map(name=>[name,0]));
+  const bins=Array(13).fill(0);
+  const limit=cls?0:points.reduce((m,p)=>Math.max(m,Math.abs(p.pred-p.y)),0);
+  for(const p of points){
+    if(cls){
+      const label=Number(p.y),guess=Number(p.pred>0.5);
+      p.group=label===guess?'same':'different';
+      p.bucket=String(label)+guess;
+      counts[p.bucket]++;
+    }else{
+      const d=p.pred-p.y;
+      p.group=d<0?'lower':d>0?'higher':'equal';
+      const i=d===0?6:6+Math.sign(d)*Math.max(1,Math.ceil(Math.abs(d)/limit*6));
+      p.bucket='b'+i;
+      bins[i]++;
+    }
+    counts[p.group]++;
+  }
+  return {counts,bins,limit};
+}
+function updateMBFilter(){
+  let label='';
+  for(const b of $('mbBreakdown').querySelectorAll('[data-mb]')){
+    const selected=b.dataset.mb===mbFilter;
+    b.setAttribute('aria-pressed',String(selected));
+    if(selected)label=b.title;
+  }
+  $('mbChoice').textContent=label||'모든 시료';
+  $('mbReset').hidden=!mbFilter;
+}
+function drawMBGroups(j,cls){
+  const {counts,bins,limit}=mbGroups(visiblePoints,cls);
+  const total=visiblePoints.length,ref=esc(mbReference(j)),unit=esc(mbUnit(j));
+  const action=(key,label)=>`data-mb="${key}" title="${esc(label)}" aria-label="${esc(label)}"`;
+  const summary=(key,label,tone)=>`<button class="${tone}" ${action(key,label+' '+number(counts[key])+'개')}>
+    <span>${label}</span><b>${number(counts[key])}개</b><small>${total?fixed(100*counts[key]/total,1)+'%':'—'}</small></button>`;
+  let chart,legend;
+  if(cls){
+    const names=[mbClass(j,0),mbClass(j,1)];
+    chart=`<div class="mbMatrix"><span>${ref} ↓<br>모델 예측 →</span>${names.map(n=>'<b>'+esc(n)+'</b>').join('')}`+
+      names.map((truth,y)=>`<b>${esc(truth)}</b>`+names.map((guess,x)=>{
+        const k=String(y)+x;
+        const label=mbReference(j)+' '+truth+', 모델 예측 '+guess+' '+number(counts[k])+'개';
+        return `<button ${action(k,label)} class="${y===x?'mbCool':'mbWarm'}">${number(counts[k])}개</button>`;
+      }).join('')).join('')+'</div>';
+    legend=summary('same','분류 일치','mbCool')+summary('different','분류 불일치','mbWarm');
+  }else{
+    const max=Math.max(1,...bins);
+    const tick=v=>String(+v.toPrecision(4));
+    const bars=bins.map((n,i)=>{
+      // Negative bins close on the left, positive bins on the right. Zero stands alone.
+      const from=tick(limit*(i<6?i-6:i-7)/6),to=tick(limit*(i<6?i-5:i-6)/6);
+      const range=i<6?'['+from+', '+to+')':i>6?'('+from+', '+to+']':'0';
+      const label=range+' '+mbUnit(j)+', '+number(n)+'개';
+      return `<button ${action('b'+i,label)} class="${i<6?'mbCool':i===6?'mbZero':'mbWarm'}" ${n?'':'disabled'}>
+        <span>${n?number(n):''}</span><i style="height:${100*n/max}%"></i></button>`;
+    }).join('');
+    chart=`<div><div class="mbAxis">시료 수 (개)<span>예측값 − ${ref} (${unit})</span></div>
+      <div class="mbHist">${bars}</div><div class="mbAxis"><span>${limit?tick(-limit):''}</span><b>0</b><span>${limit?tick(limit):''}</span></div></div>`;
+    legend=summary('lower','과소 예측','mbCool')+summary('equal','기준값과 일치','mbZero')+summary('higher','과대 예측','mbWarm');
+  }
+  $('mbGraph').innerHTML=chart+'<div class="mbCount">'+legend+'</div>';
+  $('mbScope').textContent=(selectedFold?'폴드 '+selectedFold:'전체 폴드')+' ('+number(total)+'개)';
+  updateMBFilter();
+}
 function mbLegend(j){
   if(j.task.metric!=='ROC AUC')return '점을 누르면 아래 표에서 해당 시료를 볼 수 있어요.';
   return `${mbReference(j)} 기준으로 청록색은 ${mbClass(j,1)}(1), 주황색은 ${mbClass(j,0)}(0)입니다.`;
 }
 function initMB(){
+  mbFilter="";
   const cls=active.task.metric==='ROC AUC',ref=mbReference(active),prob=mbProbability(active);
   const unit=mbUnit(active),suffix=unit?' ('+unit+')':'';
   const title=cls?prob+' 분포':ref+'과 예측값';
@@ -452,6 +522,12 @@ function initMB(){
      ${cls?'<p class="muted">'+esc(hint)+'</p>':''}
     </div>
    </div>
+   <section class="card pad" id="mbBreakdown">
+    <div class="line"><h2>${cls?'기준 분류와 모델 예측':'예측 오차 분포'}</h2><small id="mbScope"></small></div>
+    <div id="mbGraph"></div>
+    <div class="line"><small>${cls?'칸이나':'막대나'} 항목을 누르면 아래 표에 해당 시료만 표시됩니다.</small>
+    <div><strong id="mbChoice" aria-live="polite"></strong><button class="jump" id="mbReset">선택 해제</button></div></div>
+   </section>
    <div class="card">
     <div class="section line"><h2>${cls?'확률 오차가 큰 순':'오차가 큰 순'} <small id="size"></small></h2>
     <input type="search" placeholder="화학식 또는 ID 검색" class="search" id="query" aria-label="화학식 또는 ID 검색"></div>
@@ -461,6 +537,14 @@ function initMB(){
     <tbody id="errors"></tbody></table><div style="text-align:center;padding:10px"><button class="btn" id="more">더 보기</button></div></div>
    </div>`;
   $('selectFold').onchange=e=>pickFold(+e.target.value);
+  $('mbBreakdown').onclick=e=>{
+    const button=e.target.closest('[data-mb],#mbReset');
+    if(!button)return;
+    const key=button.dataset.mb||'';
+    mbFilter=mbFilter===key?'':key;
+    showCount=40;
+    updateMBFilter();fillRows();
+  };
   $('query').value=query;
   $('query').oninput=e=>{query=e.target.value;showCount=40;fillRows()};
   $('more').onclick=()=>{showCount+=100;fillRows()};
@@ -474,6 +558,7 @@ function initMB(){
     if(best){
       $('hover').textContent=`${best.name} (${best.id})  ${ref} ${fixed(best.y)}, 예측값 ${fixed(best.pred)}${suffix}`;
       if(e.type==='click'){
+        mbFilter='';showCount=40;updateMBFilter();
         $('query').value=query=best.id;
         fillRows();
       }
@@ -482,7 +567,7 @@ function initMB(){
   $('scatter').onpointermove=inspect;$('scatter').onclick=inspect;
   setupPlot('scatter',()=>{if(stageJob===active&&!isDiscovery(active))drawScatter()});
 }
-function pickFold(i){selectedFold=i;query='';showCount=40;$('query').value='';drawMB()}
+function pickFold(i){mbFilter='';selectedFold=i;query='';showCount=40;$('query').value='';drawMB()}
 function drawMB(){
   const j=active,t=j.task, cls=t.metric==='ROC AUC', fs=j.folds, s=j.summary, unit=mbUnit(j);
   progress(fs.length,t.total,number(t.n)+'개 시료',`${fs.length} / ${t.total} 폴드`);
@@ -508,7 +593,7 @@ function drawMB(){
     `<b>폴드 ${+top.fold}</b>에서 ${esc(t.metric)}가 가장 ${cls?'높았습니다':'낮았습니다'}(${fixed(top.score,4)}${unit?'&nbsp;'+esc(unit):''}).<br>${cls&&s?'평균 균형 정확도 '+fixed(s.balanced_accuracy,4)+'. ':''}막대를 누르면 해당 폴드의 예측을 볼 수 있습니다.`;
   visiblePoints=(focus?[focus]:fs).flatMap(f=>f.points.map(p=>({...p,fold:f.fold,err:Math.abs(p.y-p.pred)}))).sort((a,b)=>b.err-a.err);
   $('hover').textContent=mbLegend(active);
-  drawScatter();fillRows();
+  drawMBGroups(j,cls);drawScatter();fillRows();
 }
 function mbDisplayProbability(p){
   // Rounding near the cutoff must not make a positive prediction appear to be a tie.
@@ -517,7 +602,8 @@ function mbDisplayProbability(p){
 function fillRows(){
   const cls=active.task.metric==='ROC AUC';
   const q=query.trim().toLowerCase();
-  const rows=q?visiblePoints.filter(p=>(p.id+' '+p.name).toLowerCase().includes(q)):visiblePoints;
+  const rows=mbFilter||q?visiblePoints.filter(p=>
+    (!mbFilter||p.bucket===mbFilter||p.group===mbFilter)&&(!q||(p.id+' '+p.name).toLowerCase().includes(q))):visiblePoints;
   $('size').textContent=number(rows.length)+'개';
   $('errors').innerHTML=rows.slice(0,showCount).map(p=>`<tr><td><b>${esc(p.name)}</b><small>${esc(p.id)}</small></td>
     <td>${+p.fold}</td><td>${cls?esc(mbClass(active,p.y))+' ('+Number(p.y)+')':fixed(p.y,3)}</td><td>${cls?esc(mbDisplayProbability(p.pred)):fixed(p.pred,3)}</td>
@@ -532,7 +618,7 @@ function drawScatter(){
   nearest=[];
   if(cls){
     const bins=Array.from({length:20},()=>[0,0]);
-    for(const p of pts)bins[Math.min(19,Math.floor(p.pred*20))][p.y]++;
+    for(const p of pts)bins[Math.min(19,Math.floor(p.pred*20))][Number(p.y)]++;
     const max=Math.max(1,...bins.flat()),w=(R-L)/20;
     text('개수',L,T-14);text(mbProbability(active),(R+L)/2,B+34);
     for(let i=0;i<=4;i++){

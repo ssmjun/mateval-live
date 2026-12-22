@@ -51,7 +51,7 @@
     const showDecisions=counts.correct+counts.wrong>0||(here&&['correct','wrong',...outcomes].includes(mode));
     const notes=[];
     if(showDecisions)notes.push(esc(hullRule));
-    if(compat&&(counts.failed||counts.excluded))notes.push('표본·전체 채점에서 누락과 이상치는 분류 점수에만 불안정 예측으로 반영합니다. 판정 일치·불일치 건수에서는 제외합니다.');
+    if(compat&&(counts.failed||counts.excluded))notes.push('표본 및 전체 채점에서 누락과 이상치는 분류 점수에만 불안정 예측으로 반영합니다. 판정 일치 및 불일치 건수에서는 제외합니다.');
     if(counts.unscored)notes.push('비교 가능한 ΔE가 없는 시료는 안정성을 평가하지 않습니다.');
     return `<section class="wbmOutcomes noprint" aria-label="WBM 안정성 판정 비교">
       <div class="wbmGroups"><h3>WBM 안정성 판정 비교</h3>${showDecisions?chip('correct')+chip('wrong'):''}${extras.map(chip).join('')}</div>
@@ -352,10 +352,10 @@
       const unit=disc?'meV/atom':esc(mbUnit(j));
       const ref=disc?'DFT ΔE':mbReference(j);
       const value=disc?signed(r.value):cls?esc(mbClass(j,r.value)):fixed(r.value,4);
-      const caption=disc?'DFT '+hullName(r.value)+' · '+unit:cls?ref+' ('+Number(r.value)+')':ref+' · '+unit;
+      const caption=disc?'DFT '+hullName(r.value)+', '+unit:cls?ref+' ('+Number(r.value)+')':ref+', '+unit;
       const prediction=disc?(r.outcome?signed(r.predicted):'—'):
         cls?(r.outcome?esc(mbClass(j,r.predicted>.5)):'—'):fixed(r.predicted,4);
-      const detail=disc?(r.outcome?'모델 '+hullName(r.predicted)+' · '+unit:''):
+      const detail=disc?(r.outcome?'모델 '+hullName(r.predicted)+', '+unit:''):
         cls?esc(mbProbability(j)+' '+mbDisplayProbability(r.predicted)):unit;
       return `<tr tabindex="0" class="pick" data-mx-row="${start+i}">
         <td><b>${sub(r.point.name)}</b><small>${esc(r.point.id)}</small></td>

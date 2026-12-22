@@ -132,7 +132,7 @@ def _models(path):
 
 
 def _command(req, models, folder, checkpoints=Path("checkpoints")):
-    allowed = {"model", "checkpoint", "suite", "tasks", "limit", "steps", "wbm_scope", "device", "md_steps", "dt_fs"}
+    allowed = {"model", "checkpoint", "suite", "tasks", "limit", "steps", "wbm_scope", "discovery_tasks", "device", "md_steps", "dt_fs"}
     _check(type(req) is dict and set(req) <= allowed, "Unknown option")
     key = req.get("model")
     _check(type(key) is str and key in models, "등록된 모델을 선택하세요.")
@@ -152,6 +152,9 @@ def _command(req, models, folder, checkpoints=Path("checkpoints")):
     _check(device in model["devices"], "지원하는 장치를 선택하세요.")
     from .wbm_eval import scope_settings
     scope = req.get("wbm_scope", "preview")
+    mode = req.get("discovery_tasks", "wbm")
+    _check(mode in ("wbm", "all") and (mode == "wbm" or suite != "matbench"),
+           "Discovery 과제 선택을 확인하세요.")
     _check(suite != "matbench" or scope == "preview", "WBM 평가에는 Discovery가 필요합니다.")
     limit, steps = scope_settings(scope, req.get("limit"), req.get("steps"))
     md, timestep = req.get("md_steps", 0), req.get("dt_fs", 1)
@@ -161,6 +164,8 @@ def _command(req, models, folder, checkpoints=Path("checkpoints")):
     args = [sys.executable, "-m", "matfm_live", "run", "--headless", "--model", model["module"],
             "--suite", suite, "--out", str(folder), "--limit", str(limit),
             "--steps", str(steps), "--wbm-scope", scope, "--device", device, "--model-id", key]
+    if mode == "all":
+        args += ["--discovery-tasks", "all"]
     chosen = select(checkpoints, model, req.get("checkpoint"))
     if chosen is not None:
         args += ["--checkpoint", str(chosen), "--checkpoint-revision", req["checkpoint"]]
@@ -231,7 +236,7 @@ class Studio:
             record = _json(file)
             if not record or record.get("id") != run_id or not isinstance(record.get("model"), str):
                 continue
-            if record.get("status") not in ("complete", "failed", "interrupted"):
+            if record.get("status") not in ("complete", "failed", "partial", "interrupted"):
                 record["status"] = "interrupted"
             self.history[run_id] = record
 
@@ -278,6 +283,8 @@ class Studio:
             if isinstance(tasks, list) and len(tasks) <= len(TASKS):
                 item["tasks"] = [t for t in tasks if isinstance(t, str) and t in TASKS]
         if suite != "matbench":
+            if row.get("discovery_tasks") == "all":
+                item["discovery_tasks"] = "all"
             scope = row.get("wbm_scope", "preview")
             if scope in ("preview", "sample", "full"):
                 item["wbm_scope"] = scope
@@ -317,11 +324,11 @@ class Studio:
             meta = self.root / (run_id + ".studio.json")
             stored = _json(meta)
             _check(stored and stored == row and meta.lstat().st_nlink == 1
-                   and stored.get("status") in ("complete", "failed", "interrupted"),
+                   and stored.get("status") in ("complete", "failed", "partial", "interrupted"),
                    "기록 파일이 없거나 변경되었습니다. 실행 폴더를 확인하세요.")
             allowed = {"manifest.json", "scores.csv", "scores.json", "timing.csv", "report.html",
                        "md-progress.json", "md-timing.json", "md-error.json", "md-progress.tmp",
-                       "md-timing.tmp", "wbm-discovery.csv.gz", "wbm-geo-opt.jsonl.gz",
+                       "discovery-tasks.json", "discovery-tasks.tmp", "md-timing.tmp", "wbm-discovery.csv.gz", "wbm-geo-opt.jsonl.gz",
                        "matbench.jsonl", "discovery.jsonl", *(t + ".jsonl" for t in TASKS)}
             # Pin directories while inspecting entries and unlinking relative names.
             flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
@@ -412,6 +419,7 @@ class Studio:
                 id=run_id, model=req["model"], checkpoint=name, status="running", elapsed=0,
                 submitted=submitted.isoformat(),
                 suite=cmd[cmd.index("--suite")+1], tasks=list(req.get("tasks", [])),
+                discovery_tasks=req.get("discovery_tasks", "wbm"),
                 wbm_scope=req.get("wbm_scope", "preview"), limit=int(cmd[cmd.index("--limit")+1]),
                 steps=int(cmd[cmd.index("--steps")+1]))
             self._save(run_id)
@@ -442,6 +450,12 @@ class Studio:
             scratch.cleanup()
         with self.lock:
             status = "interrupted" if self.closed and code else ("complete" if code == 0 else "failed")
+            if status == "failed" and self.history[run_id].get("discovery_tasks") == "all":
+                scores = _json(self.root / run_id / "scores.json") or {}
+                extended = _json(self.root / run_id / "discovery-tasks.json") or {}
+                if any(s.get("status") == "complete" for s in scores.values()) or any(
+                        t.get("n") for t in extended.get("tasks", {}).values()):
+                    status = "partial"
             self.history[run_id].update(status=status, elapsed=round(time.monotonic()-self.started, 3))
             self.active = self.process = None
             self._save(run_id)
@@ -484,6 +498,10 @@ class Studio:
                         checks[key] = {**checks[key], "mae_reference": current["mae_reference"]}
                         upgraded = True
             extra = dict(md=_json(run / "md-timing.json"), measuring=_json(run / "md-progress.json"))
+            if rec.get("discovery_tasks") == "all":
+                ext = _json(run / "discovery-tasks.json")
+                if ext:
+                    extra["extended"] = ext
             if done:
                 md_error = _json(run / "md-error.json")
                 if md_error:

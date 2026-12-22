@@ -1,0 +1,23 @@
+.discSelect{margin:0 0 18px;padding:0;border:0;min-width:0}
+.discSelect legend{font-size:14px;font-weight:750;padding:0;margin-bottom:10px}
+.discSelect>div,.discCards{display:grid;grid-template-columns:1fr 1.28fr;gap:10px}
+#pickCrystal .discSelect label{display:flex;align-items:flex-start;gap:9px;padding:13px 12px;border:1px solid var(--line);border-radius:12px;cursor:pointer;color:var(--ink);font-weight:700;font-size:14px}
+#pickCrystal .discSelect label:has(:checked){border-color:var(--green);color:var(--green);background:var(--tint)}
+#pickCrystal .discSelect input{margin:2px 0;accent-color:var(--green);width:16px;height:16px;flex:none}
+#pickCrystal .discSelect small,.discCards small,.discCards p,#discHint,.discNote{display:block;color:var(--low);font-size:12px;font-weight:450;line-height:1.6;margin:5px 0 0}
+#discHint,.discNote{margin-top:10px;font-size:13px}
+.discMore{margin:18px 0 8px}
+.discMore h3{font-size:16px;margin:0 0 10px}
+.discCards{grid-template-columns:repeat(3,minmax(0,1fr))}
+.discCards article{padding:16px;border-radius:14px;background:var(--bg);border:1px solid var(--line);overflow-wrap:anywhere;break-inside:avoid}
+.discCards header{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap;margin-bottom:14px}
+.discCards header b{font-size:14px}
+.discCards header span{color:var(--green);font-size:12px}
+.discCards header span.incomplete{color:var(--orange)}
+.discMeasure{font-size:20px;font-weight:730;margin:0 0 4px;line-height:1.35}
+.discMeasure span{font-size:12px;color:var(--low);font-weight:500}
+.discCards progress{accent-color:var(--green);width:100%}
+#exampleMenu{color:var(--green);background:var(--tint);border:1px solid var(--line);max-width:100%;padding:8px 14px;border-radius:10px;font-weight:650;cursor:pointer}
+@media(max-width:860px){.discCards{grid-template-columns:1fr}.discCards header{margin-bottom:7px}}
+@media(max-width:580px){.discSelect>div{grid-template-columns:1fr}.resultHead .actions:has(#exampleMenu){flex-wrap:wrap;max-width:100%}}
+@media print{.discCards{grid-template-columns:repeat(3,1fr)}}

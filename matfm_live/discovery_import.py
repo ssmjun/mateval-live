@@ -23,26 +23,26 @@ _STABILITY = (
     ("missing_preds", "예측 누락", "건"),
 )
 _GROUPS = (
-    ("안정성 · 전체 WBM", "discovery.full_test_set", _STABILITY),
-    ("안정성 · 고유 구조 원형", "discovery.unique_prototypes", _STABILITY),
+    ("안정성, 전체 WBM", "discovery.full_test_set", _STABILITY),
+    ("안정성, 고유 구조 원형", "discovery.unique_prototypes", _STABILITY),
     ("구조 최적화", "geo_opt", (
         ("rmsd_auc", "RMSD AUC", ""),
         ("symprec=1e-5.symmetry_match", "대칭 일치 (10⁻⁵ Å)", ""),
         ("symprec=1e-2.symmetry_match", "대칭 일치 (10⁻² Å)", ""),
         ("symprec=1e-5.n_structures", "구조 수 (10⁻⁵ Å)", "개"),
     )),
-    ("포논·열전도도 · κ 103", "phonons.kappa_103", (
+    ("포논 및 열전도도, κ 103", "phonons.kappa_103", (
         ("κ_SRME", "κ SRME", ""), ("κ_SRE", "κ SRE", ""), ("κ_SRD", "κ SRD", ""),
         ("κ_failure_rate", "계산 실패 비율", ""),
         ("imaginary_mode_rate", "허수 모드 비율", ""), ("spectrum_w1", "스펙트럼 W₁", "THz"),
     )),
-    ("분자동역학 · MD", "md", (
+    ("분자동역학, MD", "md", (
         ("energy_rmse", "에너지 RMSE", "meV/atom"), ("force_rmse", "힘 RMSE", "meV/Å"),
         ("rdf_error", "RDF 오차", "%"), ("adf_error", "ADF 오차", "%"),
         ("vdos_error", "vDOS 오차", "%"), ("pressure_mae", "압력 MAE", "GPa"),
         ("pressure_error", "압력 오차", "%"), ("n_systems", "시스템 수", "개"),
     )),
-    ("이원자 분자 · PBE", "diatomics", (
+    ("이원자 분자, PBE", "diatomics", (
         ("pbe_energy_mae", "에너지 MAE", "eV"), ("pbe_force_mae", "힘 MAE", "eV/Å"),
         ("pbe_bond_length_error", "결합 길이 오차", "Å"),
         ("pbe_well_depth_error", "우물 깊이 오차", "eV"),

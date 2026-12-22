@@ -146,7 +146,7 @@ for(const [target,hull,key] of [[0,0,'tp'],[.001,0,'fp'],[0,.001,'fn'],[.001,.00
   const result={target,hull};
   const name=n=>n>0?'불안정':'안정';
   assert.equal(wbmOutcome(result),key);
-  assert.equal(wbmLabels[key],'DFT '+name(target)+' · 모델 '+name(hull));
+  assert.equal(wbmLabels[key],'DFT '+name(target)+', 모델 '+name(hull));
   assert.equal(wbmComparison({...result,converged:true}),wbmComparison({...result,converged:false}));
   assert.ok(wbmComparison(result).includes('DFT 기준은 <b>'+name(target)+'</b>'));
   assert.ok(wbmComparison(result).includes('모델은 최종적으로 <b>'+name(hull)+'</b>'));
@@ -199,7 +199,7 @@ const summary = wbmSummary(active);
 for(const text of [panel,summary]){
   assert.match(text,/판정 불일치/);
   assert.match(text,/판정 일치/);
-  assert.match(text,/DFT 불안정 · 모델 안정/);
+  assert.match(text,/DFT 불안정, 모델 안정/);
   assert.doesNotMatch(text,/틀린 물질|맞힌 물질/);
 }
 const skipped={task,crystals:[{result:{target:0,hull:null}}]};

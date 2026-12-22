@@ -115,7 +115,8 @@ def metadata(args):
                 python=platform.python_version(), versions=versions, model=args.model,
                 model_id=args.model_id or args.model,
                 checkpoint=checkpoint, checkpoint_sha256=digest, suite=args.suite,
-                task=args.task, device=args.device, limit=args.limit, steps=args.steps, wbm_scope=args.wbm_scope)
+                task=args.task, device=args.device, limit=args.limit, steps=args.steps, wbm_scope=args.wbm_scope,
+                discovery_tasks=args.discovery_tasks)
 
 
 def execute(job, factory, args, emit):
@@ -179,6 +180,8 @@ def main(argv=None):
     run.add_argument("--suite", choices=["auto", "discovery", "matbench"], default="auto")
     run.add_argument("--task", default="matbench_expt_gap", help="Task ID, comma-separated IDs, or all")
     run.add_argument("--device", default="cpu")
+    run.add_argument("--discovery-tasks", choices=["wbm", "all"], default="wbm",
+                     help="Run WBM alone or also evaluate diatomics, molecular dynamics and thermal conductivity.")
     run.add_argument("--wbm-scope", choices=["preview", "sample", "full"], default="preview",
                      help="Bundled example, reproducible WBM sample, or all 256,963 structures")
     run.add_argument("--limit", type=int, help="WBM structures. Omit for full.")
@@ -206,6 +209,10 @@ def main(argv=None):
             parser.error("No recorded events")
         reports = assess(events)
         extras = {}
+        from .discovery_extra import read_sidecar
+        extended = read_sidecar(args.paths, events)
+        if extended:
+            extras["extended"] = extended
         if args.reference_card:
             from .discovery_import import read_card
             extras['card'] = read_card(args.reference_card)
@@ -250,6 +257,8 @@ def main(argv=None):
             jobs = schedule(args)
             if args.wbm_scope != 'preview' and 'discovery' not in jobs:
                 raise ValueError('WBM requires a discovery model and suite.')
+            if args.discovery_tasks == 'all' and 'discovery' not in jobs:
+                raise ValueError('--discovery-tasks all requires a discovery model and suite.')
             if args.md_steps and 'discovery' not in jobs:
                 raise ValueError('--md-steps requires an ASE calculator and discovery job.')
         except Exception as exc:
@@ -285,7 +294,7 @@ def _preflight_failed(args, folder, stage, exc):
         emit = log.emit_for(key)
         emit("queued", suite=suite, task=task, model=args.model, limit=args.limit, steps=args.steps)
         emit("start", **dict(log.meta, suite=suite, task=task))
-        emit("error", message=f"{stage} 실패 · {kind} · 서버 터미널을 확인하세요.", **fields)
+        emit("error", message=f"{stage} 실패, {kind}, 서버 터미널을 확인하세요.", **fields)
     log.finish()
     return 1
 
@@ -319,7 +328,11 @@ def _run(args, folder, jobs):
                 # Detailed tracebacks stay in the local terminal, never in shareable HTML.
                 traceback.print_exc()
                 kind = safe_kind(type(exc).__name__)
-                emit("error", message=f"과제 실행 실패 · {kind} · 서버 터미널을 확인하세요.", **issue_fields(exc))
+                emit("error", message=f"과제 실행 실패, {kind}, 서버 터미널을 확인하세요.", **issue_fields(exc))
+                failed = True
+        if args.discovery_tasks == "all":
+            from .discovery_extra import run as run_extra
+            if not run_extra(log, args, jobs["discovery"][2]):
                 failed = True
         if args.md_steps:
             try:
@@ -333,7 +346,10 @@ def _run(args, folder, jobs):
                 (folder / "md-error.json").write_text(json.dumps(error), encoding="utf8")
                 failed = True
     except KeyboardInterrupt:
-        if log.events and log.events[-1]['type']!='summary':
+        if log.extra.get("extended") and any(t["status"] == "running" for t in log.extra["extended"]["tasks"].values()):
+            from .discovery_extra import interrupt
+            interrupt(log)
+        elif log.events and log.events[-1]['type']!='summary':
             emit("error", message="Interrupted")
         else:
             log.extra['md_error'] = 'Interrupted'

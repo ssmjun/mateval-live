@@ -67,7 +67,7 @@ function runFlow(){
   return `<section class="card pathBlock"><div class="line"><div>
     <div class="stamp">${g?weightStamp(g,true):'과제를 선택하면 입력 데이터와 평가 과정, 결과를 볼 수 있습니다.'}</div></div>
     <button class="btn" data-view="explorer">물질별 분석 ↗</button></div>
-    <div class="pathSteps">${links}</div>
+    <div class="pathSteps">${links}${extra.extended?Object.keys(discoveryLabels).map(key=>'<span class="unit">'+discoveryLabels[key]+' <small>'+discStatus(key)+'</small></span>').join(''):''}</div>
     ${bad.map(j=>'<div class="bad">'+esc(taskName(j)+' ('+(reportOf(j).reason||statusNames[reportOf(j).status])+')')+'</div>').join('')}</section>`;
 }
 function diagnosticLink(j){
@@ -90,7 +90,7 @@ function discoveryScope(j){
   const parts=[
    ['결정 안정성',compared?'DFT와 판정 비교 '+number(compared)+'개':r.energy_compatible?'유효한 예측 없음':'에너지 기준 미확인'],
    ['구조 최적화',r.symmetry?'DFT 구조와 대칭성 비교':'DFT 구조와 일치도 비교'],
-   ['포논과 열전도도','미평가'],['분자동역학',extra.md?'속도만 측정':'미평가'],['이원자 분자','미평가']
+   ['포논과 열전도도',discStatus('phonons')],['분자동역학',!extra.extended&&extra.md?'속도만 측정':discStatus('md')],['이원자 분자',discStatus('diatomics')]
   ];
   return `<div class="scopeGrid">${parts.map(([a,b])=>'<div>'+a+'<small>'+esc(b)+'</small></div>').join('')}</div>`;
 }

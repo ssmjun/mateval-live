@@ -85,6 +85,10 @@ function progressMeter(done,total,unit){
 }
 function liveStage(){
   if(!fetching)return null;
+  if(extra.extended){
+    const extendedStage=discStage();
+    if(extendedStage)return extendedStage;
+  }
   const o=extra.measuring;
   if(o){
     if(o.warmup_total)return {
@@ -133,7 +137,7 @@ function stateLabel(){
   if(loading)return '불러오는 중';
   if(studio&&!runID)return '실행 대기';
   const s=liveStage();
-  if(!s)return '저장된 결과';
+  if(!s)return Object.values(extra.extended?.tasks||{}).some(t=>t.status!=='complete')?'일부 완료':'저장된 결과';
   if(s.unit==='MiB')return s.short;
   return s.total?s.short+' '+number(s.done)+' / '+number(s.total):s.short;
 }
@@ -275,9 +279,12 @@ function overview(){
   const list=mbs(),all=items(),error=all.filter(j=>['skipped','failed','invalid','partial'].includes(reportOf(j).status)).length;
   const names=unique(all.map(j=>presetNames[j.meta.model]||j.meta.checkpoint||modelName(j)).filter(Boolean));
   const device=unique(all.map(j=>j.meta.device?.toUpperCase()).filter(Boolean));
-  const elapsed=all.length===1&&ready(all[0])?formatTime(duration(all[0])):'';
+  const elapsed=extra.extended?(extra.extended.archived?'WBM과 별도 계산 예제':'Discovery 전체 과제'):
+    all.length===1&&ready(all[0])?formatTime(duration(all[0])):'';
   $('runInfo').textContent=[names.join(', '),device.join(' / '),elapsed,error?'미완료 '+error+'건':''].filter(Boolean).join('　');
-  $('flowCount').textContent=all.filter(ready).length+' / '+all.length+' 완료';
+  const extraRows=Object.values(extra.extended?.tasks||{});
+  const complete=extraRows.filter(e=>e.status==='complete').length+all.filter(ready).length;
+  $('flowCount').textContent=complete+' / '+(all.length+extraRows.length)+' 완료';
   $('flowPanel').hidden=!all.length;
   if(!flowInitialized&&all.length){
     $('flowPanel').open=fetching||!!error;flowInitialized=true;
@@ -315,7 +322,7 @@ function drawTable(){
     const unit=esc(mbUnit(j));
     const scale=a.scaled_error;
     const metric=cl?'ROC AUC ↑':'MAE ↓';
-    const name=`<b>${esc(taskName(j))}</b><small>${esc(slug(j))} · ${mbReference(j)}${byModel?', '+esc(modelName(j)):''}</small>`;
+    const name=`<b>${esc(taskName(j))}</b><small>${esc(slug(j))}, ${mbReference(j)}${byModel?', '+esc(modelName(j)):''}</small>`;
     const mid=flag?`<strong>${fmt(a,key)}</strong> <small>± ${metricVal(key,a.std[key])}</small>`:
        (a.status==='running'&&j.folds.length?'잠정 '+fixed(mean(j.folds.map(x=>x.score)),4):'—');
     return `<tr class="taskRow" data-job="${ix(j)}" tabindex="0">
@@ -472,6 +479,9 @@ function showBoard(j,key){
     $('boardStatus').textContent=isMD?'CMDS를 평가하려면 DynaMat이 필요해요.':aFull?'CPS를 평가하려면 포논 결과가 필요해요.':'CPS를 평가하려면 WBM 전체와 포논 결과가 필요해요.';
     const speed=extra.md?.cases?.[0];
     if(isMD&&speed)$('boardStatus').textContent='내 MD '+number(speed.atoms)+'원자, '+fixed(speed.mean_s,4)+'초/step, CMDS 미평가';
+    const cmds=extra.extended?.tasks?.md?.metrics?.cmds;
+    if(isMD&&Number.isFinite(cmds))$('boardStatus').textContent='내 모델의 로컬 CMDS '+fixed(cmds,4)+'. 공개 순위에는 포함하지 않습니다.';
+    if(group==='cps'&&extra.extended)$('boardStatus').textContent='CPS에는 WBM 전체와 모드별 열전도도 오차가 필요합니다. 이번 실행은 총 열전도도를 비교합니다.';
     $('rankFoot').textContent=isLocal?'MAE 단위는 meV/atom입니다.'+(info.rows.some(m=>m.missing_preds)?' 누락값은 오차 계산에서 제외합니다.':''):
       isMD?'압력 MAE는 GPa 단위입니다. GPU는 모델마다 다르며 추정 시간에는 *를 표시합니다.':
       'CPS = 0.5 × F1 + 0.1 × RMSD AUC + 0.4 × (1 − κ SRME / 2)';
@@ -589,7 +599,7 @@ function disco(j,print){
   const protocol=standard?'FIRE 최대 500스텝, '+forceTolerance(t)+' eV/Å':'구조당 '+number(a.steps||t.steps||0)+'회';
   const title=`<div class="line discoHead"><h2>Matbench Discovery ${pill((yes&&wbmCoverage(a.n))||wbmScopeText(j),'neutral')}</h2>
     ${print?'':`<button data-job="${ix(j)}" class="openStructure">구조 보기 <span aria-hidden="true">›</span></button>`}</div>`;
-  if(!yes)return `<section class="card disco">${title}<p class="muted">${esc(a.reason||statusNames[a.status])}</p>${print?'':wbmOutcomeLinks(j)}</section>`;
+  if(!yes)return `<section class="card disco">${title}<p class="muted">${esc(a.reason||statusNames[a.status])}</p>${print?'':wbmOutcomeLinks(j)}${discPanel()}</section>`;
   const labels=a.energy_compatible?['mae','rmsd_auc','convergence','precision','recall','accuracy','daf',...(standard?['r2']:[])]:[];
   if(scope==='full'&&a.energy_compatible)labels.unshift('f1');
   const nums=labels.length?`<div class="discoNums">${labels.map(k=>`<div><small>${k==='f1'?'전체 F1 ↑':mLabels[k]}${k==='mae'?' (meV/atom)':''}</small><b>${fmt(a,k)}</b></div>`).join('')}</div>`:'';
@@ -597,6 +607,8 @@ function disco(j,print){
   const basis=a.energy_compatible?'<p class="wbmBasis"><b>안정성 판정</b>　DFT와 모델의 최종 에너지를 같은 DFT 기준면과 비교합니다. ΔE ≤ 0이면 안정, ΔE > 0이면 불안정입니다.</p>':'';
   const body=`${basis}<div class="wbmBody">${wbmHeadline(j,print)}${print?'':wbmSummary(j)}</div>${sampleRankNote(a)}`;
   const goal=wbmProgress(a);
+  const extended=typeof extra!=='undefined'&&extra.extended;
+  const scopeNote=extended?'<p class="discNote">'+(goal?'대표 MAE는 WBM에서 DFT와 비교 가능한 '+number(stabilityComparisons(a))+'개로만 계산합니다. 추가 과제의 오차는 포함하지 않습니다.':'비교 가능한 WBM 에너지가 없어 대표 MAE를 계산하지 않았습니다.')+'</p>':'';
   const detail=`${discoveryScope(j)}${nums}
     ${goal?'<p class="goalLimits">WBM MAE 목표  '+wbmMaeTargets.join(' → ')+' meV/atom 이하</p>':''}
     <p class="muted">${wbmScopeText(j)}, ${esc(modelName(j))}, ${protocol}, 총 ${number(a.calls)}회 평가, ${formatTime(duration(j))}, DFT 구조 매칭 ${number(v.matched)}개, 최종 힘 수렴 ${number(v.n_converged)}개</p>
@@ -604,8 +616,8 @@ function disco(j,print){
     ${reference}
     ${Object.entries(a.symmetry||{}).map(([key,x])=>'<p class="muted">'+esc(key)+', 공간군 일치 '+metricVal('convergence',x.symmetry_match)+', 유지 '+metricVal('convergence',x.symmetry_preservation)+', 복원 '+metricVal('convergence',x.symmetry_recovery)+'</p>').join('')}
     ${standard&&a.energy_compatible?'<p class="muted">누락값과 이상치는 분류 점수에서 불안정 예측으로 집계하고 회귀 오차와 네 가지 직접 판정에서 제외합니다.</p>':''}`;
-  const counts=print&&a.energy_compatible?`<p>안정성 채점 집계　DFT 안정 중 모델 안정(TP) ${v.tp}건, 모델 불안정(FN) ${v.fn}건　·　DFT 불안정 중 모델 안정(FP) ${v.fp}건, 모델 불안정(TN) ${v.tn}건　·　누락 ${v.missing_preds||0}건</p>`:'';
-  return `<section class="card disco">${title}${body}${goal}${quickRanks(j,print)}${counts}${print?detail:`<details class="scopeNote" data-scope="${ix(j)}"><summary>세부 지표와 평가 기준</summary>${detail}</details>`}</section>`;
+  const counts=print&&a.energy_compatible?`<p>안정성 채점 집계　DFT 안정 중 모델 안정(TP) ${v.tp}건, 모델 불안정(FN) ${v.fn}건　DFT 불안정 중 모델 안정(FP) ${v.fp}건, 모델 불안정(TN) ${v.tn}건　누락 ${v.missing_preds||0}건</p>`:'';
+  return `<section class="card disco">${title}${extended?goal+scopeNote+body:body+goal}${extended?discPanel():''}${quickRanks(j,print)}${counts}${print?detail:`<details class="scopeNote" data-scope="${ix(j)}"><summary>세부 지표와 평가 기준</summary>${detail}</details>`}</section>`;
 }
 function referenceCard(){
   const card=extra.card;
@@ -686,7 +698,8 @@ function timingRows(){
 function timePage(){
   const d=extra.md,c=d?.cases[mdIndex];
   const times=timingRows().sort((a,b)=>(duration(b.j)??-1)-(duration(a.j)??-1));
-  const max=Math.max(.1,...times.map(x=>duration(x.j)||0));
+  const extendedTimes=Object.entries(extra.extended?.tasks||{}).filter(([,t])=>Number.isFinite(t.elapsed_s));
+  const max=Math.max(.1,...times.map(x=>duration(x.j)||0),...extendedTimes.map(([,t])=>t.elapsed_s));
   $('speed').innerHTML=`<div class="heading"><div><h1>실행 시간</h1></div><button class="btn" id="timeCSV">시간 CSV ↓</button></div>
     <div id="watch">${liveBlock()}</div>
     ${c?`<section class="card pad calculator"><div class="line"><h2>MD 시간 계산기</h2><div class="seg">${d.cases.map((a,i)=>`<button data-case="${i}" class="${i===mdIndex?'active':''}">${+a.atoms}원자</button>`).join('')}</div></div>
@@ -704,7 +717,10 @@ function timePage(){
     <div class="roll"><table><thead><tr><th>태스크</th><th>전체 경과</th><th>측정 단위</th><th>단위당 평균</th><th>최소</th><th>최대</th><th>상세</th></tr></thead><tbody>
     ${times.map(({j,series,unit,average,first,last})=>`<tr data-job="${ix(j)}" class="pick"><td><b>${esc(taskName(j))}</b></td>
       <td><div class="meter tmeter"><span><i style="width:${100*duration(j)/max}%"></i></span><b>${formatTime(duration(j))}</b></div></td>
-      <td>${series.length?series.length+' '+unit:'—'}</td><td>${formatTime(average)}</td><td>${formatTime(first)}</td><td>${formatTime(last)}</td><td>›</td></tr>`).join('')}</tbody></table></div>
+      <td>${series.length?series.length+' '+unit:'—'}</td><td>${formatTime(average)}</td><td>${formatTime(first)}</td><td>${formatTime(last)}</td><td>›</td></tr>`).join('')}
+    ${extendedTimes.map(([key,t])=>`<tr><td><b>${discoveryLabels[key]}</b></td>
+      <td><div class="meter tmeter"><span><i style="width:${100*t.elapsed_s/max}%"></i></span><b>${formatTime(t.elapsed_s)}</b></div></td>
+      <td>${t.n||0}개</td><td colspan="4">${discStatus(key)}</td></tr>`).join('')}</tbody></table></div>
     <div class="baseNote">태스크별 경과 시간에는 준비 시간이 포함됩니다. 폴드는 학습 시작부터 평가 완료까지, 물질은 구조 완화 시작부터 채점까지입니다. 병렬 작업은 시간이 겹칩니다. 전체 경과 시간을 단순 합산하지 않습니다. 구조 최적화와 학습에는 MD 물리 시간이 적용되지 않습니다.</div></section>`;
   $('timeCSV').onclick=timingCSV;
   if(c){$('dtInput').oninput=mdCalc;$('stepsInput').oninput=mdCalc;mdCalc()}
@@ -719,6 +735,9 @@ function timingCSV(){
     rows.push(['MD',data.model,'total','',c.atoms,c.steps,c.dt_fs,c.steps*c.dt_fs*1e-15,c.mean_s,c.measured_wall_s,'measured']);
     c.times_s.forEach((sec,i)=>rows.push(['MD',data.model,'step',i+1,c.atoms,1,c.dt_fs,c.dt_fs*1e-15,sec,sec,'measured']));
   }
+  for(const [key,t] of Object.entries(extra.extended?.tasks||{}))if(Number.isFinite(t.elapsed_s)){
+    rows.push([key,extra.extended.run?.model,'task','','','','','', '',t.elapsed_s,t.status]);
+  }
   saveCSV('timing.csv',rows);
 }
 function paper(){
@@ -730,7 +749,7 @@ function paper(){
     if(!group.length)return '';
     const rows=group.map(j=>{
       const r=reportOf(j);
-      return `<tr class="pick" data-job="${ix(j)}"><td><b>${esc(taskName(j))}</b><small>${esc(slug(j))} · ${mbReference(j)}</small></td><td>${number(r.n)}</td><td>${esc(mbUnit(j)||'—')}</td>${keys.map(m=>`<td>${fmt(r,m,true)}${rankBadge(r,m)}</td>`).join('')}</tr>`;
+      return `<tr class="pick" data-job="${ix(j)}"><td><b>${esc(taskName(j))}</b><small>${esc(slug(j))}, ${mbReference(j)}</small></td><td>${number(r.n)}</td><td>${esc(mbUnit(j)||'—')}</td>${keys.map(m=>`<td>${fmt(r,m,true)}${rankBadge(r,m)}</td>`).join('')}</tr>`;
     }).join('');
     return `<section class="card reportGroup"><div class="line section"><h2>Matbench ${groupNames[k]}</h2><small>${group.length}개, ${esc(unique(group.map(modelName)).join(' / '))}</small></div>
      <div class="roll"><table><thead><tr><th>태스크</th><th>시료 수</th><th>단위</th>${keys.map(m=>'<th>'+mLabels[m]+'</th>').join('')}</tr></thead><tbody>${rows}</tbody></table></div>
@@ -765,6 +784,7 @@ function exportMetrics(){
       rows.push([j.key,modelName(j),taskID(j),r.status,r.scope,values.n_structures??(values.TP+values.FP+values.FN+values.TN),group,key,v,'',['MAE','RMSE'].includes(key)?'eV/atom':'','','',j.meta.checkpoint_sha256]);
     for(const f of r.folds||[])for(const [k,v] of Object.entries(f.metrics))add(f.test,f.fold,k,v,'');
   }
+  discCSV(rows);
   saveCSV('scores.csv',rows);
 }
 function predictions(){
@@ -814,7 +834,7 @@ document.addEventListener('keydown',e=>{
 $('viewBack').onclick=$('back').onclick=goBack;
 $('sort').onchange=drawTable;
 $('csv').onclick=exportMetrics;
-$('json').onclick=()=>download('report.json',JSON.stringify({scores:items().map(j=>({...reportOf(j),job:j.key})),md:extra.md,check:extra.check},null,2));
+$('json').onclick=()=>download('report.json',JSON.stringify({scores:items().map(j=>({...reportOf(j),job:j.key})),extended:extra.extended,md:extra.md,check:extra.check},null,2));
 $('dlRef').onclick=()=>download('reference.json',JSON.stringify(extra.card,null,2));
 $('dlTiming').onclick=timingCSV;
 $('dlRows').onclick=$('points').onclick=predictions;
@@ -860,7 +880,7 @@ async function poll(n){
     if(initial)$('loading').replaceChildren();
     loading=false;
     if(done)delete extra.measuring;
-    if(initial||done||rows.length||extra.measuring||old!==active||!$('loading').hidden)render();else updateStatus();
+    if(initial||done||rows.length||extra.measuring||extra.extended||old!==active||!$('loading').hidden)render();else updateStatus();
     if(done){
       $('dlHtml').hidden=data.status==='interrupted'||data.report_available===false;
       if((data.status==='failed'||data.status==='interrupted')&&!extra.md_error&&
@@ -879,7 +899,7 @@ function openRun(id){
   if(view!=='studio')trail.push({view:'studio',y:0});
   flowInitialized=false;runID=id;pollNo++;offset=0;active=null;mdIndex=0;requestedDt=null;requestedSteps=1000;
   viewer?.destroy();viewer=null;resize?.disconnect();resize=null;stageJob=null;
-  delete extra.md;delete extra.measuring;delete extra.check;delete extra.md_error;delete extra.md_issue;
+  delete extra.extended;delete extra.md;delete extra.measuring;delete extra.check;delete extra.md_error;delete extra.md_issue;
   for(const k of Object.keys(audits))delete audits[k];
   jobs.clear();resetExplorer();stopPlay();filter='all';pinned=false;follow=true;fetching=true;loading=true;
   $('dlHtml').hidden=true;

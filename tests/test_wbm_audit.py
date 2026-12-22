@@ -33,7 +33,7 @@ def journal(n=2, convention="mp2020", failures=(), outliers=(), unique_ids=None)
                    unique_prototype=unique, formation=None, hull=None, mae=None,
                    energy=None, rms=None, fmax=None, auc=None, steps=0, converged=None)
         if index in failures:
-            row.update(failure="최적화 · ValueError")
+            row.update(failure="최적화, ValueError")
         else:
             excluded = index in outliers
             row.update(energy=1.1 if excluded else -4., fmax=.01, steps=1, n_steps=0,

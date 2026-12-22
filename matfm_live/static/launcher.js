@@ -11,6 +11,7 @@ function historyLabel(r){
   const m=config.models.find(m=>m.id===r.model);
   const title=r.checkpoint==='chgnet-0.3.0.safetensors'?'CHGNet 0.3.0':r.checkpoint||friendly(m)||r.model;
   const parts=[];
+  if(r.discovery_tasks==='all')parts.push('Discovery 전체 과제');
   if(r.limit)parts.push((scopeNames[r.wbm_scope]||'WBM')+' '+number(r.limit)+'개');
   if(r.tasks?.length)parts.push(r.tasks.length===1?(labels[r.tasks[0].replace(/^matbench_/,'')]||r.tasks[0]):'Matbench '+r.tasks.length+'과제');
   const stamp=runStamp(r.created);
@@ -26,7 +27,7 @@ function updateStudio(){
     $('runsTotal').textContent=number(runs.length);
     $('myRuns').innerHTML=runs.map(r=>{
       const {title,description,date}=historyLabel(r);
-      const status=({running:'실행 중',complete:'완료',failed:'오류',interrupted:'중단'})[r.status]||r.status;
+      const status=({running:'실행 중',complete:'완료',partial:'일부 완료',failed:'오류',interrupted:'중단'})[r.status]||r.status;
       return `<div class="recentItem"><button data-run="${esc(r.id)}" title="${esc(r.id)}">
         <div class="line"><b>${esc(date||title)}</b>${pill(status,r.status==='complete'?'':r.status==='failed'?'warn':'neutral')}</div>
         <p>${esc([date?title:'',description].filter(Boolean).join(', '))}</p><small>${formatTime(r.elapsed,true)}</small>
@@ -200,7 +201,7 @@ function getPlan(){
   const suite=mb&&wbm?'auto':mb?'matbench':'discovery', scope=wbm?$('wbmScope').value:'preview';
   const md=wbm&&$('timeMD').checked;
   const data={model:m.id,suite,tasks:mb?selectedTasks():[],device:$('device').value,
-    wbm_scope:scope,limit:wbm?(scope==='full'?256963:+$('nWBM').value):1,steps:wbm?(scope==='preview'?+$('nSteps').value:500):1,md_steps:md?+$('nMD').value:0,dt_fs:md?+$('dtMD').value:1};
+    discovery_tasks:wbm&&$('discoveryAll').checked?'all':'wbm',wbm_scope:scope,limit:wbm?(scope==='full'?256963:+$('nWBM').value):1,steps:wbm?(scope==='preview'?+$('nSteps').value:500):1,md_steps:md?+$('nMD').value:0,dt_fs:md?+$('dtMD').value:1};
   if(m.requires_checkpoint)data.checkpoint=$('checkpoint').value;
   const valid=(n,max)=>Number.isInteger(n)&&n>=1&&n<=max;
   let msg='';
@@ -237,10 +238,13 @@ function fields(){
   $('benchWBM').textContent=$('enableWBM').disabled?'지원하지 않음':unsupported?'구조 최적화':
     conditional?'구조 최적화, 안정성은 조건부':'구조 최적화와 결정 안정성 예측';
   $('discoveryTasks').hidden=!wbm;
-  $('discoveryTasks').textContent='WBM 초기 구조를 모델로 최적화한 뒤 DFT 구조와 비교해요. '+(unsupported?
-    '5개 과제 중 구조 최적화만 평가해요.':
-    conditional?'에너지 기준이 맞으면 모델과 DFT의 안정성 판정도 비교해요.':
-    '안정성 판정도 DFT와 비교해요. (전체 5개 과제 중 2개)');
+  const allDiscovery=d.discovery_tasks==='all';
+  $('discoveryTasks').textContent=unsupported?'구조를 DFT와 비교합니다. 에너지 기준이 맞지 않아 WBM MAE는 표시하지 않습니다.':
+    'WBM 초기 구조를 모델로 최적화한 뒤 DFT 구조와 비교합니다. '+(conditional?'에너지 기준이 맞으면 안정성 판정과 MAE도 표시합니다.':'안정성 판정과 MAE도 DFT 기준으로 계산합니다.');
+  $('discHint').textContent=allDiscovery?
+    (extra.demo?'저장된 예제 결과가 열립니다. ':official?'추가 데이터 다운로드와 장시간 계산이 필요합니다. ':'추가 과제도 소규모 예제로 실행합니다. ')+
+    '대표 MAE는 WBM에서만 계산합니다. 다른 과제는 지표별로 표시합니다.':'';
+  $('discHint').hidden=!allDiscovery;
   $('scopeHint').textContent=full?'처음 실행하면 WBM 데이터를 다운로드해요.':
     official?'물질 수가 같으면 매번 같은 표본으로 평가해요.':'산화물 예제로 구조가 어떻게 변하는지 확인할 수 있어요.';
   $('rankSource').hidden=!full||unsupported;
@@ -259,6 +263,7 @@ function fields(){
   $('planModel').textContent=(f?.name||m.label).replaceAll('\u00b7',' ').replace(/\.safetensors$|\.json$/,'');
   $('planDevice').textContent=d.device.toUpperCase();
   if(wbm)plan.push([scopeNames[d.wbm_scope],number(d.limit)+'개, 구조당 '+(official?'최대 500스텝':number(d.steps)+'회')]);
+  if(allDiscovery)plan.push(['Discovery 추가 과제',official?'포논과 열전도도, 분자동역학, 이원자 분자':'MgO 열전도도, 구리 분자동역학, 이원자 분자 3종']);
   if(mb)plan.push(['Matbench v0.1',number(d.tasks.length)+'개 과제, '+number(d.tasks.length*5)+'개 폴드']);
   if(md)plan.push(['별도 MD 속도 측정','10원자와 80원자 셀에서 각각 '+number(d.md_steps)+'스텝']);
   plan.push(['결과 확인 및 저장','점수와 실행 기록, 리포트']);
@@ -273,6 +278,7 @@ function fields(){
     if(f)args.push('--checkpoint','checkpoints/'+dir+f.name);
     if(mb)args.push('--task',d.tasks.length===13?'all':d.tasks.join(','));
     if(wbm)args.push('--wbm-scope',d.wbm_scope,'--limit',d.limit,'--steps',d.steps);
+    if(allDiscovery)args.push('--discovery-tasks','all');
     if(m.requires_checkpoint||wbm)args.push('--device',d.device);
     if(md)args.push('--md-steps',d.md_steps,'--dt-fs',d.dt_fs);
     $('commandText').textContent=msg?'—':args.join(' ');
@@ -336,7 +342,12 @@ function drawStudio(){
      return `<label><input type="checkbox" value="${esc(k)}"><span>${esc(t?.label||k)}<small>${esc(t?t.source+' / '+id:id)}</small></span></label>`;
    }).join('')}</div>
    <p class="muted">처음 실행하면 선택한 과제의 데이터를 다운로드해요.</p></details>
-   <div id="pickCrystal"><div class="line"><h3>WBM 평가 범위</h3><select id="wbmScope" aria-label="WBM 평가 범위"><option value="full">전체 (256,963개)</option><option value="sample">일부 직접 지정</option><option value="preview">산화물 예제 (1~96개)</option></select></div>
+   <div id="pickCrystal">
+    <fieldset class="discSelect"><legend>Discovery 과제 선택</legend><div>
+      <label><input type="radio" id="discoveryWBM" name="discoverySet" checked><span>WBM만<small>결정 안정성과 구조 최적화</small></span></label>
+      <label><input type="radio" id="discoveryAll" name="discoverySet"><span>전체 과제<small>WBM에 포논과 열전도도, 분자동역학, 이원자 분자 추가</small></span></label>
+    </div><p id="discHint" hidden></p></fieldset>
+    <div class="line"><h3>WBM 평가 범위</h3><select id="wbmScope" aria-label="WBM 평가 범위"><option value="full">전체 (256,963개)</option><option value="sample">일부 직접 지정</option><option value="preview">산화물 예제 (1~96개)</option></select></div>
     <div class="wbmInputs"><label><span>물질 수<span class="fixedTag" id="numberLock" hidden>고정</span></span><input type="number" inputmode="numeric" id="nWBM"><small id="countRange"></small></label>
     <label><span><span id="stepName"></span><span class="fixedTag" id="stepLock" hidden>고정</span></span><input type="number" min="1" max="10000" inputmode="numeric" id="nSteps"><small id="methodNote"></small></label></div>
     <div id="presets"></div>

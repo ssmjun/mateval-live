@@ -196,7 +196,7 @@ def _material(row, ref, calc, convention, compat, protocol, capture, emit):
         raise
     except Exception as exc:
         # Keep the exception message, which may contain local paths, out of exports.
-        result['failure'] = f"{step} · {safe_kind(type(exc).__name__)}"
+        result['failure'] = f"{step}, {safe_kind(type(exc).__name__)}"
         result.update(issue_fields(exc))
         return result, None
 

@@ -66,6 +66,10 @@ def write_timing_csv(events, reports, extras, target):
                 if kind in ('fold','result') and (job,key) in starts:
                     dt = at(row)-starts[job,key]
                     writer.writerow(prefix+['폴드' if kind=='fold' else '물질',safe(key),'','','','','',dt,'measured'])
+        extended = extras.get("extended") or {}
+        for name, entry in extended.get("tasks", {}).items():
+            writer.writerow([safe(name),safe(extended.get("run", {}).get("model")),"task","","","","","",
+                             "",entry.get("elapsed_s"),safe(entry["status"])])
         for data in (extras.get('md'),extras.get('check')):
             if not data:
                 continue
