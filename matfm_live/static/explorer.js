@@ -210,12 +210,13 @@
     if (!$('mxTask')) mount();
     const jobs = items();
     const state = JSON.stringify(jobs.map(j => [
-      j.key, taskID(j), modelName(j), j.meta.checkpoint, reportOf(j).status, j.folds.length,
+      j.key, taskID(j), modelName(j), j.meta.checkpoint, j.meta.created, reportOf(j).status, j.folds.length,
       wbmTally(j).done
     ]));
     if (state === signature) return;
     signature = state;
-    const menu = jobs.map((j,i) => `<option value="${i}">${esc(taskName(j))} (${esc(j.meta.checkpoint || modelName(j))}) #${i+1}</option>`).join('');
+    const menu = taskRunLabels(jobs,j=>j.meta.checkpoint||modelName(j))
+      .map((label,i)=>`<option value="${i}">${esc(label)}</option>`).join('');
     if (menu !== previousOptions) {
       const selected = $('mxTask').value;
       $('mxTask').innerHTML = '<option value="">전체 태스크</option>'+menu;

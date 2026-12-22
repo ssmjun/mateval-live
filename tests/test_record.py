@@ -45,10 +45,11 @@ class TestRecord(unittest.TestCase):
                 with urlopen(url+'events?1', timeout=3) as response:
                     body = json.load(response)
                 self.assertFalse(body['done'])
+                self.assertEqual(body['total_events'], 2)
                 self.assertEqual([e['type'] for e in body['rows']], ['crystal'])
                 a.finish()
                 with urlopen(url+'events?2', timeout=3) as response:
-                    self.assertEqual(json.load(response), dict(done=True, rows=[]))
+                    self.assertEqual(json.load(response), dict(done=True, rows=[], total_events=2))
             finally:
                 server.shutdown()
                 server.server_close()
@@ -68,9 +69,11 @@ class TestRecord(unittest.TestCase):
                     first = json.load(response)
                 self.assertFalse(first["done"])
                 self.assertTrue(first["more"])
+                self.assertEqual(first["total_events"], len(rows))
                 with urlopen(url+'events?8192', timeout=3) as response:
                     last = json.load(response)
                 self.assertTrue(last["done"])
+                self.assertEqual(last["total_events"], len(rows))
                 self.assertEqual(first["rows"] + last["rows"], rows)
             finally:
                 server.shutdown()

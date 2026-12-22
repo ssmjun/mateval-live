@@ -134,18 +134,20 @@ def execute(job, factory, args, emit):
 def md_session(log, args, factory):
     from .md_speed import benchmark
     progress = log.folder / "md-progress.json"
-    def observe(i,n,seconds,mean):
+    def observe(i,n,seconds,mean,**stage):
         state = dict(atoms=(10,80)[i],step=n,steps=args.md_steps,dt_fs=args.dt_fs,
-                     mean=mean,last_s=seconds)
+                     mean=mean,last_s=seconds,**stage)
         log.extra["measuring"] = state
         tmp = progress.with_suffix(".tmp")
         tmp.write_text(json.dumps(state),encoding="utf8")
         tmp.replace(progress)
+    def warming(i, completed, total):
+        observe(i, 0, 0, 0, warmup_done=completed, warmup_total=total)
     observe(0,0,0,0)
     label = args.model if factory else None
     try:
         data = benchmark(factory=factory, model=label, device=args.device, steps=args.md_steps,
-                         warmup=10, dt_fs=args.dt_fs, on_step=observe)
+                         warmup=10, dt_fs=args.dt_fs, on_step=observe, on_warmup=warming)
         dest = log.folder / "md-timing.json"
         tmp = dest.with_suffix(".tmp")
         tmp.write_text(json.dumps(data,allow_nan=False),encoding="utf8")

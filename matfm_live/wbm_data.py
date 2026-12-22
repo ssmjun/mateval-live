@@ -17,6 +17,7 @@ from pathlib import Path
 import random
 import re
 from tempfile import NamedTemporaryFile
+from time import monotonic
 from typing import NamedTuple
 from urllib.error import URLError
 from urllib.request import Request, urlopen
@@ -87,7 +88,7 @@ def _check_file(path, asset):
         raise ValueError(f"WBM {algorithm} mismatch: {asset.filename}")
 
 
-def _get(root, key, progress, offline):
+def _get(root, key, progress, offline, transfer=None):
     asset = _FILES[key]
     path = root / asset.filename
     if progress:
@@ -104,10 +105,20 @@ def _get(root, key, progress, offline):
         pending = Path(tmp.name)
         try:
             with tmp, urlopen(req, timeout=120) as response:
+                size = getattr(response, "headers", {}).get("Content-Length", "")
+                total = int(size) if re.fullmatch(r"[0-9]{1,9}", str(size)) else None
+                if transfer:
+                    transfer(asset.filename, 0, total)
+                last = monotonic()
                 while data := response.read(1 << 20):
                     if tmp.tell() + len(data) > 512 * 1024 * 1024:
                         raise ValueError(f"Oversized WBM data file: {asset.filename}")
                     tmp.write(data)
+                    if transfer and monotonic() - last >= 0.5:
+                        transfer(asset.filename, tmp.tell(), total)
+                        last = monotonic()
+                if transfer:
+                    transfer(asset.filename, tmp.tell(), total, verifying=True)
             _check_file(pending, asset)
             pending.replace(path)
             return path
@@ -118,16 +129,16 @@ def _get(root, key, progress, offline):
             pending.unlink(missing_ok=True)
 
 
-def _resolve(root, primary, fallback, progress, offline):
+def _resolve(root, primary, fallback, progress, offline, transfer=None):
     """Use pinned fallback files if pre-cached or if the primary host is unavailable."""
     if (root / _FILES[primary].filename).exists() or not all(
             (root / _FILES[key].filename).exists() for key in fallback):
         try:
-            return {primary: _get(root, primary, progress, offline)}
+            return {primary: _get(root, primary, progress, offline, transfer)}
         except (URLError, TimeoutError, FileNotFoundError):
             if offline:
                 raise
-    return {key: _get(root, key, progress, offline) for key in fallback}
+    return {key: _get(root, key, progress, offline, transfer) for key in fallback}
 
 
 def _cache(cache):
@@ -181,8 +192,8 @@ def _labels(paths):
         raise ValueError("Incomplete or inconsistent WBM reference cohort")
 
 
-def _summary(root, progress, offline):
-    return _resolve(root, "wbm_summary", ("official_parity", "wbm_summary_2023"), progress, offline)
+def _summary(root, progress, offline, transfer=None):
+    return _resolve(root, "wbm_summary", ("official_parity", "wbm_summary_2023"), progress, offline, transfer)
 
 
 def iter_references(limit=TOTAL, *, cache=None, progress=None, offline=False):
@@ -250,14 +261,14 @@ def _rows(inputs, entries, labels, selected):
                 yield label, AseAtomsAdaptor.get_atoms(Structure.from_dict(item["initial_structure"])), cse
 
 
-def iter_wbm(limit=TOTAL, *, cache=None, progress=None, offline=False):
+def iter_wbm(limit=TOTAL, *, cache=None, progress=None, offline=False, transfer=None):
     """Yield (initial coordinates, DFT references) without materializing all structures."""
     selected = _selection(limit)
     root = _cache(cache)
-    labels = _summary(root, progress, offline)
-    inputs = _resolve(root, "wbm_initial_atoms", ("wbm_initial_structures",), progress, offline)
-    entries = _get(root, "wbm_computed_structure_entries", progress, offline)
-    elemental = _get(root, "mp_elemental_ref_entries", progress, offline)
+    labels = _summary(root, progress, offline, transfer)
+    inputs = _resolve(root, "wbm_initial_atoms", ("wbm_initial_structures",), progress, offline, transfer)
+    entries = _get(root, "wbm_computed_structure_entries", progress, offline, transfer)
+    elemental = _get(root, "mp_elemental_ref_entries", progress, offline, transfer)
     from pymatgen.core import Composition
     with gzip.open(elemental) as fp:
         # Match wbm_elemental_ref_energies, including the 4-decimal reference grid.

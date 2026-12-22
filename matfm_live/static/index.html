@@ -50,6 +50,7 @@ try{
   </div>
 </header>
 <main class="shell">
+ <button id="viewBack" class="btn back noprint" type="button" hidden></button>
  <div id="message" hidden></div>
  <div id="loading" class="card hold" style="margin-top:28px">평가 기록을 불러오는 중입니다.</div>
  <div id="studio" hidden></div>
@@ -96,11 +97,10 @@ try{
    <small id="rankFoot"></small>
  </dialog>
  <div id="explorer" hidden></div>
- <button id="resultBack" class="back noprint" data-view="overview" hidden>← 평가 결과</button>
  <div id="speed" hidden></div>
  <div id="paper" hidden></div>
  <div id="detail" hidden>
- <div class="detailnav"><button class="back" id="back">← 평가 결과</button><select id="tabs" aria-label="태스크 선택"></select>
+ <div class="detailnav"><button class="btn back" type="button" id="back"></button><select id="tabs" aria-label="태스크 선택"></select>
  <button class="btn" id="points">예측 CSV ↓</button></div>
  <div class="heading">
     <div><div class="kicker" id="kicker"></div><h1 id="title">실행 준비 중</h1></div>

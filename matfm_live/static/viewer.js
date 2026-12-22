@@ -9,6 +9,26 @@ const signed = n => n == null ? '—' : (n>0?'+':'')+fixed(n,2);
 const sub = name => esc(name).replace(/\d/g, d=>'₀₁₂₃₄₅₆₇₈₉'[d]);
 const mean = xs => xs.length ? xs.reduce((x,y)=>x+y,0)/xs.length : null;
 const number = x => Number(x).toLocaleString('en-US');
+const runClock = new Intl.DateTimeFormat('en-GB', {
+  timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit',
+  hour:'2-digit',minute:'2-digit',hourCycle:'h23'
+});
+function runStamp(created){
+  // Offset-free timestamps would silently use the viewer's own time zone.
+  if(typeof created!=='string'||!/^\d{4}-\d\d-\d\dT\d\d:\d\d(?::\d\d(?:\.\d+)?)?(?:Z|[+-]\d\d:\d\d)$/.test(created))return '';
+  const instant=new Date(created);
+  if(!Number.isFinite(instant.getTime())||created.slice(11,13)>'23')return '';
+  const day=created.slice(0,10);
+  if(new Date(day).toISOString().slice(0,10)!==day)return '';
+  const parts=Object.fromEntries(runClock.formatToParts(instant).map(p=>[p.type,p.value]));
+  return parts.year+parts.month+parts.day+'_'+parts.hour+'h'+parts.minute+'m';
+}
+function taskRunLabels(list,modelFor=modelName){
+  const stamps=list.map(j=>runStamp(j.meta.created));
+  const names=list.map((j,i)=>(stamps[i]?stamps[i]+'  ':'')+taskName(j)+' ('+modelFor(j)+')');
+  return names.map((name,i)=>!stamps[i]||names.indexOf(name)!==names.lastIndexOf(name)
+    ?name+' #'+(i+1):name);
+}
 const pill = (s,cls='') => `<em class="pill ${cls}">${esc(s)}</em>`;
 const hullName = h => h==null?'미평가':h<=0?'안정':'불안정';
 const wbmLabels = {
@@ -87,7 +107,7 @@ function renderDetail(){
   if(!active)return;
   const j=active,t=j.task,disc=isDiscovery(j),meta=j.meta;
   const list=[...jobs.values()];
-  $('tabs').innerHTML=list.map((x,k)=>'<option value="'+k+'" '+(x===j?'selected':'')+'>'+esc(taskName(x)+' ('+modelName(x)+')')+'</option>').join('');
+  $('tabs').innerHTML=taskRunLabels(list).map((label,k)=>'<option value="'+k+'" '+(list[k]===j?'selected':'')+'>'+esc(label)+'</option>').join('');
   $('tabs').onchange=()=>choose(+$('tabs').value);
   const model=['both','chgnet','baseline',undefined].includes(meta.model)?t.model:meta.model;
   $('kicker').textContent=[model,disc?wbmScopeText(j):t.task,disc?meta.device?.toUpperCase():'v0.1'].filter(Boolean).join('\u2003');
@@ -97,7 +117,7 @@ function renderDetail(){
     matbench_mp_e_form:'형성 에너지 예측',matbench_mp_gap:'밴드갭 예측'};
   $('title').textContent=disc?'결정 구조 최적화':taskName(j);
   const elapsed=when(j.raw.at(-1));
-  $('clock').textContent=[meta.created?new Date(meta.created).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+' KST':'',elapsed!=null?'실행 시작 후 '+fixed(elapsed,1)+'초':''].filter(Boolean).join('\u2003');
+  $('clock').textContent=[runStamp(meta.created)?new Date(meta.created).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+' KST':'',elapsed!=null?'실행 시작 후 '+fixed(elapsed,1)+'초':''].filter(Boolean).join('\u2003');
   const notes=disc?
     (t.scope==='full'||t.scope==='sample'?wbmScopeText(j)+' '+number(t.total)+'개를 FIRE로 최적화합니다. 구조당 최대 '+number(t.steps)+'스텝까지 진행하며 힘 수렴 기준은 '+forceTolerance(t)+'&nbsp;eV/Å입니다. 초기 구조도 평가 횟수에 포함합니다. ':
     'WBM 산화물 96개 중 선택한 개수만큼 순서대로 평가합니다. 처음 세 물질은 서로 다른 예측 결과를 비교할 수 있도록 골랐습니다. 이 예제의 점수는 공식 순위에 사용할 수 없습니다. ')+
@@ -267,8 +287,7 @@ function drawCrystals(){
     crystalPage=Math.floor(current/crystalPageSize);
   }
   const completed=wbmTally(j).done;
-  const next=j.crystals[completed];
-  progress(completed+(next?.frames.length||0)/frameBudget(j.task),j.task.total,
+  progress(completed,j.task.total,
     wbmScopeText(j),`${number(completed)} / ${number(j.task.total)}개`);
   $('stats').textContent=s?`RMSD AUC\u00a0${fixed(s.auc)}\u2003MAE\u00a0${fixed(s.mae,2)}\u2003F1\u00a0${fixed(s.f1)}\u2003ΔE 단위 meV/atom`:'ΔE 단위  meV/atom';
   drawCrystalTable();

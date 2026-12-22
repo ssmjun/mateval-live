@@ -57,6 +57,25 @@ class WbmSourceTests(unittest.TestCase):
             raise URLError("unreachable")
         return io.BytesIO(self.files[request.full_url])
 
+    def test_download_reports_bytes_and_cache_does_not_replay_transfer(self):
+        asset = data._FILES["wbm_summary"]
+        payload = self.files[asset.url]
+        for size in (None, str(len(payload))):
+            events = []
+            def report(name, received, total, verifying=False):
+                events.append((name, received, total, verifying))
+            stream = io.BytesIO(payload)
+            stream.headers = {"Content-Length": size} if size else {}
+            self.net.side_effect = lambda *args, **kwargs: stream
+            path = data._get(self.root, "wbm_summary", None, False, report)
+            expected = len(payload) if size else None
+            self.assertEqual(events[0], (asset.filename, 0, expected, False))
+            self.assertEqual(events[-1], (asset.filename, len(payload), expected, True))
+            events.clear()
+            self.assertEqual(data._get(self.root, "wbm_summary", None, True, report), path)
+            self.assertEqual(events, [])
+            path.unlink()
+
     def _structures(self):
         try:
             from pymatgen.core import Structure

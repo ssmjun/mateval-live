@@ -1,11 +1,13 @@
 """Upload validation, private file publication and local HTTP access boundaries."""
+import errno
 from importlib.util import find_spec
 from io import BytesIO
 import json
+import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 from urllib.error import HTTPError
 from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, urlopen
@@ -28,6 +30,155 @@ class UploadTests(unittest.TestCase):
         query = urlencode(dict(model=model, name=name))
         return self.studio.upload_checkpoint(query, BytesIO(payload),
                                              len(payload) if size is None else size)
+
+    def store(self, name, stream, size):
+        query = urlencode(dict(model="__storage__", name=name))
+        return self.studio.upload_checkpoint(query, stream, size)
+
+    def test_pt_streams_only_the_request_body_without_registering_or_loading(self):
+        name = "연구 모델 (1).pt"
+        target = self.ckpt / "uploads" / name
+        payload = b"opaque model bytes" * 70000
+        body = BytesIO(payload + b"next")
+        reads = []
+
+        def short_read(count):
+            reads.append((count, target.exists()))
+            return body.read(min(count, 65000))
+
+        before = self.studio.config()
+        with patch.object(weights, "_checked") as checked:
+            result = self.store(name, Mock(read=short_read), len(payload))
+            checked.assert_not_called()
+        self.assertEqual(result, dict(stored_only=True, name=name, size=len(payload)))
+        self.assertGreater(len(reads), 1)
+        self.assertTrue(all(0 < count <= 1024 * 1024 and not visible for count, visible in reads))
+        self.assertEqual(body.read(), b"next")
+        self.assertEqual(target.read_bytes(), payload)
+        self.assertEqual(list(target.parent.iterdir()), [target])
+        if os.name == "posix":
+            self.assertEqual(target.stat().st_mode & 0o077, 0)
+        self.assertEqual(self.studio.config(), before)
+        self.assertNotIn("__storage__", self.studio.models)
+        with self.assertRaisesRegex(ValueError, "같은 이름"):
+            self.store(name, BytesIO(b"later"), 5)
+        self.assertEqual(target.read_bytes(), payload)
+
+    def test_pt_preflight_rejects_invalid_names_sizes_and_urls_before_read(self):
+        stream = Mock()
+        for name in ("a.pth", "a.PT", ".hidden.pt", "a.pt.json", "x.safetensors", "AUX.pt",
+                     "../a.pt", "a\\b.pt", "name\x00.pt", "UMA.pt", "uma-s-1p1.pt", "UMA (1).pt"):
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                self.store(name, stream, 1)
+        for size in (None, True, 0, -1, 2.5, 512 * 1024 * 1024 + 1):
+            with self.subTest(size=size), self.assertRaises(ValueError):
+                self.store("file.pt", stream, size)
+        url = "https://huggingface.co/lab/model/resolve/main/file.pt"
+        with self.assertRaises(ValueError):
+            self.studio.add_checkpoint(dict(url=url, model="__storage__"))
+        with self.assertRaises(ValueError):
+            self.upload("file.pt", model="chgnet_probe")
+        with self.studio.import_lock, self.assertRaises(ValueError):
+            self.store("file.pt", stream, 1)
+        stream.read.assert_not_called()
+        self.assertFalse(self.ckpt.exists())
+
+    def test_pt_partial_stream_and_storage_failure_remove_staging_files(self):
+        folder = self.ckpt / "uploads"
+        with self.assertRaisesRegex(ValueError, "전송이 완료되지"):
+            self.store("file.pt", BytesIO(b"short"), 512 * 1024 * 1024)
+        for exc, reason in ((TimeoutError("SECRET"), "시간"),
+                            (OSError(errno.ENOSPC, "SECRET"), "저장 공간"),
+                            (PermissionError(errno.EACCES, "SECRET"), "폴더 권한"),
+                            (OSError("SECRET"), "가져올 수 없습니다")):
+            stream = Mock()
+            stream.read.side_effect = [b"one", exc]
+            with self.subTest(exc=exc), self.assertRaisesRegex(ValueError, reason) as raised:
+                self.store("file.pt", stream, 5)
+            self.assertNotIn("SECRET", str(raised.exception))
+            self.assertEqual(list(folder.iterdir()), [])
+        self.store("file.pt", BytesIO(b"retry"), 5)
+
+    def test_pt_no_overwrite_or_symlink_publication(self):
+        folder = self.ckpt / "uploads"
+        folder.mkdir(parents=True)
+        target = folder / "file.pt"
+
+        def create_during_upload(_):
+            target.write_bytes(b"original")
+            return b"x"
+
+        with self.assertRaisesRegex(ValueError, "같은 이름"):
+            self.store(target.name, Mock(read=create_during_upload), 1)
+        self.assertEqual(target.read_bytes(), b"original")
+        self.assertEqual(list(folder.iterdir()), [target])
+        other = self.root / "other"
+        other.mkdir()
+        target.unlink()
+        try:
+            target.symlink_to(other / "missing")
+        except OSError:
+            self.skipTest("Symlinks unavailable")
+        stream = Mock()
+        with self.assertRaises(ValueError):
+            self.store(target.name, stream, 1)
+        self.assertTrue(target.is_symlink())
+        target.unlink()
+        folder.rmdir()
+        folder.symlink_to(other, target_is_directory=True)
+        with self.assertRaises(ValueError):
+            self.store(target.name, stream, 1)
+        stream.read.assert_not_called()
+        self.assertEqual(list(other.iterdir()), [])
+
+    @unittest.skipUnless(os.name == "posix", "uses directory file descriptors")
+    def test_pt_rejects_folder_swap_while_reading(self):
+        folder = self.ckpt / "uploads"
+        moved = self.ckpt / "moved"
+        other = self.root / "other"
+        other.mkdir()
+
+        def swap(_):
+            folder.rename(moved)
+            folder.symlink_to(other, target_is_directory=True)
+            return b"x"
+
+        with self.assertRaises(ValueError):
+            self.store("file.pt", Mock(read=swap), 1)
+        self.assertTrue(folder.is_symlink())
+        self.assertEqual(list(other.iterdir()), [])
+        self.assertEqual(list(moved.iterdir()), [])
+
+    def test_pt_cannot_feed_an_existing_adapter(self):
+        model = self.studio.models["composition"]
+        model.update(checkpoint_dir="uploads", extensions=(".pt",))
+        stream = Mock()
+        with self.assertRaisesRegex(ValueError, "실행 모델"):
+            self.store("model.pt", stream, 1)
+        stream.read.assert_not_called()
+        self.assertFalse(self.ckpt.exists())
+
+    def test_pt_loopback_and_public_config_include_only_relative_directories(self):
+        folder = self.root / "private-do-not-publish" / "my-weights"
+        server, url = serve(self.root / "runs", REGISTRY, checkpoints=folder)
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        headers = {"X-MatFM": "1", "Content-Type": "application/octet-stream",
+                   "Origin": "http://" + urlsplit(url).netloc}
+        req = Request(url + "upload-checkpoint?model=__storage__&name=model.pt",
+                      data=b"pt", headers=headers)
+        with urlopen(req, timeout=3) as response:
+            self.assertEqual(json.load(response), dict(stored_only=True, name="model.pt", size=2))
+        self.assertEqual((folder / "uploads/model.pt").read_bytes(), b"pt")
+        with urlopen(url + "config", timeout=3) as response:
+            config = json.load(response)
+        self.assertEqual(config["checkpoint_root"], "my-weights")
+        models = {m["id"]: m for m in config["models"]}
+        self.assertEqual(models["chgnet_probe"]["checkpoint_dir"], "chgnet")
+        self.assertEqual(models["composition"]["checkpoint_dir"], "composition")
+        self.assertIsNone(models["baseline"]["checkpoint_dir"])
+        self.assertNotIn("private-do-not-publish", json.dumps(config))
+        self.assertNotIn("model.pt", json.dumps(config))
 
     def test_invalid_model_name_size_and_content(self):
         for filename in ("", "../x.json", "/x.json", "x\\file.json", ".hidden.json", "x.pt",

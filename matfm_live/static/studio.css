@@ -82,7 +82,6 @@
 #flowPanel>summary{display:flex;align-items:center;gap:9px;color:#435b6b;font-size:13px;font-weight:600}
 #flowPanel>summary small{font-size:12px;font-weight:400}
 #flow .pathBlock{margin:10px 0}
-#resultBack{margin-top:18px}
 #mbPanel .baseNote{font-size:12px;padding:12px 22px}
 #scaleNote{margin-top:9px}
 .scopeNote{font-size:12px;color:#53697b;margin-top:13px}
@@ -167,6 +166,7 @@
 #importBox{background:#f4f8f9;border-radius:10px;padding:14px 16px;margin:12px 0}
 #importBox .fileTools{margin:7px 0 9px;gap:8px}
 #sourceURL{min-width:0;flex:1;border:1px solid var(--field-edge);border-radius:7px;font:14px system-ui;padding:9px}
+#sourceURL:disabled{border-style:dashed}
 #importBox .btn{color:#006658;white-space:nowrap}
 #importStatus:not(:empty){margin-top:10px;color:#007564;font-size:13px;overflow-wrap:anywhere}
 #importStatus.bad:not(:empty){color:var(--orange)}
@@ -179,7 +179,8 @@
 #studio #model{margin-top:10px}
 #dropZone{display:block;width:100%;padding:15px;margin:13px 0 0;border:1px dashed #9bc5bc;background:#f6fbfa;color:#106958;border-radius:10px;text-align:center;font-size:13px}
 #dropZone small{display:block;color:#667c85;margin-top:5px;font-size:11px}
-#dropZone:hover,#dropZone.drag{background:#e1f6ed;border-color:#158875}
+#dropZone:enabled:hover,#dropZone:enabled.drag{background:#e1f6ed;border-color:#158875}
+#dropZone:disabled u{text-decoration:none}
 #dropStatus:not(:empty){font-size:12px;margin-top:9px}
 #chooseSuites,.wbmInputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:15px}
 #chooseSuites label{display:flex;align-items:center;gap:9px;font-size:14px;font-weight:600;border:1px solid #dbe3e7;border-radius:10px;padding:12px;cursor:pointer}
@@ -187,9 +188,25 @@
 #chooseSuites label:has(:checked){border-color:#12816d;background:#edf9f5;color:#096b59}
 #chooseSuites label:has(:checked) small{color:#125b50;font-size:12px;font-weight:550}
 #studio #discoveryTasks{color:var(--ink);font-size:13px;line-height:1.6}
-#chooseSuites label:has(:disabled),#taskSet label:has(:disabled){cursor:not-allowed;color:var(--field-muted,#405568);background:var(--field-disabled,#eef2f5)}
+#chooseSuites label:has(:disabled),#taskSet label:has(:disabled){
+  cursor:not-allowed;color:var(--locked-ink);background:var(--field-disabled);border:1px dashed var(--locked-edge)
+}
+#chooseSuites label:has(:disabled) small,#taskSet label:has(:disabled) small{color:inherit}
 #chooseSuites input{width:16px;height:16px;flex-shrink:0}
 .wbmInputs label{font-size:13px;color:var(--ink);font-weight:550}
+.fixedTag,#views button:disabled{
+  position:relative;display:inline-flex;align-items:center;gap:4px;vertical-align:middle;white-space:nowrap;
+  background:var(--field-disabled);color:var(--locked-ink)
+}
+.fixedTag{margin-left:5px;padding:2px 5px;border-radius:4px;line-height:1.25;font-size:11px;font-weight:600}
+#views button:disabled{align-self:center;height:auto;min-height:30px;padding:4px 7px;border:1px dashed var(--locked-edge);border-radius:7px;--shackle-left:8px;gap:6px}
+:is(.fixedTag,#views button:disabled)::before{content:"";width:8px;height:6px;margin-top:3px;border-radius:1px;background:currentColor}
+:is(.fixedTag,#views button:disabled)::after{content:"";position:absolute;left:var(--shackle-left,6px);top:calc(50% - 5px);width:6px;height:6px;box-sizing:border-box;border:1.5px solid currentColor;border-bottom:0;border-radius:4px 4px 0 0}
+@media(max-width:420px){
+  .wbmInputs label{font-size:12px}
+  .wbmInputs .fixedTag{margin-left:3px;padding-inline:4px;font-size:10px}
+  .wbmInputs .fixedTag::before,.wbmInputs .fixedTag::after{display:none}
+}
 .wbmInputs input{width:100%;appearance:textfield;-moz-appearance:textfield;display:block;margin-top:6px;padding:9px 12px;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;border:1px solid var(--field-edge);border-radius:8px}
 .wbmInputs input::-webkit-inner-spin-button,.wbmInputs input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 #presets:not(:empty){display:flex;gap:5px;flex-wrap:wrap;margin:10px 0}
@@ -256,3 +273,10 @@
 .recentLink button:last-child{border-radius:8px;font-size:19px;min-width:34px;height:34px;color:#415468}
 .recentLink button:hover{background:#f1f6f8}
 @media(max-width:450px){#studio #sourceURL{font-size:12px;padding-inline:8px}#studio #dropZone small{font-size:11px;text-wrap:balance}}
+
+#studio :is(.storedFile,.uploadProgress){font-size:13px;line-height:1.55;overflow-wrap:anywhere;padding:12px 14px;background:var(--tint);border-radius:9px;color:var(--ink)}
+#studio .storedFile :is(strong,a),#studio .uploadProgress span{color:var(--green);font-weight:650}
+#studio .storedFile code{display:block;margin:3px 0;user-select:all;white-space:normal}
+.uploadProgress progress{accent-color:var(--green);display:block;width:100%;height:10px;margin-top:5px}
+#studio #importStatus.hint{color:var(--low)}
+#studio #weightMeta{overflow-wrap:anywhere}

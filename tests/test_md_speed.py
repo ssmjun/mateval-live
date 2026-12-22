@@ -45,9 +45,10 @@ class MdTimingTest(unittest.TestCase):
                 self.results['forces'] = np.zeros((len(atoms),3))
 
         calc = Free()
-        calls = []
+        calls, warm = [], []
         data = benchmark(factory=lambda: (calc, 'mp2020'), model='Free', steps=5, warmup=2,
-                         on_step=lambda *args: calls.append(args))
+                         on_step=lambda *args: calls.append(args), on_warmup=lambda *args: warm.append(args))
+        self.assertEqual(warm, [(i,n,2) for i in range(2) for n in range(3)])
         json.dumps(data, allow_nan=False)
         self.assertEqual(data['force_calls'], 16)
         self.assertEqual(len(calc.frames), 16)

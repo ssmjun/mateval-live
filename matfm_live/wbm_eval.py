@@ -262,7 +262,10 @@ def run(emit, factory, device, scope, limit, model='', output=None):
                 Path(output)/'wbm-geo-opt.jsonl.gz','wt',encoding='utf8',compresslevel=4))
         def progress(filename):
             emit("phase", stage="dataset", file=filename)
-        for i, (row, ref) in enumerate(wbm_data.iter_wbm(limit, progress=progress)):
+        def transfer(filename, received, total, verifying=False):
+            emit("phase", stage="dataset", file=filename, received=received,
+                 file_size=total, verifying=verifying)
+        for i, (row, ref) in enumerate(wbm_data.iter_wbm(limit, progress=progress, transfer=transfer)):
             if i == 0:
                 emit('phase', stage='relax', convention=convention, inputs=row['source'], labels=ref['source'])
             item, geometry = _material(row, ref, calc, convention, compat, protocol, i<capture, emit)

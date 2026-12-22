@@ -76,7 +76,7 @@ class _CountForces:
         return self.calc.get_forces(atoms)
 
 
-def _case(calc, repeat, steps, warmup, dt_fs, temperature_K, seed, sync, index, callback):
+def _case(calc, repeat, steps, warmup, dt_fs, temperature_K, seed, sync, index, callback, on_warmup=None):
     import numpy as np
     from ase import Atoms, units
     from ase.md.velocitydistribution import Stationary
@@ -97,6 +97,8 @@ def _case(calc, repeat, steps, warmup, dt_fs, temperature_K, seed, sync, index, 
         thermalize_momenta(atoms, temperature_K, exact_temperature=True, rng=rng)
     Stationary(atoms, preserve_temperature=True)
     initial_K = float(atoms.get_temperature())
+    if on_warmup is not None and warmup:
+        on_warmup(index, 0, warmup)
     counter = _CountForces(calc)
     atoms.calc = counter
     with VelocityVerlet(atoms, timestep=dt_fs * units.fs, logfile=None) as dyn:
@@ -122,6 +124,8 @@ def _case(calc, repeat, steps, warmup, dt_fs, temperature_K, seed, sync, index, 
                 raise ValueError(f'Non-finite trajectory at integration step {i+1}')
             if i < warmup:
                 burnin.append(elapsed)
+                if on_warmup is not None:
+                    on_warmup(index, len(burnin), warmup)
             else:
                 timings.append(elapsed)
                 process.append(cpu)
@@ -139,8 +143,8 @@ def _case(calc, repeat, steps, warmup, dt_fs, temperature_K, seed, sync, index, 
 
 
 def benchmark(factory=None, model=None, device='cpu', steps=50, warmup=8, repeats=DEFAULT_REPEATS,
-              dt_fs=1.0, temperature_K=300., seed=42, on_step=None):
-    """Return JSON-native timings. on_step(case_index, step, seconds, rolling_mean_s)."""
+              dt_fs=1.0, temperature_K=300., seed=42, on_step=None, on_warmup=None):
+    """Report on_warmup(case, completed, total) separately from timed on_step calls."""
     if steps < 1 or warmup < 0 or not all(math.isfinite(v) and v > 0 for v in (dt_fs, temperature_K)):
         raise ValueError('Require steps >=1, warmup >=0, dt_fs and temperature_K positive and finite')
     if not repeats or any(len(r) != 3 or any(not isinstance(i, int) or i < 1 for i in r) for r in repeats):
@@ -161,7 +165,7 @@ def benchmark(factory=None, model=None, device='cpu', steps=50, warmup=8, repeat
         except importlib.metadata.PackageNotFoundError:
             pass
     label = model or ('CHGNet 0.3.0' if factory is None else getattr(factory, '__name__', type(calc).__name__))
-    cases = [_case(calc, r, steps, warmup, dt_fs, temperature_K, seed, sync, i, on_step)
+    cases = [_case(calc, r, steps, warmup, dt_fs, temperature_K, seed, sync, i, on_step, on_warmup)
              for i, r in enumerate(repeats)]
     return dict(model=label, device=actual_device, threads=threads, cpu=_cpu_name(), created=created,
                 model_load_s=load, cases=cases, versions=versions, seed=seed, material_id=MATERIAL,

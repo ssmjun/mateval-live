@@ -54,6 +54,17 @@ def _json(path):
         return None
 
 
+def _run_time(value):
+    """Accept only absolute timestamps. IDs use the server's local wall clock."""
+    if not isinstance(value, str) or len(value) > 40:
+        return None
+    try:
+        stamp = dt.datetime.fromisoformat(value)
+        return stamp.astimezone(dt.timezone.utc).isoformat() if stamp.tzinfo is not None else None
+    except (ValueError, OverflowError):
+        return None
+
+
 _OPTIONAL = {
     "examples.mace_mpa": "mace", "examples.mace_mp": "mace",
     "examples.mattersim_1m": "mattersim", "examples.mattersim_5m": "mattersim",
@@ -245,8 +256,17 @@ class Studio:
         if type(elapsed) in (int, float) and 0 <= elapsed < 1e10:
             item["elapsed"] = elapsed
         folder = self.root / run_id
-        if "suite" not in row and not folder.is_symlink():
-            row = _json(folder / "manifest.json") or {}
+        manifest = {}
+        if ("suite" not in row or "created" not in row) and not folder.is_symlink():
+            manifest = _json(folder / "manifest.json") or {}
+        # The worker's start event and manifest share the same timestamp.
+        # Before it exists (or if launch failed), show the submission time.
+        created = _run_time(manifest.get("created")) or _run_time(row.get("created"))
+        stamp = created or _run_time(row.get("submitted"))
+        if stamp:
+            item["created"] = stamp
+        if "suite" not in row:
+            row = manifest
         suite = row.get("suite")
         if suite not in ("auto", "matbench", "discovery"):
             return item
@@ -272,12 +292,16 @@ class Studio:
                     for key, row in sorted(self.history.items(), reverse=True)]
         models = [dict(id=m["id"], label=m["label"], suites=m["suites"], tasks=m["tasks"],
                        capability_source=m["capability_source"], disabled_reason=m.get("disabled_reason"),
-                       devices=m["devices"], requires_checkpoint=bool(m["checkpoint_dir"]),
+                       devices=m["devices"], checkpoint_dir=m["checkpoint_dir"],
+                       requires_checkpoint=bool(m["checkpoint_dir"]),
                        can_import=bool(m["suites"] and m["checkpoint_dir"]) and m["module"] in (
                            "examples.chgnet_probe", "examples.composition_weights"),
                        checkpoints=scan(self.checkpoints, m), **_availability(m, self.workers))
                   for m in self.models.values()]
-        return dict(models=models, tasks=list(TASKS), runs=runs)
+        leaf = self.checkpoints.name
+        if not leaf or not leaf.isprintable() or leaf in (".", "..") or "\\" in leaf or ":" in leaf:
+            leaf = "checkpoints"
+        return dict(models=models, tasks=list(TASKS), runs=runs, checkpoint_root=leaf)
 
     def delete_run(self, req):
         """Delete one registered, inactive run. Never recurse or follow symlinks."""
@@ -353,16 +377,22 @@ class Studio:
             self.import_lock.release()
 
     def upload_checkpoint(self, query, stream, size):
-        from .import_weights import upload_checkpoint
+        from .import_weights import store_pt_upload, upload_checkpoint
         _check(len(query) <= 2048, "파일 이름이 너무 깁니다.")
         params = parse_qs(query, keep_blank_values=True, errors="strict", max_num_fields=2)
         _check(set(params) == {"model", "name"}, "모델과 파일 이름을 확인하세요.")
-        model = self.models.get(params["model"][0])
-        _check(model and model["suites"], "사용 가능한 모델을 선택하세요.")
+        key, name = params["model"][0], params["name"][0]
+        model = self.models.get(key)
+        _check(key == "__storage__" or model and model["suites"], "사용 가능한 모델을 선택하세요.")
         if not self.import_lock.acquire(blocking=False):
             raise ValueError("다른 파일을 받는 중입니다. 잠시 후 다시 시도하세요.")
         try:
-            return upload_checkpoint(self.checkpoints, model, params["name"][0], stream, size)
+            if key == "__storage__":
+                _check(not any((m["checkpoint_dir"] or "").casefold() == "uploads"
+                               and ".pt" in m["extensions"] for m in self.models.values()),
+                       "uploads 폴더가 실행 모델에 연결되어 있어 파일을 보관할 수 없습니다.")
+                return store_pt_upload(self.checkpoints, name, stream, size)
+            return upload_checkpoint(self.checkpoints, model, name, stream, size)
         finally:
             self.import_lock.release()
 
@@ -370,7 +400,8 @@ class Studio:
         with self.lock:
             if self.closed or self.active:
                 raise BlockingIOError("An evaluation is already running")
-            run_id = dt.datetime.now().strftime("%Y%m%d-%H%M%S-") + secrets.token_hex(6)
+            submitted = dt.datetime.now(dt.timezone.utc)
+            run_id = submitted.astimezone().strftime("%Y%m%d-%H%M%S-") + secrets.token_hex(6)
             cmd = _command(req, self.models, self.root / run_id, self.checkpoints)
             preset = _availability(self.models[req["model"]], self.workers)
             if preset:
@@ -379,6 +410,7 @@ class Studio:
             name = Path(cmd[cmd.index("--checkpoint")+1]).name if "--checkpoint" in cmd else None
             self.history[run_id] = dict(
                 id=run_id, model=req["model"], checkpoint=name, status="running", elapsed=0,
+                submitted=submitted.isoformat(),
                 suite=cmd[cmd.index("--suite")+1], tasks=list(req.get("tasks", [])),
                 wbm_scope=req.get("wbm_scope", "preview"), limit=int(cmd[cmd.index("--limit")+1]),
                 steps=int(cmd[cmd.index("--steps")+1]))
@@ -464,7 +496,7 @@ class Studio:
             end = after + 8192
             more = len(log.events) > end
             result = dict(rows=log.events[after:end], checks={} if more and not all_checks else checks,
-                          more=more, done=done and not more, elapsed=elapsed, upgraded=upgraded,
+                          more=more, total_events=len(log.events), done=done and not more, elapsed=elapsed, upgraded=upgraded,
                           status=rec["status"], extra=extra,
                           report_available=done and (run / "report.html").is_file())
             if rec["status"] in ("failed", "interrupted"):

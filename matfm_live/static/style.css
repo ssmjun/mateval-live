@@ -5,7 +5,7 @@ body{margin:0;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Aria
 button,select,input{font:inherit;color:inherit}
 button,select,summary{cursor:pointer}
 button{background:none;border:0;padding:0}
-button:disabled{cursor:default;opacity:.45}
+button:disabled{cursor:not-allowed;opacity:1}
 button:focus-visible,summary:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:3px solid #389cea;outline-offset:3px}
 .shell{width:min(1230px,93%);margin:auto}
 header{background:#fff;border-bottom:1px solid var(--line)}
@@ -24,7 +24,7 @@ nav button.active{border-color:var(--green);color:var(--green)}
 .tools .live{color:var(--green)}
 .tools .live:before{background:#13af87;box-shadow:0 0 0 4px var(--tint)}
 .btn,select{padding:8px 13px;border:1px solid #d8e0e6;border-radius:8px;background:#fff;font-size:13px;font-weight:600}
-.btn:hover,select:hover{background:#eef6f6}
+.btn:enabled:hover,select:enabled:hover{background:#eef6f6}
 .heading,footer,.line{justify-content:space-between;gap:12px}
 .heading{padding:28px 0 20px;align-items:end}
 .kicker,.tag,.mono{font:600 12px ui-monospace,"SFMono-Regular",Consolas,monospace;letter-spacing:.01em}
@@ -51,6 +51,7 @@ h3{font-size:14px}
 .dark .seg{background:#203147}
 .dark .seg button{color:#b3c8da}
 .dark .seg button.active{background:#395169;color:white}
+.dark .seg button:disabled{background:#172638;color:#9eb2c6;box-shadow:none}
 .stage{min-height:246px;position:relative;flex:1;margin:0 10px;background:radial-gradient(ellipse,#22435c50,transparent 72%),radial-gradient(#9ab0ce25 .85px,transparent 1px);background-size:100% 100%,18px 18px}
 .stage canvas{position:absolute;width:100%;height:100%;touch-action:none;cursor:grab}
 .stage canvas:active{cursor:grabbing}
@@ -62,6 +63,7 @@ h3{font-size:14px}
 .playbar input{accent-color:#50ddbd;cursor:pointer;width:100%;min-width:0}
 #play{display:grid;place-items:center;color:#102d32;background:#57e4c4;font-size:14px;width:35px;aspect-ratio:1;border-radius:50%;flex-shrink:0}
 .playbar .step{font-size:19px;color:#d3e3f1}
+.playbar .step:disabled{color:#8396ac}
 #stepnum{white-space:nowrap;font:600 13px ui-monospace,Consolas,monospace}
 .stat{margin-top:18px;gap:9px;flex-wrap:wrap;min-height:40px}
 .stat strong,.stat b{font-size:31px;letter-spacing:-.045em;font-weight:650}
@@ -96,7 +98,7 @@ footer{padding:18px 0 28px;flex-wrap:wrap}
 #message{margin-top:18px;color:var(--orange);background:#fff3ed;padding:15px;border-radius:10px}
 .folds{margin:15px 0 20px;display:grid;gap:5px}
 .folds button{padding:10px 9px;display:grid;grid-template-columns:51px 1fr 70px;gap:12px;align-items:center;font-size:13px;text-align:right;border-radius:7px}
-.folds button.active,.folds button:hover{background:#edf7f5}
+.folds button.active,.folds button:enabled:hover{background:#edf7f5}
 .folds .track{margin:0;height:11px;background:#edf2f6}
 .folds .fill{height:100%;background:#31ac99;border-radius:10px}
 #hover{min-height:32px;padding:6px 9px;background:#f3f7f9;border-radius:7px;overflow-wrap:anywhere}

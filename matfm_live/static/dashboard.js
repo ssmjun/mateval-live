@@ -9,7 +9,9 @@ const labels={
   WBM:'WBM 구조 최적화'
 };
 const mLabels={r2:'R² ↑',mae:'MAE ↓',rocauc:'ROC AUC ↑',balanced_accuracy:'균형 정확도 ↑',f1:'F1 ↑',accuracy:'정확도 ↑',mape:'MAPE ↓',max_error:'최대 오차 ↓',rmsd_auc:'RMSD AUC ↑',convergence:'수렴률 ↑',precision:'정밀도 ↑',recall:'재현율 ↑',daf:'DAF ↑'};
-let detailFrom='overview', previousScroll=0, flowInitialized=false;
+let detailFrom='overview', flowInitialized=false;
+const trail=[];
+const backTo={studio:'실험 실행으로',overview:'평가 결과로',explorer:'물질별 분석으로',detail:'상세 보기로',report:'리포트로',time:'실행 시간으로'};
 let view='overview',filter='all',mdIndex=0,ps=1,liveTime=0,lastTick=performance.now(),loading=true;
 const groupNames={regression:'회귀',classification:'분류',discovery:'Discovery'};
 const statusNames={complete:'완료',invalid:'검증 실패',skipped:'미지원',partial:'미완료',failed:'오류',running:'진행 중',queued:'대기'};
@@ -70,27 +72,79 @@ function eta(j){
   const total=j.task.total, avg=spans?mean(spans.map(x=>x.secs)):(when(j.crystals[done-1].result)-when(j.crystals[0]))/done;
   const inProgress=isDiscovery(j)?j.crystals[done]:j.trains[done];
   const currentSpent=inProgress?Math.max(0,now()-when(inProgress)):0;
-  return Math.max(0,(total-done)*avg-Math.min(currentSpent,avg));
+  const estimate=(total-done)*avg-currentSpent;
+  return Number.isFinite(estimate)&&estimate>0?estimate:null;
+}
+// Only count reported units. Optimizer step limits are upper bounds, not a clock.
+function progressMeter(done,total,unit){
+  if(!Number.isFinite(done)||!Number.isFinite(total)||total<=0||done>total)return '<progress aria-label="처리 중"></progress>';
+  const n=Math.max(0,Math.min(total,done));
+  const rate=n===total?'100':n&&n*100/total<.1?'<0.1':String(Math.floor(n*1000/total)/10);
+  const counts=unit==='MiB'?fixed(n/1048576,1)+' / '+fixed(total/1048576,1)+' MiB':
+    unit?number(n)+' / '+number(total)+unit:'실행 기록 불러오는 중';
+  return '<div class="line"><b>'+counts+'</b><b>'+esc(rate)+'%</b></div>'+
+    '<progress aria-label="'+(unit||'불러오기')+' 진행률" max="'+total+'" value="'+n+'"></progress>';
+}
+function liveStage(){
+  if(!fetching)return null;
+  const o=extra.measuring;
+  if(o){
+    if(o.warmup_total)return {
+      title:'MD 예열 ('+number(o.atoms)+'원자 셀)',short:'예열',caption:'속도 측정에서 제외',
+      done:o.warmup_done,total:o.warmup_total,unit:'스텝',time:now(),clock:'실험 경과'};
+    const measured=o.step>0&&Number.isFinite(o.mean)&&o.mean>0;
+    return {title:'MD 속도 측정 ('+number(o.atoms)+'원자 셀)',short:'MD',
+      caption:measured?fixed(o.mean,4)+'초/step, 물리 시간 '+physical(o.step*o.dt_fs):'모델 준비 및 예열 중',
+      done:o.step,total:measured?o.steps:null,unit:'스텝',
+      remaining:measured?(o.steps-o.step)*o.mean:null,scope:'이 셀',time:measured?o.step*o.mean:now(),clock:measured?'실측':'실험 경과'};
+  }
+  const list=items(),run=list.find(j=>reportOf(j).status==='running');
+  if(!run){
+    const waiting=list.find(j=>reportOf(j).status==='queued');
+    const title=!list.length?'실험 준비 중':waiting?taskName(waiting)+' 준비 중':'결과 정리 중';
+    return {title,short:title,time:now()};
+  }
+  const d=isDiscovery(run), e=run.raw.at(-1);
+  if(e?.stage==='dataset'&&Number.isFinite(e.received)){
+    const total=e.file_size>=e.received&&!e.verifying?e.file_size:null;
+    const caption=e.verifying?'받은 파일 확인 중':'데이터 다운로드 중';
+    return {run,title:taskName(run),short:caption,caption:caption+(total?'':' ('+fixed(e.received/1048576,1)+' MiB)'),
+      done:e.received,total,unit:'MiB',time:duration(run)??now()};
+  }
+  const features=e?.type==='features';
+  const done=features?e.done:d?wbmTally(run).done:run.folds.length;
+  const total=features?e.n:run.task.total;
+  const unit=features?'개':d?'개':'폴드';
+  const caption=features?e.method+' 특징 추출 중':total&&done===total?'결과 검산 중':phaseCaption(run);
+  return {run,title:taskName(run),short:features?'특징 추출':d?'WBM':'Matbench',
+    caption:esc(caption),done,total,unit,remaining:features?null:eta(run),
+    scope:'이 태스크',time:duration(run)??now()};
 }
 function liveBlock(){
-  const run=items().find(j=>reportOf(j).status==='running');
-  if(extra.measuring&&fetching){
-    const o=extra.measuring;
-    return `<div class="running line"><div><b>MD 처리 시간 측정 중, ${+o.atoms}개 원자</b><small>${o.step?'현재 '+o.step+' / '+o.steps+'스텝, 물리 시간 '+physical(o.step*o.dt_fs):'모델 준비 및 예열 중'}</small></div><span>${o.step?fixed(o.mean,4)+'초/step, 실측 '+formatTime(o.step*o.mean)+', 이 셀의 남은 시간 약 '+formatTime((o.steps-o.step)*o.mean):'첫 측정 대기'}</span></div>`;
-  }
-  if(!run||!fetching)return '';
-  const d=isDiscovery(run),done=d?wbmTally(run).done:run.folds.length,total=run.task.total||0;
-  const c=run.crystals.at(-1), f=run.trains.at(-1);
-  const label=phaseCaption(run);
-  const left=eta(run);
-  const fraction=(d?done+(c&&!c.result?c.frames.length/frameBudget(run.task):0):done)/(total||1);
-  return `<div class="running line"><div><button class="jump" data-job="${ix(run)}">${esc(taskName(run))} ↗</button><small>${esc(label)}</small></div>
-    <div><b>${done} / ${total} ${d?'물질':'폴드'} 완료</b><div class="track"><i style="width:${100*fraction}%"></i></div></div>
-    <div>경과 <b>${formatTime(duration(run))}</b><small>${left!=null?(left<1?'해당 작업 마무리 중':'해당 태스크 약 '+formatTime(left)+' 남음'):'첫 '+(d?'물질':'폴드')+' 완료 후 예상 시간 표시'}</small></div></div>`;
+  const s=liveStage();
+  if(!s)return '';
+  const title=s.run?'<button class="jump" data-job="'+ix(s.run)+'">'+esc(s.title)+' ↗</button>':'<b>'+esc(s.title)+'</b>';
+  const left=Number.isFinite(s.remaining)&&s.remaining>=1?s.scope+' 약 '+formatTime(s.remaining)+' 남음':'';
+  return `<section class="running liveProgress" aria-label="진행 상황">
+    <div>${title}<small>${s.caption||''}</small></div>
+    <div>${progressMeter(s.done,s.total,s.unit)}</div>
+    <div><span data-elapsed>${s.clock||'경과'} ${formatTime(s.time)}</span><small>${left}</small></div>
+  </section>`;
+}
+function stateLabel(){
+  if(loading)return '불러오는 중';
+  if(studio&&!runID)return '실행 대기';
+  const s=liveStage();
+  if(!s)return '저장된 결과';
+  if(s.unit==='MiB')return s.short;
+  return s.total?s.short+' '+number(s.done)+' / '+number(s.total):s.short;
 }
 function updateStatus(){
-  $('state').textContent=fetching?'실시간 실행 중':loading?'기록 로딩 중':studio&&!runID?'실행 대기':'저장된 결과';
-  for(const b of $('views').children)if(b.id!=='studioTab')b.disabled=studio&&!runID;
+  $('state').textContent=stateLabel();
+  for(const b of $('views').children)if(b.id!=='studioTab'){
+    b.disabled=studio&&!runID||loading;
+    b.title=b.disabled?(loading?'결과를 불러오고 있어요.':'실험을 시작하거나 이전 실행을 여세요.'):'';
+  }
   $('state').className=fetching?'live':'';
   const detail=view==='detail'&&!!active;
   $('save').hidden=!detail;$('dlRows').hidden=!detail||!ready(active);
@@ -102,21 +156,64 @@ function updateStatus(){
   }
   $('exportToggle').disabled=loading||!items().length;
   $('exportToggle').hidden=view==='studio';
-  $('resultBack').hidden=!['report','time'].includes(view);
-  $('back').textContent='← '+(({explorer:'물질별 분석',report:'리포트',time:'실행 시간'})[detailFrom]||'평가 결과');
+  $('viewBack').hidden=!trail.length||view==='detail';
+  const prev=trail.at(-1);
+  if(prev)$(view==='detail'?'back':'viewBack').textContent=(prev.label||backTo[prev.view])+' 돌아가기';
 }
-function showView(name){
-  if(view!==name)stopPlay();
-  if(name==='detail'&&view!=='detail'){
-    detailFrom=view;previousScroll=window.scrollY;
+function returnPoint(){
+  const el=document.activeElement;
+  const point={view,y:window.scrollY,el};
+  if(el?.closest('#downloadMenu'))point.el=$('exportToggle');
+  // Lists are re-rendered as results arrive. Find the same row again after a refresh.
+  const key=el?.closest('[data-run],[data-samples],[data-mx-row],[data-job]');
+  if(key){
+    const scope=key.closest('[id]');
+    const attrs=['data-run','data-samples','data-outcome','data-mx-row','data-job'];
+    point.selector=(scope?'#'+CSS.escape(scope.id)+' ':'')+key.tagName+
+      attrs.filter(a=>key.hasAttribute(a)).map(a=>'['+a+'="'+CSS.escape(key.getAttribute(a))+'"]').join('');
+    if(key.hasAttribute('data-run'))point.label='이전 실행 목록으로';
   }
-  if(name==='detail'&&!active)active=items()[0];
-  view=name;render();window.scrollTo(0,0);
+  if(view==='explorer')point.left=$('mxScroll')?.scrollLeft;
+  return point;
+}
+function showView(name,restore=null){
+  if(view!==name){
+    stopPlay();
+    if(!restore){
+      // A tab revisited from a child page should not create a back-and-forth loop.
+      const earlier=trail.findIndex(p=>p.view===name);
+      if(name==='studio')trail.length=0;
+      else if(name==='detail'&&earlier>=0){
+        // A new material replaces the old detail, but keep its source list.
+        trail.splice(earlier,1);
+        trail.push(returnPoint());
+      }else if(earlier>=0)trail.length=earlier;
+      else trail.push(returnPoint());
+    }
+  }
+  if(name==='detail'){
+    detailFrom=trail.at(-1)?.view||'overview';
+    if(!active)active=items()[0];
+  }
+  view=name;render();
+  if(restore){
+    if(restore.left!=null&&$('mxScroll'))$('mxScroll').scrollLeft=restore.left;
+    const target=restore.el?.isConnected?restore.el:restore.selector?document.querySelector(restore.selector):null;
+    target?.focus({preventScroll:true});
+  }
+  window.scrollTo(0,restore?.y??0);
+}
+function goBack(){
+  const point=trail.pop();
+  if(!point)return;
+  showView(point.view,point);
+  if(view==='studio'&&studio)getConfig();
 }
 function render(){
   updateStatus();
-  $('loading').hidden=!loading;
-  $('studio').hidden=view!=='studio'||loading;
+  const showStudio=view==='studio'&&!!config;
+  $('loading').hidden=!loading||showStudio;
+  $('studio').hidden=!showStudio;
   $('home').hidden=view!=='overview'||loading;
   $('detail').hidden=view!=='detail'||loading;
   $('explorer').hidden=view!=='explorer'||loading;
@@ -129,7 +226,7 @@ function render(){
     if(b.dataset.view===section)b.setAttribute('aria-current','page');
     else b.removeAttribute('aria-current');
   }
-  if(loading)return;
+  if(loading&&!showStudio)return;
   if(view!=='detail'){
     if(viewer){viewer.destroy();viewer=null}
     resize?.disconnect();resize=null;stageJob=null;
@@ -183,6 +280,7 @@ function overview(){
   const elapsed=all.length===1&&ready(all[0])?formatTime(duration(all[0])):'';
   $('runInfo').textContent=[names.join(', '),device.join(' / '),elapsed,error?'미완료 '+error+'건':''].filter(Boolean).join('　');
   $('flowCount').textContent=all.filter(ready).length+' / '+all.length+' 완료';
+  $('flowPanel').hidden=!all.length;
   if(!flowInitialized&&all.length){
     $('flowPanel').open=fetching||!!error;flowInitialized=true;
   }
@@ -620,6 +718,8 @@ function timingCSV(){
   saveCSV('timing.csv',rows);
 }
 function paper(){
+  const starts=unique(items().map(j=>runStamp(j.meta.created)).filter(Boolean));
+  const runInfo=[unique(items().map(modelName)).join(', '),starts.map(t=>t+' KST').join(' / ')];
   const done=mbs().filter(ready),failed=items().filter(j=>!ready(j));
   const sections=['regression','classification'].map(k=>{
     const keys=metricKeys(k),group=done.filter(j=>kind(j)===k);
@@ -642,7 +742,7 @@ function paper(){
     <div class="card pad paperIntro"><h2>재현 정보</h2>
     ${unique(items().filter(j=>j.meta.checkpoint).map(j=>weightStamp(j))).map(t=>'<p class="stamp">'+t+'</p>').join('')}
     ${items().some(j=>j.raw.some(e=>e.type==='features'))?'<p>고정된 특징을 사용한 물성 과제는 해당 체크포인트와 폴드별 예측기의 결합 성능입니다. 사전학습 데이터와 평가 데이터의 중복은 별도 확인이 필요합니다.</p>':''}
-    <p>${esc(unique(items().map(modelName)).join(', '))}, ${esc(unique(items().map(j=>j.meta.created?.slice(0,10)).filter(Boolean)).join(' / '))}</p>
+    <p>${esc(runInfo.filter(Boolean).join(', '))}</p>
     <p>${esc(unique(items().flatMap(j=>Object.entries(j.meta.versions||{}).map(([k,v])=>k+' '+v))).join(', '))}</p>
     <p>${esc(items().filter(j=>j.task.model==='ExtraTrees').length?'기본 예측기는 원소의 원자 비율을 사용하는 ExtraTrees 64개 트리로, 난수 시드는 42입니다. ':'')}${wbms().length?'WBM은 ASE FIRE로 원자와 셀을 최적화했습니다. WBM 표본과 전체 평가에는 모델별 수렴 기준을 적용했어요.':''}</p>
     <p class="muted">Dunn et al., doi.org/10.1038/s41524-020-00406-3<br>J. Riebesell, Matbench Discovery, adapted WBM data, doi.org/10.6084/m9.figshare.22715158.v42, CC BY 4.0</p></div>`;
@@ -701,14 +801,13 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){
+    if(e.defaultPrevented||document.querySelector('dialog[open]'))return;
     if(!$('downloadMenu').hidden){menu(false);$('exportToggle').focus()}
-    else if(e.target.closest('select,input'))return;
-    else if(view==='detail')$('back').click();
-    else if(view==='time'||view==='report')showView('overview');
+    else if(!e.target.closest('select,input,textarea'))goBack();
   }
   if(e.key==='Enter'&&e.target.matches('tr[data-job]'))e.target.click();
 });
-$('back').onclick=()=>{showView(detailFrom);window.scrollTo(0,previousScroll)};
+$('viewBack').onclick=$('back').onclick=goBack;
 $('sort').onchange=drawTable;
 $('csv').onclick=exportMetrics;
 $('json').onclick=()=>download('report.json',JSON.stringify({scores:items().map(j=>({...reportOf(j),job:j.key})),md:extra.md,check:extra.check},null,2));
@@ -748,10 +847,16 @@ async function poll(n){
     if(data.extra)Object.assign(extra,data.extra);
     if(data.extra?.md&&!data.extra?.measuring)delete extra.measuring;
     liveTime=data.elapsed??rows.at(-1)?.t??now();lastTick=performance.now();
-    const old=active;absorb(rows);fetching=!done;hasConnection=true;loading=false;
-    if(data.more){setTimeout(()=>poll(n),0);return}
+    const old=active;absorb(rows);fetching=!done;hasConnection=true;
+    if(data.more){
+      if(loading&&data.total_events)$('loading').innerHTML=progressMeter(offset,data.total_events,'');
+      setTimeout(()=>poll(n),0);return;
+    }
+    const initial=loading;
+    if(initial)$('loading').replaceChildren();
+    loading=false;
     if(done)delete extra.measuring;
-    if(done||rows.length||extra.measuring||old!==active||!$('loading').hidden)render();else updateStatus();
+    if(initial||done||rows.length||extra.measuring||old!==active||!$('loading').hidden)render();else updateStatus();
     if(done){
       $('dlHtml').hidden=data.status==='interrupted'||data.report_available===false;
       if((data.status==='failed'||data.status==='interrupted')&&!extra.md_error&&
@@ -760,18 +865,22 @@ async function poll(n){
       return;
     }
   }catch(e){
+    if(n!==pollNo)return;
     hasConnection=false;showAlert('',e.issue||'connection');
   }
   setTimeout(()=>poll(n),hasConnection?500:2500);
 }
 function openRun(id){
+  trail.length=0;
+  if(view!=='studio')trail.push({view:'studio',y:0});
   flowInitialized=false;runID=id;pollNo++;offset=0;active=null;mdIndex=0;requestedDt=null;requestedSteps=1000;
   viewer?.destroy();viewer=null;resize?.disconnect();resize=null;stageJob=null;
   delete extra.md;delete extra.measuring;delete extra.check;delete extra.md_error;delete extra.md_issue;
   for(const k of Object.keys(audits))delete audits[k];
   jobs.clear();resetExplorer();stopPlay();filter='all';pinned=false;follow=true;fetching=true;loading=true;
   $('dlHtml').hidden=true;
-  $('loading').textContent='실행 기록을 불러오고 있습니다.';
+  liveTime=0;lastTick=performance.now();
+  showWait($('loading'),'실행 기록을 불러오는 중');
   $('sort').value='default';
   Array.from($('filter').children).forEach(b=>b.classList.toggle('active',b.dataset.kind==='all'));
   current=idx=selectedFold=0;query='';metric='hull';dft=false;showCount=40;
@@ -795,6 +904,10 @@ async function start(){
   }catch(e){$('loading').textContent='보고서를 여는 중 오류가 발생했습니다. '+e.message; console.error(e)}
 }
 setInterval(()=>{
+  for(const timer of document.querySelectorAll('[data-wait-since]')){
+    const sec=Math.floor((performance.now()-Number(timer.dataset.waitSince))/1000);
+    if(sec>0)timer.textContent=number(sec)+'초 경과';
+  }
   if(!fetching||loading)return;
   if(view==='overview'){$('monitor').innerHTML=liveBlock()}
   if(view==='time'&&$('watch'))$('watch').innerHTML=liveBlock();

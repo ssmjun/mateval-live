@@ -148,7 +148,8 @@ def serve(recorder):
                 with recorder._lock:
                     events = recorder.events[start:end]
                     more = end < len(recorder.events)
-                    payload = {"rows": events, "done": recorder.finished and not more}
+                    payload = {"rows": events, "done": recorder.finished and not more,
+                               "total_events": len(recorder.events)}
                     if more:
                         payload["more"] = True
                     reports = {} if more else {job:r for job,r in recorder.reports.items()

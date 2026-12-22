@@ -14,6 +14,7 @@ const issueHelp={
     'Hugging Face 또는 GitHub에서 로그인 없이 열리는 HTTPS 다운로드 링크를 사용하세요.'],
   file_type:['선택한 모델과 파일 형식이 달라요',
     'CHGNet은 .safetensors, 원소 임베딩은 .json만 지원해요. 다른 모델은 전용 모듈을 등록하세요.'],
+  duplicate:['같은 이름의 파일이 있어요','기존 파일은 그대로 두었어요. 새 파일을 추가하려면 이름을 바꿔 주세요.'],
   private_file:['파일을 내려받을 권한이 없어요',
     '링크 가져오기는 로그인 없이 받을 수 있는 공개 파일만 지원해요. 권한이 있는 비공개 모델은 계산 서버에서 직접 연결하세요.'],
   not_found:['파일을 찾을 수 없어요','저장소의 파일명과 버전을 확인한 뒤 다운로드 링크를 다시 복사하세요.'],
@@ -75,7 +76,7 @@ function parseCheckpointLink(input){
 function diagnosticCode(message,code){
   if(Object.hasOwn(issueHelp,code))return code;
   const fallback=[
-    [/^UMA는/,'uma'],[/^(파일 미리보기|Hugging Face 모델 페이지|GitHub 저장소 페이지|HTML 페이지)/,'page'],
+    [/^같은 이름의 파일/,'duplicate'],[/^UMA는/,'uma'],[/^(파일 미리보기|Hugging Face 모델 페이지|GitHub 저장소 페이지|HTML 페이지)/,'page'],
     [/^인증 정보가 포함/,'credentials'],[/^Hugging Face 모델 주소/,'page'],[/^모델 파일 목록을/,'network'],
     [/^지원하는 파일이 없/,'file_type'],[/^(파일 접근이 거부|공개 접근이 제한)/,'private_file'],[/^(파일|모델)을 찾을 수 없습니다 \(404/,'not_found'],
     [/^지원하지 않는 확장자/,'file_type'],[/^선택한 모델과 파일 형식/,'checkpoint_invalid'],
@@ -104,10 +105,10 @@ function diagnosticCard(code,context='',technical=''){
     ${learn}${kind?'<details><summary>오류 정보</summary><code>'+esc(kind)+'</code>  자세한 기록은 서버 터미널에서 확인하세요.</details>':''}
   </section>`;
 }
-function showIssue(node,error){
+function showIssue(node,error,context=''){
   const code=diagnosticCode(error.message,error.issue);
-  if(code)node.innerHTML=diagnosticCard(code);
-  else node.textContent=error.message;
+  if(code)node.innerHTML=diagnosticCard(code,context);
+  else node.textContent=(context?context+' — ':'')+error.message;
 }
 function runIssues(list,md){
   const groups=new Map();

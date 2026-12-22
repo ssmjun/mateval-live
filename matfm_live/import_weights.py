@@ -1,6 +1,6 @@
-"""Validate uploads and public downloads for two specific data-only adapters."""
+"""Validate adapter inputs and keep local .pt uploads separate from runnable models."""
 from concurrent.futures import Future
-from contextlib import closing
+from contextlib import closing, contextmanager
 import errno
 from http.client import HTTPSConnection
 from ipaddress import ip_address
@@ -22,6 +22,8 @@ _FORMATS = {
     "examples.chgnet_probe": (".safetensors", 8 * 1024 * 1024),
     "examples.composition_weights": (".json", 1024 * 1024),
 }
+_PT_LIMIT = 512 * 1024 * 1024
+_UPLOAD_CHUNK = 256 * 1024
 _GITHUB = {"github.com", "raw.githubusercontent.com"}
 _HF = "huggingface.co"
 _CDN = {
@@ -320,10 +322,23 @@ def _open_folder(folder):
         raise
 
 
-def _publish(folder, name, data):
-    """Create the destination atomically without clobbering an existing filename."""
+def _copy_body(stream, size, output):
+    """Consume exactly one Content-Length, even when individual reads are short."""
+    while size:
+        count = min(size, _UPLOAD_CHUNK)
+        block = stream.read(count)
+        if not block or len(block) > count:
+            raise _Issue("전송이 완료되지 않았습니다. 파일을 다시 선택하세요.")
+        output.write(block)
+        size -= len(block)
+
+
+def _publish(folder, name, data, *, size=None):
+    """Publish validated bytes or a size-limited stream atomically, without overwrites."""
     if folder.resolve() != folder:
         raise _Issue("체크포인트 경로에 링크가 포함되어 있습니다.")
+    if os.path.lexists(folder / name):
+        raise FileExistsError
     staging = ".matfm-" + secrets.token_hex(16) + ".part"
     fd = None
     if os.name == "posix":
@@ -339,7 +354,17 @@ def _publish(folder, name, data):
                       mode=0o600, dir_fd=fd)
         try:
             with os.fdopen(raw, "wb") as output:
-                output.write(data)
+                if size is None:
+                    output.write(data)
+                else:
+                    _copy_body(data, size, output)
+                staged = os.fstat(output.fileno())
+            # A long-running upload must still refer to the original file and directory.
+            current = os.stat(source, dir_fd=fd, follow_symlinks=False)
+            if (staged.st_nlink != 1 or not os.path.samestat(staged, current)
+                    or folder.resolve(strict=True) != folder
+                    or fd is not None and not os.path.samestat(os.fstat(fd), folder.stat())):
+                raise _Issue(_FAILED)
             os.link(source, dest, src_dir_fd=fd, dst_dir_fd=fd, follow_symlinks=False)
         finally:
             os.unlink(source, dir_fd=fd)
@@ -353,17 +378,36 @@ def import_checkpoint(root: Path, model: dict, url: str) -> dict:
     return _register(root, model, url=url)
 
 
-def upload_checkpoint(root: Path, model: dict, name: str, stream, size: int) -> dict:
-    """Validate a bounded raw request body without interpreting it as Python."""
+def _check_upload_name(name):
     if (not isinstance(name, str) or not re.fullmatch(r"\w[\w ().+-]{0,159}", name)
             or ".." in name or len(name.encode("utf8")) > 255
             or re.fullmatch(r"CON|PRN|AUX|NUL|COM\d|LPT\d", name.split(".")[0].strip(), re.I)):
         raise ValueError("경로 없이 파일 이름만 사용하세요. 문자, 숫자, 공백, 괄호, +, -, _, .을 허용합니다.")
+
+
+def store_pt_upload(root: Path, name: str, stream, size: int) -> dict:
+    """Store local bytes only. Never inspect, deserialize or register the file."""
+    _check_upload_name(name)
+    if re.match(r"uma[-_. ]", name, re.I):
+        raise ValueError(_UMA)
+    if Path(name).suffix != ".pt":
+        raise ValueError("파일 보관은 .pt 파일만 지원합니다.")
+    if type(size) is not int or not 0 < size <= _PT_LIMIT:
+        raise ValueError("비어 있지 않은 512 MiB 이하의 .pt 파일을 선택하세요.")
+    with _registration_errors(storage=True):
+        folder = registry._absolute(root) / "uploads"
+        _publish(folder, name, stream, size=size)
+    return dict(stored_only=True, name=name, size=size)
+
+
+def upload_checkpoint(root: Path, model: dict, name: str, stream, size: int) -> dict:
+    """Validate a bounded raw request body without interpreting it as Python."""
+    _check_upload_name(name)
     return _register(root, model, name=name, stream=stream, size=size)
 
 
 def _register(root, model, *, url=None, name=None, stream=None, size=None):
-    try:
+    with _registration_errors():
         if model.get("module") not in _FORMATS or not model.get("checkpoint_dir"):
             raise _Issue("이 모델은 가중치를 직접 등록할 수 없습니다.")
         suffix, limit = _FORMATS[model["module"]]
@@ -396,11 +440,20 @@ def _register(root, model, *, url=None, name=None, stream=None, size=None):
         data = _checked(source, suffix)
         _publish(folder, name, data)
         return next(item for item in registry.scan(root, model) if item["name"] == name)
+
+
+@contextmanager
+def _registration_errors(*, storage=False):
+    """Only expose actionable messages, never server paths or raw exception text."""
+    try:
+        yield
     except _Issue as error:
         raise ValueError(str(error)) from None
     except FileExistsError:
         raise ValueError(_EXISTS) from None
     except TimeoutError:
+        if storage:
+            raise ValueError("파일 전송 시간이 초과됐습니다. 다시 시도하세요.") from None
         raise ValueError("등록 시간이 30초를 초과했습니다. 잠시 후 다시 시도하세요.") from None
     except OSError as error:
         if error.errno in (errno.ENOSPC, getattr(errno, "EDQUOT", -1)):

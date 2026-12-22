@@ -1,6 +1,6 @@
 # CHGNet은 어떤 물질의 안정성을 잘못 예측했을까?
 
-![MAE 32.5280 meV/atom과 다음 목표를 확인하고, 오판한 산화물의 3D 구조를 분석하는 29초 영상](media/results-mae-3b60ac01ac.webp)
+![MAE 32.5280 meV/atom과 다음 목표를 확인하고, 오판한 산화물의 3D 구조를 분석하는 29초 영상](media/results-mae-851071a77c.webp)
 
 **[설치 없이 써 보기 (ZIP)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatFM-Live-Preview.zip)**
 
@@ -27,7 +27,7 @@ MAE를 **2.5280 meV/atom** 더 낮추면 다음 목표인 30 meV/atom에 도달�
 
 ## 물질별 분석
 
-**틀린 물질**에서 **불안정한데 안정으로 예측**을 고르세요. 두 물질 중 절대 오차가 더 큰 **Yb₂CrSbO₆**를 누르면 구조가 열립니다.
+**틀린 물질**에서 **불안정한데 안정으로 예측**을 고르세요. 두 물질 중 절대 오차가 더 큰 **Yb₂CrSbO₆**를 누르면 구조가 열립니다. **물질별 분석으로 돌아가기**를 누르면 같은 두 물질이 다시 보여요.
 
 ![불안정한 물질을 안정으로 잘못 예측한 두 사례. Yb₂CrSbO₆와 Sr₂CoPtO₆](media/wbm-materials.png)
 
@@ -61,7 +61,7 @@ MAE를 **2.5280 meV/atom** 더 낮추면 다음 목표인 30 meV/atom에 도달�
 <details>
 <summary>영상과 소규모 예제 내려받기</summary>
 
-- [결과 분석 영상 (29초, 1440p MP4)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatFM-Results.mp4?v=53147cdac7)
+- [결과 분석 영상 (29초, 1440p MP4)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatFM-Results.mp4?v=c421ffecde)
 - [산화물 3개 리포트 (ZIP)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatFM-Example.zip)
 
 </details>

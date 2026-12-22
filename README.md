@@ -7,7 +7,7 @@ Matbench와 Matbench Discovery에서 내 모델을 평가해 보세요.<br>
 
 압축을 풀고 `MatFM-Live-Preview.html`을 열면 영상 속 산화물 96개의 결과가 나와요.
 
-[![산화물 96개의 MAE를 50, 30, 20 meV/atom과 비교하고 오판한 물질을 찾는 29초 영상](docs/media/results-mae-3b60ac01ac.webp)](docs/example.md)
+[![산화물 96개의 MAE를 50, 30, 20 meV/atom과 비교하고 오판한 물질을 찾는 29초 영상](docs/media/results-mae-851071a77c.webp)](docs/example.md)
 
 ## 시작하기
 
@@ -85,13 +85,13 @@ conda activate matfm-live && python start.py
 
 강철 시료 312개와 산화물 3개를 함께 평가하는 과정을 담았어요.
 
-[![첫 실행부터 과제 선택과 오판 분석까지](docs/media/tutorial-mae-1760524aeb.webp)](docs/first-run.md)
+[![첫 실행부터 과제 선택과 오판 분석까지](docs/media/tutorial-mae-3458f66c29.webp)](docs/first-run.md)
 
 [단계별 설명 보기](docs/first-run.md)
 
 **영상 내려받기 (1440p MP4)**
 
-- [첫 평가 (49초)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatFM-Live-Tutorial.mp4?v=72e6bc8f35)
-- [MAE 목표와 물질별 분석 (29초)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatFM-Results.mp4?v=53147cdac7)
+- [첫 평가 (49초)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatFM-Live-Tutorial.mp4?v=54d5ac74d9)
+- [MAE 목표와 물질별 분석 (29초)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatFM-Results.mp4?v=c421ffecde)
 
 </details>

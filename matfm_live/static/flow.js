@@ -16,10 +16,13 @@ function weightStamp(j,compact=false){
 function phaseCaption(j){
   const e=j.raw.at(-1);
   if(e.type==='features')return e.method+' 특징 추출 '+number(e.done)+' / '+number(e.n)+'개';
+  if(e.stage==='dataset'&&e.verifying)return '데이터 파일 확인 중';
+  if(e.stage==='dataset'&&Number.isFinite(e.received))return '다운로드 중 ('+fixed(e.received/1048576,1)+' MiB)';
   if(e.type==='phase')return (e.fold?'폴드 '+e.fold+' ':'')+(phaseLabels[e.stage]||e.stage)+(e.file?' ('+e.file+')':'');
   if(e.type==='fold')return '폴드 '+e.fold+' 평가 완료';
   if(e.type==='train')return '폴드 '+e.fold+' 학습 중 ('+number(e.ntrain)+'개)';
   if(e.type==='result')return e.id+' 최종 구조 채점';
+  if(e.type==='crystal'&&!e.symbols?.length)return e.id+' 구조 최적화 중';
   if(e.type==='crystal'||e.type==='frame')return e.id+' 평가 '+(e.step||0)+' / '+frameBudget(j.task)+'회';
   return '실행 준비 중';
 }
@@ -49,14 +52,14 @@ function taskFlow(j){
    </section>`;
 }
 function runFlow(){
-  const rows=items(),g=rows.find(j=>j.meta.checkpoint),k=rows.filter(ready).length;
+  const rows=items(),g=rows.find(j=>j.meta.checkpoint);
   if(!rows.length)return fetching?'<div class="card pad">체크포인트와 실행 환경을 확인하고 있습니다.</div>':'';
   const bad=rows.filter(j=>['failed','invalid','partial','skipped'].includes(reportOf(j).status));
   const links=rows.map((j,i)=>{
     const r=reportOf(j);
     return `<button class="unit ${r.status}" data-job="${i}" title="${esc(taskInputs[slug(j)]||taskName(j))}"><span>${i+1}</span> ${esc(isDiscovery(j)?'WBM 구조와 안정성':taskName(j))} <small>${statusNames[r.status]}</small></button>`;
   }).join('');
-  return `<section class="card pathBlock"><div class="line"><div><h2>평가 흐름 <small>${k} / ${rows.length} 완료</small></h2>
+  return `<section class="card pathBlock"><div class="line"><div>
     <div class="stamp">${g?weightStamp(g,true):'과제를 선택하면 입력 데이터와 평가 과정, 결과를 볼 수 있습니다.'}</div></div>
     <button class="btn" data-view="explorer">물질별 오류 찾기 ↗</button></div>
     <div class="pathSteps">${links}</div>

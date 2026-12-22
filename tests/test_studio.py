@@ -89,7 +89,9 @@ class StudioTest(unittest.TestCase):
             rid = fetch("run", valid)["id"]
             popen.assert_called_once()
             self.assertFalse(popen.call_args.kwargs["shell"])
-            self.assertEqual(fetch(f"events?id={rid}&after=0")["status"], "running")
+            pending = fetch(f"events?id={rid}&after=0")
+            self.assertEqual(pending["status"], "running")
+            self.assertEqual(pending["total_events"], 0)
             with self.assertRaises(HTTPError) as error:
                 fetch("run", valid)
             self.assertEqual(error.exception.code, 409)
