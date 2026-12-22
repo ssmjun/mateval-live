@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>MatFM Live · 태스크별 성능</title>
+<link rel="icon" href="data:,">
+<style>%%style.css%%
+%%dashboard.css%%
+%%studio.css%%
+%%explorer.css%%</style>
+</head>
+<body>
+<header>
+  <div class="shell nav">
+    <div class="brand"><svg width="32" height="34" viewBox="0 0 32 34" fill="none" aria-hidden="true">
+    <path d="M16 2 30 10 30 24 16 32 2 24 2 10Z" stroke="#0d766a" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M2 10 16 18 30 10 M16 18V32" stroke="#0d766a" stroke-width="2.5"/><path d="M16 7 24 11.5 16 16 8 11.5Z" fill="#46caae"/>
+    </svg>MatFM <b>Live</b></div>
+    <nav id="views" aria-label="보기 선택">
+      <button data-view="studio" id="studioTab" hidden>실험 실행</button>
+      <button data-view="overview" class="active">전체 성능</button>
+      <button data-view="explorer">물질별 분석</button>
+      <button data-view="detail">태스크 상세</button>
+      <button data-view="time">실행 시간</button>
+      <button data-view="report">평가 리포트</button>
+    </nav>
+    <div class="tools"><span id="state">기록 로딩 중</span>
+      <button class="btn primary" id="exportToggle" aria-expanded="false">내보내기 <span aria-hidden="true">⌄</span></button>
+      <div id="downloadMenu" hidden>
+        <button id="print">리포트 인쇄 · PDF 저장</button>
+        <button id="csv">태스크·폴드 점수 CSV</button>
+        <button id="json">평가 결과 JSON</button>
+        <button id="dlHtml" hidden>전체 HTML 리포트</button>
+        <button id="dlRef" hidden>참고 모델 카드 JSON</button>
+        <button id="dlTiming">실행 시간 CSV</button>
+        <button id="dlRows" hidden>현재 태스크 예측 CSV</button>
+        <button id="save" hidden>현재 태스크 기록 JSONL</button>
+      </div>
+    </div>
+  </div>
+</header>
+<main class="shell">
+ <div id="message" hidden></div>
+ <div id="loading" class="card hold" style="margin-top:28px">평가 기록을 불러오는 중입니다.</div>
+ <div id="studio" hidden></div>
+ <div id="home" hidden>
+    <div class="heading"><div><div class="kicker">EVALUATION OVERVIEW</div><h1>태스크별 성능</h1></div><div id="runInfo" class="muted"></div></div>
+    <div id="monitor"></div>
+    <div id="highlights"></div><div id="flow"></div><div id="timePair"></div>
+    <section id="mbPanel" class="card">
+      <div class="measure-head line">
+       <div class="flex"><h2>Matbench</h2> <span id="mblabel" class="muted"></span></div>
+       <div class="flex controls">
+        <div id="filter" class="seg"><button data-kind="all" class="active">전체</button><button data-kind="regression">회귀</button><button data-kind="classification">분류</button></div>
+        <select id="sort" aria-label="성능표 정렬"><option value="default">기본 순서</option><option value="worst">상대 오차 큰 순</option><option value="best">상대 오차 작은 순</option><option value="n">표본 많은 순</option></select>
+       </div>
+      </div>
+      <div id="tableMain"></div>
+      <div class="baseNote" id="scaleNote"></div>
+    </section>
+    <div id="discoPanel"></div>
+    <div id="refPanel"></div>
+ </div>
+ <div id="explorer" hidden></div>
+ <div id="speed" hidden></div>
+ <div id="paper" hidden></div>
+ <div id="detail" hidden>
+ <div class="detailnav"><button class="back" id="back">← 전체 성능</button><select id="tabs" aria-label="태스크 선택"></select>
+ <button class="btn" id="points">예측 CSV ↓</button></div>
+ <div class="heading">
+    <div><div class="kicker" id="kicker"></div><h1 id="title">실행 준비 중</h1></div>
+    <div class="progress"><button class="jump" id="follow" hidden>실시간 경로로 복귀</button><div><span id="scope"></span><b id="count"></b></div><div class="track"><div id="progressbar"></div></div></div>
+ </div>
+ <div id="summaryMetrics"></div><div id="taskFlow"></div>
+ <section id="content" aria-live="off"></section>
+ <details id="history"><summary>진행 기록 <span id="nEvents" class="muted"></span></summary><div id="log"></div></details>
+ <details id="details"><summary>실행 환경 및 평가 기준</summary><div id="provenance"></div></details>
+ </div>
+ <footer><span>MatFM Live &nbsp; / &nbsp; 연구용 로컬 실행 기록</span><span id="clock"></span></footer>
+</main>
+<script id="events" type="application/json">%%EVENTS%%</script>
+<script id="checks" type="application/json">%%CHECKS%%</script>
+<script id="reference" type="application/json">%%REFERENCE%%</script>
+<script>const LIVE=%%LIVE%%;</script>
+<script>%%crystal.js%%</script>
+<script>%%viewer.js%%</script>
+<script>%%explorer.js%%</script>
+<script>%%launcher.js%%</script>
+<script>%%flow.js%%</script>
+<script>%%dashboard.js%%</script>
+</body>
+</html>

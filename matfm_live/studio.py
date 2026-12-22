@@ -1,0 +1,397 @@
+"""Loopback-only MatFM studio for trusted, locally registered Python models."""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+from pathlib import Path
+import re
+import secrets
+import subprocess
+import sys
+import threading
+import time
+from tempfile import TemporaryDirectory
+import webbrowser
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlsplit
+
+from .audit import evaluate
+from .matbench_runner import TASKS
+from .record import encode, page
+from .registry import checkpoint_options, scan, select
+
+_BUILTINS = (
+    ("baseline", "ExtraTrees", ["matbench"]),
+    ("chgnet", "CHGNet 0.3.0", ["discovery"]),
+    ("both", "ExtraTrees + CHGNet", ["matbench", "discovery"]),
+)
+_ID = re.compile(r"[a-zA-Z][a-zA-Z0-9_-]{0,63}")
+_MODULE = re.compile(r"[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*", re.ASCII)
+_RUN = re.compile(r"\d{8}-\d{6}-[a-f0-9]{12}")
+_DOWNLOAD = {"report": ("report.html", "text/html"), "scores": ("scores.json", "application/json"),
+             "csv": ("scores.csv", "text/csv")}
+
+
+def _check(condition, message="Invalid request"):
+    if not condition:
+        raise ValueError(message)
+
+
+def _json(path):
+    if path.is_symlink() or not path.is_file() or path.stat().st_size > 12_000_000:
+        return None
+    try:
+        obj = json.loads(path.read_bytes())
+        encode(obj)
+        return obj if isinstance(obj, dict) else None
+    except (ValueError, OSError, RecursionError):
+        return None
+
+
+def _models(path):
+    models = {k: dict(id=k, label=s, suites=v, module=k,
+                      tasks=list(TASKS) if "matbench" in v else [],
+                      devices=["cpu","cuda"] if "discovery" in v else ["cpu"],
+                      **checkpoint_options({}))
+              for k, s, v in _BUILTINS}
+    if path is not None:
+        data = _json(Path(path))
+        _check(data and isinstance(data.get("models"), list), "Expected models.json with a models array")
+        for entry in data["models"]:
+            _check(isinstance(entry, dict), "Invalid model entry")
+            key, label, module, suites = (entry.get(k) for k in ("id", "label", "module", "suites"))
+            _check(type(key) is str and _ID.fullmatch(key) and key not in models,
+                   "Choose a unique model ID")
+            _check(type(label) is str and label.strip() and len(label) <= 100 and label.isprintable(),
+                   "Expected a short model label")
+            _check(type(module) is str and _MODULE.fullmatch(module) and module not in models,
+                   "Expected a dotted Python module, e.g. examples.my_model")
+            _check(isinstance(suites, list) and 1 <= len(suites) <= 2
+                   and all(s in ("matbench", "discovery") for s in suites)
+                   and len(set(suites)) == len(suites), "Invalid model suites")
+            tasks = entry.get("tasks", list(TASKS) if "matbench" in suites else [])
+            _check(type(tasks) is list and all(type(t) is str and t in TASKS for t in tasks)
+                   and len(set(tasks)) == len(tasks) and bool(tasks) == ("matbench" in suites),
+                   "tasks must list supported Matbench IDs for Matbench models")
+            devices = entry.get("devices", ["cpu", "cuda"] if "checkpoint_dir" in entry else ["cpu"])
+            _check(isinstance(devices, list) and devices and all(d in ("cpu", "cuda") for d in devices)
+                   and len(set(devices)) == len(devices), "devices must be a list of cpu and/or cuda")
+            models[key] = dict(id=key, label=label, suites=suites, module=module, devices=devices,
+                               tasks=tasks, **checkpoint_options(entry))
+    return models
+
+
+def _command(req, models, folder, checkpoints=Path("checkpoints")):
+    allowed = {"model", "checkpoint", "suite", "tasks", "limit", "steps", "device", "md_steps", "dt_fs"}
+    _check(type(req) is dict and set(req) <= allowed, "Unknown option")
+    key = req.get("model")
+    _check(type(key) is str and key in models, "등록된 모델을 선택하세요.")
+    model = models[key]
+    suite = req.get("suite", "auto")
+    _check(suite == "auto" or suite in model["suites"], "선택한 모델이 지원하지 않는 평가입니다.")
+    if suite == "auto" and len(model["suites"]) == 1:
+        suite = model["suites"][0]
+    tasks = req.get("tasks", [])
+    _check(type(tasks) is list and all(type(t) is str and t in TASKS for t in tasks)
+           and len(tasks) == len(set(tasks)), "과제 목록을 확인하세요.")
+    _check(suite == "discovery" or tasks, "Matbench 과제를 하나 이상 선택하세요.")
+    _check(not tasks if suite == "discovery" else set(tasks) <= set(model["tasks"]),
+           "이 모델이 지원하는 과제를 선택하세요.")
+    device = req.get("device", model["devices"][0])
+    _check(device in model["devices"], "지원하는 장치를 선택하세요.")
+    limit, steps = req.get("limit", 3), req.get("steps", 80)
+    md, timestep = req.get("md_steps", 0), req.get("dt_fs", 1)
+    _check(type(limit) is int and 1 <= limit <= 96, "WBM 구조 수는 1~96입니다.")
+    _check(type(steps) is int and 1 <= steps <= 10000, "구조당 평가 수는 1~10000입니다.")
+    _check(type(md) is int and 0 <= md <= 1_000_000 and (not md or suite != "matbench"),
+           "MD 단계 수는 Discovery에서만 0~1000000으로 지정하세요.")
+    _check(type(timestep) in (int, float) and 0 < timestep <= 10000, "시간 간격은 0 초과 10000 fs 이하입니다.")
+    args = [sys.executable, "-m", "matfm_live", "run", "--headless", "--model", model["module"],
+            "--suite", suite, "--out", str(folder), "--limit", str(limit),
+            "--steps", str(steps), "--device", device, "--model-id", key]
+    chosen = select(checkpoints, model, req.get("checkpoint"))
+    if chosen is not None:
+        args += ["--checkpoint", str(chosen), "--checkpoint-revision", req["checkpoint"]]
+    if tasks and suite != "discovery":
+        args += ["--task", ",".join(tasks)]
+    if md:
+        args += ["--md-steps", str(md), "--dt-fs", str(timestep)]
+    return args
+
+
+class Journal:
+    """Incrementally read complete JSONL rows. Leave a partial last line unread."""
+
+    def __init__(self, folder):
+        self.folder = folder
+        self.offsets = {}
+        self.events = []
+        self.checks = {}
+        self.by_job = {}
+
+    def refresh(self):
+        _check(not self.folder.is_symlink())
+        batch = []
+        for file in sorted(self.folder.glob("*.jsonl")):
+            key = file.stem
+            if key not in ("matbench", "discovery", *TASKS) or file.is_symlink() or not file.is_file():
+                continue
+            with file.open("rb") as fp:
+                fp.seek(self.offsets.get(key, 0))
+                while line := fp.readline():
+                    if not line.endswith(b"\n"):
+                        break
+                    item = json.loads(line)
+                    _check(isinstance(item, dict) and item.get("job") == key)
+                    batch.append(item)
+                    self.offsets[key] = fp.tell()
+        # Across tasks, preserve the order in which already returned rows appeared.
+        for row in sorted(batch, key=lambda e: e.get("t", 0)):
+            self.events.append(row)
+            job = row["job"]
+            rows = self.by_job.setdefault(job, [])
+            rows.append(row)
+            if row.get("type") in ("summary", "error", "skip"):
+                self.checks[job] = evaluate(rows)
+
+
+class Studio:
+    def __init__(self, root, registry=None, checkpoints=Path("checkpoints")):
+        self.root = Path(root).resolve()
+        self.root.mkdir(parents=True, exist_ok=True)
+        self.cwd = Path.cwd().resolve()
+        self.models = _models(registry)
+        self.checkpoints = Path(checkpoints).expanduser().absolute()
+        self.lock = threading.RLock()
+        self.active = self.process = self.watcher = None
+        self.history = {}
+        self.cache = {}
+        self.closed = False
+        for file in self.root.glob("*.studio.json"):
+            run_id = file.name.removesuffix(".studio.json")
+            if not _RUN.fullmatch(run_id):
+                continue
+            record = _json(file)
+            if not record or record.get("id") != run_id or not isinstance(record.get("model"), str):
+                continue
+            if record.get("status") not in ("complete", "failed", "interrupted"):
+                record["status"] = "interrupted"
+            self.history[run_id] = record
+
+    def _save(self, run_id):
+        path = self.root / (run_id + ".studio.json")
+        tmp = self.root / (run_id + "-" + secrets.token_hex(5) + ".tmp")
+        with tmp.open("x", encoding="utf8") as fp:
+            fp.write(encode(self.history[run_id]))
+        tmp.replace(path)
+
+    def config(self):
+        with self.lock:
+            runs = [{k: row.get(k) for k in ("id", "model", "status", "checkpoint")}
+                    for _, row in sorted(self.history.items(), reverse=True)]
+        models = [dict(id=m["id"], label=m["label"], suites=m["suites"], tasks=m["tasks"],
+                       devices=m["devices"], requires_checkpoint=bool(m["checkpoint_dir"]),
+                       checkpoints=scan(self.checkpoints, m)) for m in self.models.values()]
+        return dict(models=models, tasks=list(TASKS), runs=runs)
+
+    def start(self, req):
+        with self.lock:
+            if self.closed or self.active:
+                raise BlockingIOError("An evaluation is already running")
+            run_id = dt.datetime.now().strftime("%Y%m%d-%H%M%S-") + secrets.token_hex(6)
+            cmd = _command(req, self.models, self.root / run_id, self.checkpoints)
+            name = Path(cmd[cmd.index("--checkpoint")+1]).name if "--checkpoint" in cmd else None
+            self.history[run_id] = dict(id=run_id, model=req["model"], checkpoint=name,
+                                        status="running", elapsed=0)
+            self._save(run_id)
+            self.started = time.monotonic()
+            self.active = run_id
+            scratch = None
+            try:
+                if name:
+                    # The parent also cleans up private weight snapshots if a worker
+                    # is killed before it can run its own finally block.
+                    scratch = TemporaryDirectory(prefix="matfm-worker-", ignore_cleanup_errors=True)
+                    cmd.extend(["--checkpoint-scratch", scratch.name])
+                self.process = subprocess.Popen(cmd, cwd=self.cwd, stdin=subprocess.DEVNULL, shell=False)
+            except OSError:
+                if scratch:
+                    scratch.cleanup()
+                self.active = None
+                self.history[run_id]["status"] = "failed"
+                self._save(run_id)
+                raise
+            self.watcher = threading.Thread(target=self._watch, args=(run_id, self.process, scratch), daemon=True)
+            self.watcher.start()
+            return run_id
+
+    def _watch(self, run_id, proc, scratch):
+        code = proc.wait()
+        if scratch:
+            scratch.cleanup()
+        with self.lock:
+            status = "interrupted" if self.closed and code else ("complete" if code == 0 else "failed")
+            self.history[run_id].update(status=status, elapsed=round(time.monotonic()-self.started, 3))
+            self.active = self.process = None
+            self._save(run_id)
+
+    def events(self, run_id, after):
+        with self.lock:
+            _check(run_id in self.history)
+            rec = self.history[run_id]
+            run = self.root / run_id
+            if run_id not in self.cache:
+                if len(self.cache) >= 2:
+                    self.cache.pop(next(k for k in self.cache if k != self.active))
+                self.cache[run_id] = Journal(run)
+            log = self.cache[run_id]
+            log.refresh()
+            done = rec["status"] != "running"
+            elapsed = rec.get("elapsed", 0) if done else round(time.monotonic()-self.started, 3)
+            checks = (_json(run / "scores.json") if done else None) or dict(log.checks)
+            extra = dict(md=_json(run / "md-timing.json"), measuring=_json(run / "md-progress.json"))
+            if done:
+                md_error = _json(run / "md-error.json")
+                if md_error:
+                    extra["md_error"] = md_error.get("kind")
+            if extra["md"] or done:
+                extra["measuring"] = None
+            result = dict(rows=log.events[after:], checks=checks, done=done, elapsed=elapsed,
+                          status=rec["status"], extra=extra,
+                          report_available=done and (run / "report.html").is_file())
+            if rec["status"] in ("failed", "interrupted"):
+                result["error"] = "실행이 중단되었거나 일부 과제가 실패했습니다. 로컬 터미널의 기록을 확인하세요."
+            return result
+
+    def stop(self):
+        with self.lock:
+            self.closed = True
+            proc = self.process
+        if proc is not None and proc.poll() is None:
+            proc.terminate()
+            try:
+                proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait()
+        if self.watcher is not None:
+            self.watcher.join(timeout=2)
+
+
+def serve(root, registry=None, port=0, checkpoints=Path("checkpoints")):
+    studio = Studio(root, registry, checkpoints)
+    prefix = "/" + secrets.token_urlsafe(24) + "/"
+
+    class Server(ThreadingHTTPServer):
+        def server_close(self):
+            studio.stop()
+            super().server_close()
+
+    class Handler(BaseHTTPRequestHandler):
+        def send_data(self, code, obj, kind="application/json", filename=None):
+            raw = obj if isinstance(obj, bytes) else encode(obj).encode()
+            self.send_response(code)
+            self.send_header("Content-Type", kind + "; charset=utf-8")
+            self.send_header("Content-Length", str(len(raw)))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Referrer-Policy", "no-referrer")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Cross-Origin-Resource-Policy", "same-origin")
+            self.send_header("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; "
+                             "style-src 'unsafe-inline'; connect-src 'self'; img-src data:; "
+                             "frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+            if filename:
+                self.send_header("Content-Disposition", f'attachment; filename="{filename}"')
+            self.end_headers()
+            self.wfile.write(raw)
+
+        def dispatch(self):
+            host = f"127.0.0.1:{self.server.server_port}"
+            path = urlsplit(self.path)
+            if self.headers.get_all("Host") != [host] or not path.path.startswith(prefix):
+                return self.send_data(403, {"error": "Forbidden"})
+            endpoint = path.path[len(prefix):]
+            if self.command == "POST":
+                if (self.headers.get_all("Origin") != ["http://" + host]
+                        or self.headers.get_all("X-MatFM") != ["1"]
+                        or self.headers.get_content_type() != "application/json"
+                        or self.headers.get("Transfer-Encoding") is not None
+                        or len(self.headers.get_all("Content-Length", [])) != 1
+                        or endpoint != "run" or path.query):
+                    return self.send_data(403, {"error": "Forbidden"})
+                size = int(self.headers.get("Content-Length", "0"))
+                _check(0 < size <= 16384)
+                self.connection.settimeout(5)
+                req = json.loads(self.rfile.read(size))
+                return self.send_data(200, {"id": studio.start(req)})
+            if endpoint == "":
+                html = page([], live=True, reference={"studio": True})
+                return self.send_data(200, html.encode(), "text/html")
+            if endpoint == "config":
+                return self.send_data(200, studio.config())
+            params = parse_qs(path.query, max_num_fields=3)
+            run_id = params.get("id", [""])[0]
+            if run_id not in studio.history:
+                return self.send_data(404, {"error": "Unknown run"})
+            if endpoint == "events":
+                after = params.get("after", ["0"])[0]
+                _check(after.isdecimal() and len(after) <= 10)
+                return self.send_data(200, studio.events(run_id, int(after)))
+            if endpoint in _DOWNLOAD and studio.history[run_id]["status"] != "running":
+                name, mime = _DOWNLOAD[endpoint]
+                file = studio.root / run_id / name
+                if not file.parent.is_symlink() and not file.is_symlink() and file.is_file():
+                    return self.send_data(200, file.read_bytes(), mime, run_id + "-" + name)
+            return self.send_data(404, {"error": "Not available"})
+
+        def handle_request(self):
+            try:
+                self.dispatch()
+            except BlockingIOError:
+                self.send_data(409, {"error": "실행 중인 평가가 끝날 때까지 기다려 주세요."})
+            except (ConnectionError, TimeoutError):
+                return
+            except (ValueError, RecursionError, OverflowError, TypeError, KeyError) as exc:
+                self.send_data(400, {"error": str(exc)[:130] if type(exc) is ValueError else "Invalid request"})
+            except OSError:
+                self.send_data(500, {"error": "로컬 실행 파일을 읽거나 생성할 수 없습니다."})
+
+        do_GET = do_POST = handle_request
+
+        def log_message(self, *args):
+            pass
+
+    server = Server(("127.0.0.1", port), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server, f"http://127.0.0.1:{server.server_port}{prefix}"
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(prog="matfm-live studio", description=__doc__)
+    parser.add_argument("--models", type=Path)
+    parser.add_argument("--checkpoints", type=Path, default=Path("checkpoints"),
+                        help="Server-side root for registered checkpoint directories")
+    parser.add_argument("--out", type=Path, default=Path("studio-runs"))
+    parser.add_argument("--port", type=int, default=0)
+    parser.add_argument("--no-open", action="store_true")
+    args = parser.parse_args(argv)
+    try:
+        server, url = serve(args.out, args.models, args.port, args.checkpoints)
+    except (OSError, ValueError, OverflowError) as exc:
+        parser.error(str(exc))
+    print("MatFM Studio", url, flush=True)
+    try:
+        if not args.no_open:
+            webbrowser.open(url)
+        threading.Event().wait()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.shutdown()
+        server.server_close()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

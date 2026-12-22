@@ -1,0 +1,442 @@
+// All plots, frames and metrics are drawn from the Python runner's events.
+'use strict';
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>'"]/g, c => ({
+  '&':'&amp;', '<':'&lt;', '>':'&gt;', "'":'&#39;', '"':'&quot;'
+}[c]));
+const fixed = (n, places=3) => Number.isFinite(n) ? n.toFixed(places) : '—';
+const signed = n => n == null ? '—' : (n>0?'+':'')+fixed(n,2);
+const sub = name => esc(name).replace(/\d/g, d=>'₀₁₂₃₄₅₆₇₈₉'[d]);
+const mean = xs => xs.length ? xs.reduce((x,y)=>x+y,0)/xs.length : null;
+const number = x => Number(x).toLocaleString('en-US');
+const pill = (s,cls='') => `<em class="pill ${cls}">${esc(s)}</em>`;
+const hullName = h => h==null?'미평가':h<=0?'안정':'불안정';
+const jobs = new Map();
+let active, fetching=LIVE, offset=0, follow=LIVE, current=0, idx=0, metric='hull', dft=false;
+let viewer, timer, selectedFold=0, plot, resize, stageJob, query='', pinned=false;
+
+function absorb(events){
+  for(const e of events){
+    offset++;
+    const key=e.job??'0';
+    if(!jobs.has(key)) jobs.set(key,{key,raw:[],crystals:[],folds:[],trains:[],task:{},meta:{}});
+    const job=jobs.get(key);
+    job.raw.push(e);
+    if(e.type==='queued')job.queued=e;
+    if(e.type==='skip')job.skip=e.message;
+    if(e.type==='start') job.meta=e;
+    if(e.type==='task') job.task=e;
+    if(e.type==='crystal') job.crystals.push({...e,frames:[]});
+    if(e.type==='frame') job.crystals.at(-1)?.frames.push(e);
+    if(e.type==='result' && job.crystals.length) job.crystals.at(-1).result=e;
+    if(e.type==='train') job.trains.push(e);
+    if(e.type==='fold') job.folds.push(e);
+    if(e.type==='summary') job.summary=e;
+    if(e.type==='error') job.error=e.message;
+    if(active==null || (fetching && follow && !pinned)) active=job;
+  }
+}
+function isDiscovery(j){ return j.task.task==='WBM'||j.meta.suite==='discovery'||j.queued?.suite==='discovery'; }
+function progress(done,total,caption,label){
+  $('scope').textContent=caption;
+  $('count').textContent=label||`${done} / ${total}`;
+  $('progressbar').style.width=100*done/(total||1)+'%';
+}
+function choose(k){
+  stopPlay();
+  active=[...jobs.values()][k];pinned=true;follow=fetching&&!active.summary;
+  current=idx=selectedFold=0;query='';metric='hull';dft=false;
+  stageJob=null;showCount=40;showView('detail');
+}
+function renderDetail(){
+  if(!active)return;
+  const j=active,t=j.task,disc=isDiscovery(j),meta=j.meta;
+  const list=[...jobs.values()];
+  $('tabs').innerHTML=list.map((x,k)=>'<option value="'+k+'" '+(x===j?'selected':'')+'>'+esc(taskName(x)+'  ·  '+modelName(x))+'</option>').join('');
+  $('tabs').onchange=()=>choose(+$('tabs').value);
+  const model=['both','chgnet','baseline',undefined].includes(meta.model)?t.model:meta.model;
+  $('kicker').textContent=[model,disc?'WBM  /  PREVIEW':t.task,disc?meta.device?.toUpperCase():'v0.1'].filter(Boolean).join('   ·   ');
+  const titles={matbench_expt_gap:'실험 밴드갭 예측',matbench_steels:'강철의 항복 강도 예측',
+    matbench_expt_is_metal:'금속 여부 분류',matbench_glass:'유리 형성 여부 분류',
+    matbench_mp_is_metal:'금속 여부 분류',matbench_jdft2d:'박리 에너지 예측',
+    matbench_mp_e_form:'형성 에너지 예측',matbench_mp_gap:'밴드갭 예측'};
+  $('title').textContent=disc?'결정 구조 최적화':taskName(j);
+  const elapsed=when(j.raw.at(-1));
+  $('clock').textContent=[meta.created?new Date(meta.created).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+' KST':'',elapsed!=null?'실행 시작 후 '+fixed(elapsed,1)+'초':''].filter(Boolean).join('  ·  ');
+  const notes=disc?
+    'WBM 산화물 96개 중 순서대로 선택한 예시입니다. 첫 세 사례는 서로 다른 판정을 보여주도록 골랐습니다. 리더보드 점수로 사용할 수 없습니다. FIRE로 원자와 셀을 고정 횟수만큼 최적화했습니다. 안정 판정 기준은 DFT 기준 hull 대비 0 meV/atom 이하입니다. 에너지 기준이 지정되지 않으면 안정성은 평가하지 않습니다. 원자 크기는 도식이며, 선은 셀 안에서 1.2–2.75 Å 거리에 있는 금속과 산소를 잇습니다. DFT 구조는 별도 셀로 표시합니다.':
+    'Matbench v0.1의 공식 분할을 사용합니다. 각 분할에서 별도 모델을 만들고 테스트 표본마다 한 번씩 예측합니다. 최종 점수는 다섯 폴드 점수의 단순 평균입니다. 분류는 양성 확률로 ROC AUC를 계산합니다. 예측 결과를 다시 학습에 사용하지 마세요.';
+  const credit=disc?'Adapted WBM subset · J. Riebesell, Matbench Discovery data · doi.org/10.6084/m9.figshare.22715158.v42 · CC BY 4.0 (creativecommons.org/licenses/by/4.0/)':
+    'Matbench · Dunn et al. (2020) · doi.org/10.1038/s41524-020-00406-3 · '+(t.data_sha256?'Data SHA-256 '+esc(t.data_sha256):'');
+  $('provenance').innerHTML=`<p>${notes}</p><p>${credit}</p><p>${esc([meta.python?'Python '+meta.python:'',...Object.entries(meta.versions||{}).map(([a,b])=>a+' '+b)].filter(Boolean).join(' · '))}</p>`;
+  if(meta.checkpoint)$('provenance').innerHTML+='<p class="stamp">'+weightStamp(j)+'</p>';
+  $('follow').hidden=!disc||!fetching||follow;
+  $('nEvents').textContent=number(j.raw.length)+'건';
+  if($('history').open)historyList();
+  const ready=disc?j.crystals.some(c=>c.frames.length):j.folds.length>0;
+  if(stageJob!==j){
+    viewer?.destroy(); viewer=null; resize?.disconnect(); resize=null; plot=null; stageJob=null;
+  }
+  $('summaryMetrics').innerHTML=scoreTiles(j);
+  if(['invalid','skipped'].includes(reportOf(j).status)){
+    $('content').innerHTML='<div class="card hold">'+esc(reportOf(j).reason||'검증되지 않은 기록입니다.')+'</div>';
+    return;
+  }
+  if(!ready){
+    const train=j.trains.at(-1);
+    progress(0,t.total||0,disc?'구조 준비 중':'데이터 준비 중');
+    $('content').innerHTML=`<div class="card hold">${esc(j.error?'계산이 중단됐습니다.':train?'폴드 '+train.fold+' 학습 중 · '+number(train.ntrain)+'개 학습 / '+number(train.ntest)+'개 평가':fetching?phaseCaption(j):'저장된 예측이 없습니다.')}</div>`;
+    return;
+  }
+  if(stageJob!==j){
+    stageJob=j;
+    if(disc) initCrystal(); else initMB();
+  }
+  if(disc) drawCrystals(); else drawMB();
+}
+function setupPlot(id, painter){
+  resize=new ResizeObserver(()=>painter());
+  resize.observe($(id));
+}
+function drawing(node){
+  const W=node.clientWidth,H=node.clientHeight,scale=Math.min(2,devicePixelRatio||1);
+  node.width=W*scale; node.height=H*scale;
+  const g=node.getContext('2d'); g.scale(scale,scale);
+  g.lineWidth=1;g.font='11px Arial,sans-serif';g.textBaseline='middle';
+  function line(x,y,a,b,color='#e3e9ed',dash=[],width=1){
+    g.strokeStyle=color;g.lineWidth=width;g.setLineDash(dash);
+    g.beginPath();g.moveTo(x,y);g.lineTo(a,b);g.stroke();g.setLineDash([]);
+  }
+  function text(s,x,y,align='center',color='#6d8091'){
+    g.textAlign=align;g.fillStyle=color;g.fillText(s,x,y);
+  }
+  function dot(x,y,r,color){g.fillStyle=color;g.beginPath();g.arc(x,y,r,0,2*Math.PI);g.fill()}
+  return {g,W,H,line,text,dot};
+}
+function initCrystal(){
+  $('content').innerHTML=`<div class="grid">
+   <div class="card dark">
+    <div class="line top"><div><h2 id="formula"></h2><p class="mono" id="ident"></p></div>
+     <div class="seg"><button id="mlip">예측 경로</button><button id="dft">DFT 구조</button></div></div>
+    <div class="stage"><canvas aria-label="원자 좌표와 단위 셀, 드래그로 회전" id="crystal"></canvas><button id="reset" class="reset" title="시점 초기화">↺</button></div>
+    <div id="legend" class="legend"></div>
+    <div class="playbar"><button id="play" aria-label="경로 재생 또는 멈춤">▶</button><button id="prev" class="step" title="이전 평가">‹</button>
+    <input id="slider" type="range" min="0" step="1" aria-label="평가 시점"><button id="next" class="step" title="다음 평가">›</button><span id="stepnum"></span></div>
+   </div>
+   <div class="card pad">
+    <div class="line"><h2>최적화 경로</h2><div class="seg" id="metrics"><button data-m="hull">Hull 대비</button><button data-m="fmax">최대 힘</button><button data-m="energy">원자당 에너지</button></div></div>
+    <div class="stat" id="readout"></div>
+    <div class="chart"><canvas id="trace" aria-label="선 그래프를 클릭해 해당 평가로 이동"></canvas></div>
+    <div id="insight" class="caption"></div>
+   </div>
+  </div>
+  <div class="card">
+   <div class="section line"><h2>물질별 최종 결과</h2><span class="muted" id="stats"></span></div>
+   <div class="tablebox"><table><thead><tr><th>결정 · WBM ID</th><th>평가 수</th><th>구조 점수 ↑</th><th>예측 ΔE</th><th>DFT ΔE</th><th>힘 수렴</th><th>안정성 판정</th></tr></thead><tbody id="materials"></tbody></table></div>
+  </div>`;
+  viewer=crystalViewer($('crystal'));
+  $('reset').onclick=()=>viewer.reset();
+  $('dft').onclick=()=>{stopPlay();dft=true;follow=false;refreshFrame()};
+  $('mlip').onclick=()=>{dft=false;refreshFrame()};
+  $('slider').oninput=e=>seek(+e.target.value);
+  $('prev').onclick=()=>seek(idx-1);
+  $('next').onclick=()=>seek(idx+1);
+  $('play').onclick=()=>{
+    if(timer){stopPlay();return}
+    follow=false;dft=false;
+    if(idx>=material().frames.length-1) idx=0;
+    $('play').textContent='Ⅱ';refreshFrame();
+    timer=setInterval(()=>{
+      if(idx>=material().frames.length-1) return stopPlay();
+      idx++;refreshFrame();
+    },110);
+  };
+  for(const el of $('metrics').children)el.onclick=()=>{metric=el.dataset.m;refreshFrame()};
+  const move=e=>{if(plot){const x=e.clientX-$('trace').getBoundingClientRect().left;seek(plot(x))}};
+  $('trace').onpointerdown=move;
+  $('trace').onpointermove=e=>{if(e.buttons===1)move(e)};
+  setupPlot('trace',()=>{if(stageJob&&isDiscovery(stageJob)&&stageJob===active) drawLine()});
+}
+function stopPlay(){clearInterval(timer);timer=null;if($('play'))$('play').textContent='▶'}
+function material(){return active.crystals[current]}
+function seek(i){
+  stopPlay(); follow=false; dft=false;
+  idx=Math.min(Math.max(i,0),material().frames.length-1);
+  refreshFrame();
+}
+function drawCrystals(){
+  const j=active, s=j.summary;
+  const latest=j.crystals.findLastIndex(c=>c.frames.length);
+  if(follow){current=latest;idx=material().frames.length-1}
+  if(current>latest)current=latest;
+  const completed=j.crystals.filter(c=>c.result).length;
+  progress(j.crystals.reduce((n,c)=>n+c.frames.length,0), j.task.total*j.task.steps,
+    'WBM 일부 · 평가 완료',`${completed} / ${j.task.total}개`);
+  $('stats').textContent=s?`RMSD AUC  ${fixed(s.auc)}    ·    MAE  ${fixed(s.mae,2)}    ·    F1  ${fixed(s.f1)}    |    ΔE 단위  meV/atom`:'ΔE 단위  meV/atom';
+  $('materials').innerHTML=j.crystals.map((c,k)=>{
+    const r=c.result;
+    const outcome=r?.hull==null?pill(r?'미평가':fetching&&!j.error?'진행 중':'미완료','neutral'):
+      (r.hull<=0)===(r.target<=0)?pill(hullName(r.hull)+' 일치'):pill(hullName(r.hull)+' 오판','warn');
+    return `<tr tabindex="0" class="pick ${current===k?'chosen':''}" data-i="${k}">
+    <td><b>${sub(c.name)}</b><small>${esc(c.id)}</small></td><td>${c.frames.length}</td><td>${fixed(r?.auc)}</td>
+    <td>${signed(r?.hull)}</td><td>${signed(r?.target)}</td><td>${r?(r.converged?'수렴':'미수렴'):'—'}</td><td>${outcome}</td></tr>`;
+  }).join('');
+  for(const row of $('materials').children){
+    row.onclick=()=>{
+      const i=+row.dataset.i;
+      if(!active.crystals[i].frames.length)return;
+      stopPlay();current=i;idx=material().frames.length-1;dft=false;follow=false;
+      viewer.reset(); drawCrystals();
+    };
+    row.onkeydown=e=>{if(e.key==='Enter')row.click()};
+  }
+  const c=material();
+  $('formula').textContent=sub(c.name); $('ident').textContent=c.id;
+  $('legend').innerHTML=[...new Set(c.symbols)].map(sym=>`<span><i style="background:${crystalViewer.color(sym)}"></i>${esc(sym)}</span>`).join('')+'<span class="hint">드래그하여 회전</span>';
+  refreshFrame();
+}
+function refreshFrame(){
+  const c=material(),f=c.frames[idx],r=c.result;
+  if(!f)return;
+  $('follow').hidden=!fetching||follow;
+  if(dft&&!r?.reference)dft=false;
+  $('mlip').className=dft?'':'active';
+  $('dft').className=dft?'active':'';
+  $('dft').disabled=!r?.reference;
+  viewer.draw(dft?r.reference:f,dft?r.reference.symbols:c.symbols);
+  $('slider').max=active.task.steps-1;$('slider').value=idx;
+  $('stepnum').textContent=dft?'DFT':`${f.step} / ${active.task.steps}`;
+  $('prev').disabled=idx===0;$('next').disabled=idx===c.frames.length-1;
+  if(f.hull==null&&metric==='hull')metric='energy';
+  for(const el of $('metrics').children){
+    el.disabled=el.dataset.m==='hull'&&f.hull==null;
+    el.className=metric===el.dataset.m?'active':'';
+  }
+  const unit={hull:'meV/atom',energy:'eV/atom',fmax:'eV/Å'}[metric];
+  const badge=metric==='hull'?pill(hullName(f.hull),f.hull<=0?'':'neutral'):metric==='fmax'?pill(f.fmax<=.05?'수렴':'미수렴',f.fmax<=.05?'':'neutral'):'';
+  const caption=metric==='hull'&&r?'DFT  '+signed(r.target):'평가 '+Number(f.step)+'회';
+  $('readout').innerHTML=`<b>${metric==='hull'?signed(f.hull):fixed(f[metric],4)}</b><span>${unit}</span>${badge}<small>${esc(caption)}</small>`;
+  const flip=c.frames.findIndex((a,i,v)=>i>0 && a.hull!=null&&(a.hull<=0)!==(v[i-1].hull<=0));
+  const at=c.frames.findIndex(x=>x.fmax<=.05);
+  let note='';
+  if(metric==='hull' && flip>=1){
+    const x=c.frames[flip],y=c.frames[flip-1];
+    note=`<button class="jump" id="jump">${x.step}회</button>에 예측이 <b>${hullName(y.hull)} → ${hullName(x.hull)}</b>으로 바뀌었습니다. ${r?'DFT 판정은 '+hullName(r.target)+'입니다.':''}<br>직전 ${signed(y.hull)}에서 ${signed(x.hull)} meV/atom으로 이동했습니다.`;
+  }else if(metric==='hull'){
+    note=`<b>${c.frames.length}회 평가 중 안정성 판정이 유지됐습니다.</b><br>기준선 0 이하면 안정으로 판정합니다. ${r?'DFT 판정은 '+hullName(r.target)+'입니다.':''}`;
+  }else if(metric==='fmax'){
+    note=at>=0?`<button id="jump" class="jump">${c.frames[at].step}회</button>에 처음으로 0.05 eV/Å 이하에 도달했습니다. 이후에도 고정된 예산만큼 계산을 계속했습니다.`:'현재 기록에서 최대 힘이 수렴 기준 0.05 eV/Å 이하에 도달한 적이 없습니다.';
+  }else{
+    note=`시작점 대비 원자당 에너지 변화는 <b>${signed(1000*(f.energy-c.frames[0].energy))} meV</b>입니다. ${f.hull==null?'에너지 기준을 지정하지 않아 안정성은 평가하지 않았습니다.':'각 점을 누르면 그때의 결정 구조를 볼 수 있습니다.'}`;
+  }
+  if(dft)note='<b>왼쪽은 최종 DFT 참조 구조입니다.</b> 그래프는 모델의 예측 경로를 보여줍니다. 평가 시점을 바꾸면 해당 예측 구조로 돌아갑니다.';
+  $('insight').innerHTML=note;
+  if($('jump'))$('jump').onclick=()=>seek(metric==='hull'?flip:at);
+  drawLine();
+}
+function drawLine(){
+  const c=material(),arr=c.frames;
+  if(!arr.length)return;
+  const {W,H,line,dot,text,g}=drawing($('trace'));
+  const values=arr.map(v=>v[metric]),hull=metric==='hull';
+  const target=hull?c.result?.target:metric==='fmax' ? 0.05 : null;
+  const all=values.concat(target!=null?[target]:[],metric==='energy'?[]:[0]);
+  const min=Math.min(...all),max=Math.max(...all),delta=(max-min)||Math.max(.001,Math.abs(max)*.02);
+  const low=min-.1*delta,high=max+.1*delta;
+  const L=54,R=W-19,T=14,B=H-30;
+  const x=i=>L+(R-L)*i/Math.max(1,active.task.steps-1);
+  const y=v=>B-(B-T)*(v-low)/(high-low);
+  plot=pos=>Math.round((pos-L)/(R-L)*(active.task.steps-1));
+  for(let i=0;i<=4;i++){
+    const v=min+(max-min)*i/4;
+    if(i&&max===min)continue;
+    if(hull && Math.abs(y(v)-y(0))<14)continue;
+    line(L,y(v),R,y(v));text(fixed(v,hull?0:metric==='fmax'?2:4),L-7,y(v),'right');
+  }
+  const n=active.task.steps;
+  for(const tick of [...new Set([1,...[.25,.5,.75,1].map(v=>Math.max(1,Math.round(n*v)))])]){
+    text(tick,x(tick-1),B+15);
+  }
+  if(hull){line(L,y(0),R,y(0),'#7a8fa0',[],1.1);text('0',L-7,y(0),'right','#32475a')}
+  if(target!=null)line(L,y(target),R,y(target),'#ce7f43',[5,4],1.5);
+  g.beginPath();
+  values.forEach((v,i)=>i?g.lineTo(x(i),y(v)):g.moveTo(x(i),y(v)));
+  g.strokeStyle='#008575';g.lineWidth=2.6;g.lineJoin='round';g.stroke();
+  if(target!=null){
+    const label=hull?'DFT':'0.05', ty=Math.max(9,y(target)-10);
+    const tx=L+(R-L)*.52;
+    g.fillStyle='white';g.fillRect(tx-18,ty-7,36,14);text(label,tx,ty,'center','#ae5b22')
+  }
+  const a=x(idx),b=y(values[idx]);line(a,T,a,B,'#1a947d',[3,3]);
+  dot(a,b,7,'white');dot(a,b,5,'#008575');
+}
+
+// Matbench: keep fold scores separate. Display every out-of-fold prediction.
+let visiblePoints=[], nearest=[], showCount=40;
+function initMB(){
+  const cls=active.task.metric==='ROC AUC';
+  $('content').innerHTML=`<div class="grid">
+    <div class="card pad">
+     <div class="line"><h2>${cls?'양성 확률 분포':'실측값과 예측값'}</h2><select id="selectFold" aria-label="표시할 폴드"></select></div>
+     <div class="chart tall"><canvas id="scatter" aria-label="예측 결과"></canvas></div>
+     <div id="hover" class="muted"></div>
+    </div>
+    <div class="card pad">
+     <div class="line"><h2>폴드별 성능</h2><span class="pill" id="foldState"></span></div>
+     <div id="measure" class="stat"></div>
+     <div class="folds" id="bars"></div>
+     <div class="caption" id="mbNote"></div>
+    </div>
+   </div>
+   <div class="card">
+    <div class="section line"><h2>오차가 큰 순서 <small id="size"></small></h2>
+    <input type="search" placeholder="화학식 또는 ID 검색" class="search" id="query" aria-label="화학식 또는 ID 검색"></div>
+    <div class="tablebox"><table><thead><tr><th>시료 · ID</th><th>폴드</th><th>${cls?'정답':'실측값'}</th><th>${cls?'양성 확률':'예측값'}</th><th>절대 오차 ↓</th></tr></thead>
+    <tbody id="errors"></tbody></table><div style="text-align:center;padding:10px"><button class="btn" id="more">더 보기</button></div></div>
+   </div>`;
+  $('selectFold').onchange=e=>pickFold(+e.target.value);
+  $('query').value=query;
+  $('query').oninput=e=>{query=e.target.value;showCount=40;fillRows()};
+  $('more').onclick=()=>{showCount+=100;fillRows()};
+  function inspect(e){
+    const box=$('scatter').getBoundingClientRect(),x=e.clientX-box.left,y=e.clientY-box.top;
+    let min=196,best;
+    for(const [a,b,p] of nearest){
+      const d=(x-a)**2+(y-b)**2;
+      if(d<min){min=d;best=p}
+    }
+    if(best){
+      $('hover').textContent=`${best.name}  ·  ${best.id}  ·  실측 ${fixed(best.y)} / 예측 ${fixed(best.pred)}`;
+      if(e.type==='click'){
+        $('query').value=query=best.id;
+        fillRows();
+      }
+    }else $('hover').textContent=cls?'청록색은 정답 1, 주황색은 정답 0입니다.':'점을 클릭하면 아래 표에서 해당 시료를 찾습니다.';
+  }
+  $('scatter').onpointermove=inspect;$('scatter').onclick=inspect;
+  setupPlot('scatter',()=>{if(stageJob===active&&!isDiscovery(active))drawScatter()});
+}
+function pickFold(i){selectedFold=i;query='';showCount=40;$('query').value='';drawMB()}
+function drawMB(){
+  const j=active,t=j.task, cls=t.metric==='ROC AUC', fs=j.folds, s=j.summary;
+  progress(fs.length,t.total,number(t.n)+'개 시료',`${fs.length} / ${t.total} 폴드`);
+  $('selectFold').innerHTML='<option value="0">전체 폴드</option>'+fs.map(f=>`<option value="${+f.fold}">폴드 ${+f.fold}</option>`).join('');
+  $('selectFold').value=selectedFold;
+  const avg=mean(fs.map(f=>f.score));
+  const modelScore=s?.score??avg;
+  const train=j.trains.at(-1);
+  $('foldState').textContent=s?'평가 완료':j.error?'실행 중단':train?.fold>fs.length?'폴드 '+train.fold+' 학습 중':'평가 중';
+  $('measure').innerHTML=`<span>${esc(t.metric)} ${cls?'↑':'↓'}</span><b>${fixed(modelScore,4)}</b><span>${esc(t.unit)}</span><small>${s?'표준편차 ± '+fixed(s.std,4):'완료한 폴드 평균'}</small>`;
+  const max=cls?1:Math.max(.000001,...fs.map(f=>f.score))*1.05;
+  $('bars').innerHTML=Array.from({length:t.total},(_,i)=>{
+    const f=fs[i];
+    return `<button data-i="${i+1}" class="${selectedFold===i+1?'active':''}" ${f?'':'disabled'}><span>폴드 ${i+1}</span>
+      <div class="track"><div class="fill" style="width:${100*(f?.score||0)/max}%"></div></div><b>${fixed(f?.score,4)}</b></button>`;
+  }).join('');
+  for(const b of $('bars').children)b.onclick=()=>pickFold(+b.dataset.i===selectedFold?0:+b.dataset.i);
+  const focus=fs[selectedFold-1];
+  const tr=j.trains.find(x=>x.fold===selectedFold);
+  const top=[...fs].sort((a,b)=>cls?b.score-a.score:a.score-b.score)[0];
+  $('mbNote').innerHTML=focus?
+    `<b>폴드 ${+focus.fold} · ${esc(t.metric)} ${fixed(focus.score,4)} ${esc(t.unit)}</b><br>${tr?number(tr.ntrain)+'개 학습 · ':''}${number(focus.points.length)}개 테스트${cls?' · 균형 정확도 '+fixed(focus.balanced_accuracy,4):''}`:
+    `<b>폴드 ${+top.fold}</b>에서 ${esc(t.metric)}가 ${fixed(top.score,4)}${t.unit?' '+esc(t.unit):''}로 가장 ${cls?'높':'낮'}았습니다.<br>${cls&&s?'평균 균형 정확도 '+fixed(s.balanced_accuracy,4)+' · ':''}막대를 누르면 그 폴드의 예측을 볼 수 있습니다.`;
+  visiblePoints=(focus?[focus]:fs).flatMap(f=>f.points.map(p=>({...p,fold:f.fold,err:Math.abs(p.y-p.pred)}))).sort((a,b)=>b.err-a.err);
+  $('hover').textContent=cls?'청록색은 정답 1, 주황색은 정답 0입니다.':'점을 클릭하면 아래 표에서 해당 시료를 찾습니다.';
+  drawScatter();fillRows();
+}
+function fillRows(){
+  const q=query.trim().toLowerCase();
+  const rows=q?visiblePoints.filter(p=>(p.id+' '+p.name).toLowerCase().includes(q)):visiblePoints;
+  $('size').textContent=number(rows.length)+'개';
+  $('errors').innerHTML=rows.slice(0,showCount).map(p=>`<tr><td><b>${esc(p.name)}</b><small>${esc(p.id)}</small></td>
+    <td>${+p.fold}</td><td>${fixed(p.y,3)}</td><td>${fixed(p.pred,3)}</td><td><b>${fixed(p.err,3)}</b></td></tr>`).join('')
+    ||'<tr><td colspan="5">일치하는 시료가 없습니다.</td></tr>';
+  $('more').hidden=rows.length<=showCount;
+}
+function drawScatter(){
+  const {W,H,line,text,dot,g}=drawing($('scatter'));
+  const L=55,R=W-17,T=25,B=H-40;
+  const pts=visiblePoints, cls=active.task.metric==='ROC AUC';
+  nearest=[];
+  if(cls){
+    const bins=Array.from({length:20},()=>[0,0]);
+    for(const p of pts)bins[Math.min(19,Math.floor(p.pred*20))][p.y]++;
+    const max=Math.max(1,...bins.flat()),w=(R-L)/20;
+    text('개수',L,T-14);text('양성 확률',(R+L)/2,B+34);
+    for(let i=0;i<=4;i++){
+      const h=B-(B-T)*i/4;
+      line(L,h,R,h);text(Math.round(max*i/4),L-8,h,'right');
+      text(i/4,L+(R-L)*i/4,B+15);
+    }
+    bins.forEach((bin,i)=>bin.forEach((n,c)=>{
+      const h=(B-T)*n/max;g.fillStyle=c?'#089b84':'#eb8f51';
+      g.fillRect(L+i*w+c*w*.47,B-h,w*.45,h);
+    }));
+    return;
+  }
+  let lo=Infinity,hi=-Infinity;
+  for(const p of pts){lo=Math.min(lo,p.y,p.pred);hi=Math.max(hi,p.y,p.pred)}
+  if(hi===lo){lo--;hi++}
+  const X=v=>L+(R-L)*(v-lo)/(hi-lo),Y=v=>B-(B-T)*(v-lo)/(hi-lo);
+  const places=hi-lo>50?0:hi-lo>.1?2:4;
+  text('예측값',L,T-14);text('실측값   '+(active.task.unit?'('+active.task.unit+')':''),(R+L)/2,B+34);
+  for(let i=0;i<=4;i++){
+    const v=lo+(hi-lo)*i/4;
+    line(L,Y(v),R,Y(v));line(X(v),T,X(v),B);
+    text(fixed(v,places),L-7,Y(v),'right');text(fixed(v,places),X(v),B+14);
+  }
+  line(L,B,R,T,'#8b9eae',[5,4],1.5);
+  const radius=pts.length>8000?1.4:pts.length>1200?2.2:3;
+  for(let i=pts.length-1;i>=0;i--){
+    const p=pts[i],x=X(p.y),y=Y(p.pred);
+    dot(x,y,i<5?3.5:radius,i<5?'#d87632':'rgba(0,133,118,.43)');nearest.push([x,y,p]);
+  }
+  text('절대 오차 상위 5개',R,T-14,'right','#b35d25');
+}
+$('save').onclick=()=>{
+  if(!active)return;
+  const uri=URL.createObjectURL(new Blob(active.raw.map(e=>JSON.stringify(e).replace(/("pred":)([01])(?=[,}])/g,'$1$2.0')+'\n'),{type:'application/x-ndjson'}));
+  const a=document.createElement('a');a.href=uri;a.download=(isDiscovery(active)?'discovery':taskID(active))+'.jsonl';a.click();
+  setTimeout(()=>URL.revokeObjectURL(uri),1500);
+};
+function historyList(){
+  if(!active)return;
+  const fmt=e=>{
+    switch(e.type){
+      case 'queued': return '대기 · '+e.task;
+      case 'start': return '실행 시작 · '+e.model+(e.checkpoint?' · '+e.checkpoint:'');
+      case 'features': return e.method+' · '+number(e.done)+' / '+number(e.n)+'개 특징 추출';
+      case 'phase': return (e.fold?'폴드 '+e.fold+' · ':'')+(phaseLabels[e.stage]||e.stage);
+      case 'batch_error': return '특징 추출 중단 · '+e.ids.join(', ');
+      case 'task': return e.task+' · '+e.model;
+      case 'crystal': return e.id+' · '+e.name+' 최적화 시작';
+      case 'frame': return e.id+' · '+e.step+'회 · '+fixed(e.energy,5)+' eV/atom · 최대 힘 '+fixed(e.fmax,4)+' eV/Å';
+      case 'result': return e.id+' 최적화 종료 · 구조 점수 '+fixed(e.auc,4);
+      case 'train': return '폴드 '+e.fold+' 학습 · 학습 '+number(e.ntrain)+'개 / 테스트 '+number(e.ntest)+'개';
+      case 'fold': return '폴드 '+e.fold+' 평가 · '+active.task.metric+' '+fixed(e.score,5);
+      case 'summary': return '전체 평가 완료';
+      case 'error': return e.message;
+      default: return e.type;
+    }
+  };
+  const stream=active.raw;
+  $('log').innerHTML=stream.map((e,i)=>{
+    const time=e.t==null&&e.elapsed_s==null?'#'+(i+1):fixed(e.t??e.elapsed_s,2)+'s';
+    const jump=e.type==='frame'||e.type==='fold';
+    const action=jump?'<button class="jump" data-evt="'+i+'">이동</button>':'';
+    return '<div><span class="mono">'+time+'</span><span>'+esc(fmt(e))+'</span>'+action+'</div>';
+  }).reverse().join('');
+}
+$('history').ontoggle=()=>{if($('history').open)historyList()};
+$('log').onclick=e=>{
+  const link=e.target.closest('button[data-evt]');
+  if(!link)return;
+  const ev=active.raw[+link.dataset.evt];
+  if(ev.type==='frame'){
+    current=active.crystals.findIndex(c=>c.id===ev.id);
+    if(current<0){current=0;return}
+    seek(ev.step-1); drawCrystals();
+  } else if(ev.type==='fold')pickFold(ev.fold);
+  $('content').scrollIntoView({block:'start',behavior:'smooth'});
+};
+$('follow').onclick=()=>{stopPlay();follow=true;dft=false;render()};

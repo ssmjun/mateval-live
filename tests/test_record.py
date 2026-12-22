@@ -1,0 +1,75 @@
+"""Self-contained recordings, CLI routing, and browser transport checks."""
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+from urllib.request import urlopen
+
+from matfm_live.__main__ import main, plan
+from matfm_live.record import Recorder, page, read_logs, serve
+
+
+class TestRecord(unittest.TestCase):
+    def test_offline_and_truncated(self):
+        with TemporaryDirectory() as td:
+            p = Path(td)
+            bad_label = '</script><script>console.log(123)</script>'
+            a = Recorder(p, {})
+            emit = a.emit_for('matbench')
+            emit('task', model=bad_label, total=5)
+            emit('summary', score=0.1, std=0)
+            html = a.finish().read_text(encoding='utf8')
+            self.assertNotIn(bad_label, html)
+            self.assertNotIn('%%EVENTS%%', html)
+            self.assertNotIn('%%crystal.js%%', html)
+            self.assertIn('const LIVE=false;', html)
+            with (p / 'matbench.jsonl').open('a') as fp:
+                fp.write('{"partial":')
+            rows = read_logs([p / 'matbench.jsonl'])
+            self.assertEqual(len(rows), 2)
+            self.assertEqual(rows[0]['model'], bad_label)
+            self.assertIn('const LIVE=false;', page(rows))
+
+    def test_poll_only_delta(self):
+        with TemporaryDirectory() as td:
+            a = Recorder(Path(td), {})
+            server, url = serve(a)
+            try:
+                emit = a.emit_for('discovery')
+                emit('task', task='WBM', total=3, steps=10)
+                emit('crystal', name='AB')
+                with urlopen(url, timeout=3) as response:
+                    self.assertIn('const LIVE=true;', response.read().decode())
+                with urlopen(url+'events?1', timeout=3) as response:
+                    body = json.load(response)
+                self.assertFalse(body['done'])
+                self.assertEqual([e['type'] for e in body['rows']], ['crystal'])
+                a.finish()
+                with urlopen(url+'events?2', timeout=3) as response:
+                    self.assertEqual(json.load(response), dict(done=True, rows=[]))
+            finally:
+                server.shutdown()
+                server.server_close()
+
+    def test_routes_by_capability(self):
+        self.assertEqual(list(plan('chgnet', 'auto')), ['discovery'])
+        self.assertEqual(list(plan('baseline', 'auto')), ['matbench'])
+        self.assertEqual(plan('examples.my_model', 'auto')['matbench'].__name__, 'make_regressor')
+        self.assertEqual(plan('examples.my_model', 'matbench',
+                              'matbench_glass')['matbench'].__name__, 'make_classifier')
+        self.assertTrue(callable(plan('examples.my_model:make_calculator',
+                                      'discovery')['discovery']))
+        with self.assertRaises(ValueError):
+            plan('chgnet', 'matbench')
+
+    def test_rebuild_distinct_jobs(self):
+        with TemporaryDirectory() as td:
+            p = Path(td)
+            files = [p / f'{i}.jsonl' for i in range(2)]
+            for f in files:
+                f.write_text('{"type":"task","task":"WBM","job":"discovery"}\n')
+            output = p / 'rerun.html'
+            self.assertEqual(main(['report', *map(str, files), '-o', str(output)]), 1)
+            text = output.read_text(encoding='utf8')
+            self.assertIn('"job":"1"', text)
+            self.assertIn('"job":"0"', text)

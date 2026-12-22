@@ -1,0 +1,28 @@
+{
+  "models": [
+    {
+      "id": "chgnet_probe",
+      "label": "CHGNet · 체크포인트",
+      "module": "examples.chgnet_probe",
+      "suites": ["matbench", "discovery"],
+      "checkpoint_dir": "chgnet",
+      "extensions": [".safetensors"],
+      "devices": ["cpu", "cuda"]
+    },
+    {
+      "id": "composition",
+      "label": "조성 기반 예제 · 체크포인트",
+      "module": "examples.composition_weights",
+      "suites": ["matbench"],
+      "checkpoint_dir": "composition",
+      "extensions": [".json"],
+      "devices": ["cpu"]
+    },
+    {
+      "id": "our_model",
+      "label": "사용자 모듈 예제 · 고정 모델",
+      "module": "examples.my_model",
+      "suites": ["matbench", "discovery"]
+    }
+  ]
+}

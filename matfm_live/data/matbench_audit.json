@@ -1,0 +1,197 @@
+{
+  "matbench_dielectric": {
+    "input_type": "structure",
+    "mad": 0.808534704217072,
+    "n_samples": 4764,
+    "signatures": [
+      "e9f771fb75dae965ec870570898ba9cd08c81ef6c1a1afc6a6f1e32e9b6a4dd6",
+      "63f3e9bd8f99dd893249f4b2ab8331a81f1b81cc31a516f604cd8acef404f728",
+      "2bfd53e36b1c3d0fea86f6ff249c8b2157276d0f015ddc731c1cc0f5190f9187",
+      "42904be996e9a347b20ce5c12111e1f5df1478b953a4bd381a7c7abb543e632e",
+      "e73a045bf1e15dd3731436534e52c3f1a94d44d9c94bfd74b60eca272bf50a0c"
+    ],
+    "target": "n",
+    "task_type": "regression",
+    "unit": "unitless"
+  },
+  "matbench_expt_gap": {
+    "input_type": "composition",
+    "mad": 1.1432002429044061,
+    "n_samples": 4604,
+    "signatures": [
+      "3644bb51bf2f30c6e4aebb337e3af08f2304010fb8bdcd8fb799f763949c649d",
+      "d3f7dbe982d75a2c2fb05ad58df0a9f4f472dc55ddb53e475e007cae0efa5c69",
+      "836341efc2b130877543acd40c3e8cca1f195054ca9b1a82977113cd5b230a15",
+      "7d728030fd1685bae85532507efcd4fae6dc7c9328ea90fd07a7e480a4fdb8d4",
+      "fc337441eaa3384ae4217a4791881ecf3e904cc129e9fcd1104f90cbf34c75e0"
+    ],
+    "target": "gap expt",
+    "task_type": "regression",
+    "unit": "eV"
+  },
+  "matbench_expt_is_metal": {
+    "frac_true": 0.4980694980694981,
+    "input_type": "composition",
+    "n_samples": 4921,
+    "signatures": [
+      "3cf6e1bb6f3dfe674412fbb1235e828aa30a350e148ffc0aee95d86f6a19a265",
+      "89830fc61141a695a61c6035d3800a09aaa5a305cb611abc0ca94561512feef1",
+      "7b9c58722d47854798902538043aa22cee6264b5f879561f76ac4a221bef6354",
+      "e267e199b41d85d97fa1443a2fea1e530c2352d3acd1c663ea29a6f45af513f8",
+      "7b15eeff9af237ade44519a447b2b987be9633918b5aa61d601cbccbe8585489"
+    ],
+    "target": "is_metal",
+    "task_type": "classification",
+    "unit": null
+  },
+  "matbench_glass": {
+    "frac_true": 0.710387323943662,
+    "input_type": "composition",
+    "n_samples": 5680,
+    "signatures": [
+      "ca57e488cd13e40be936775365c7a5452b31cbe023158cd65de5a5dbcc09d97e",
+      "fe843abd5a6723d0b43631ab9bfaf1df342391845538e73773c8a32d3d6a2242",
+      "8eb536a6c58276fc13fe3d1a1e342181f90d67d62556a44b5b51ad146e6d03cd",
+      "7c9107f23f84a5a067d43c3df10af7e5bf6dec29777c322f8cdb94988ef169e9",
+      "a3276b4dbd2c82658afd2edbf5fb63a9f08d1790c94549d5c715a84e6eed0153"
+    ],
+    "target": "gfa",
+    "task_type": "classification",
+    "unit": null
+  },
+  "matbench_jdft2d": {
+    "input_type": "structure",
+    "mad": 67.20200406491116,
+    "n_samples": 636,
+    "signatures": [
+      "b995f730c89cedf98dc53bed7b3b13dd16641c8f530554f5b041699ba2317d1b",
+      "c6a5274e4d2357f2a179ea0bb85947e39d3ed97977833f1d17531c1e48bad708",
+      "f0f43fdf552baf2fd3e94126185ed3d698b2fd71e5ab4bb8b14c9e0106e29cef",
+      "829fd6eddcbe07eab2d887022d07fc4d4e2b9bfd1c92786e32ad50fa03a3a1d7",
+      "beaafa849c360d71585d115c08fcf784165082e779e3207c09c8346ba4c3a0f9"
+    ],
+    "target": "exfoliation_en",
+    "task_type": "regression",
+    "unit": "meV/atom"
+  },
+  "matbench_log_gvrh": {
+    "input_type": "structure",
+    "mad": 0.29313828328604646,
+    "n_samples": 10987,
+    "signatures": [
+      "dc7dd2e5076be388b0a77e08d389d3a778dcae7051751c44664ffb271efe85fe",
+      "df6e184b95d30cc9c19b581f2ebc5051120f9f79b3edfd33a578d178f9c40f58",
+      "a0b11d00bb5b9f5dce8f904b9bd445bd371b76c406fa66b4ce285243815f7024",
+      "d90d2c695140d5b01e853ee178475a183b485afeb2fec44fd559745e5badcfa3",
+      "b439337a19f862f7aba527c10b02747090ed170c97196c549dfc86dddeaa863f"
+    ],
+    "target": "log10(G_VRH)",
+    "task_type": "regression",
+    "unit": "log10(GPa)"
+  },
+  "matbench_log_kvrh": {
+    "input_type": "structure",
+    "mad": 0.2896736342937069,
+    "n_samples": 10987,
+    "signatures": [
+      "7dc633b3beb3cecfcfca96a2428dbba03590920ff37ad73895e1e13584c91809",
+      "155469160c1be651e02bf62225fc597850c451b5f471582d8cd73227cdb445cf",
+      "a4df73fc4ad53b7c40a977245e5ade407c93c86aa9f1a228352412307afee791",
+      "9368eb969a674226b55fb9353ef9d9a371167a2c7bf911ffb42dd598080965d4",
+      "21059baba609b8ea14067f5123c98012715321c2608c682dc87cf77846e8237a"
+    ],
+    "target": "log10(K_VRH)",
+    "task_type": "regression",
+    "unit": "log10(GPa)"
+  },
+  "matbench_mp_e_form": {
+    "input_type": "structure",
+    "mad": 1.0059220443295362,
+    "n_samples": 132752,
+    "signatures": [
+      "52624ea787495120280f376e467da244b3b8cdb77c0f74655c2c4a03669cceb1",
+      "f75a25244bd7249a563fa99137ea3efcae72f11399c517861b436764115f5646",
+      "9a41f09274e7e221b82e9f8ab86d953aec07a0396427b2dd4852de1fcbbd9043",
+      "7b6e8357c5c51a80755f5ce5710193a6c497a8342fa80bf5e6de38fe0eaecf80",
+      "bd1b1869eeb0ca82e52c38ea411c46ad3bb6935e30eb90ad80266ca236c6223f"
+    ],
+    "target": "e_form",
+    "task_type": "regression",
+    "unit": "eV/atom"
+  },
+  "matbench_mp_gap": {
+    "input_type": "structure",
+    "mad": 1.3271449960162496,
+    "n_samples": 106113,
+    "signatures": [
+      "e1e752d3b4681c5b428410a39cfb9fe3c625ca142cf9ef6fdbdeb210a25d3aee",
+      "6807105af42538177dbb1f11d5bca7786093f3e8476f1fe224109d27bfa6b506",
+      "986818c61196d52c4212e654f61c5a393958736c00e0cd58f7ce45f253430e85",
+      "749231189690aa8cd10fdd0ea946e6d4e902d775149b606365788c3b7617a166",
+      "285181849d1a5e1c57f8ea89e9f64cc237d60f31f96ce54625ac578e44e1fdfd"
+    ],
+    "target": "gap pbe",
+    "task_type": "regression",
+    "unit": "eV"
+  },
+  "matbench_mp_is_metal": {
+    "frac_true": 0.43492314796490533,
+    "input_type": "structure",
+    "n_samples": 106113,
+    "signatures": [
+      "5b2726c7df55b7cb09080995582abdc7ae155c71189b5be0f61f9b98f169d399",
+      "152b2a6c744d3dcce1dec42bb26b5efba7f5c1cc95f6d3533d853a67c64293c7",
+      "bb1d9642ca6f43c576085d38ccb852d76c9562bb342cf41574fc382e160cfa6e",
+      "7ee672e83c66ac25f014b9ba148c2096b79b3f7c201756c995989a27ee0f5c1f",
+      "348cb36ad8b7a5233e1a28319789279937bb5418d712ac98bef9940b942c673c"
+    ],
+    "target": "is_metal",
+    "task_type": "classification",
+    "unit": null
+  },
+  "matbench_perovskites": {
+    "input_type": "structure",
+    "mad": 0.5659924184827462,
+    "n_samples": 18928,
+    "signatures": [
+      "135f40aec0f4654006987e1357a8bb8a7270db5e3f15ad57ce259b1e26beb69f",
+      "7af813dd1c84645ec24f380dee645c88a188c0457d2a42017e1d7be2fe671b4f",
+      "230e834c03b629600d3d4be6ca4f70d0340f785cdba0c74d8c923c6aea4285eb",
+      "57a1a04b2dfe7a2b029d95fe21801eaabf158c0bb0249f5300fa289f06b65c08",
+      "7e0bdedb0e959b55fc8f96032aa7e6662e6687f15a3aa18f8bff17fc6f3b887e"
+    ],
+    "target": "e_form",
+    "task_type": "regression",
+    "unit": "eV/unit cell"
+  },
+  "matbench_phonons": {
+    "input_type": "structure",
+    "mad": 323.78696979348734,
+    "n_samples": 1265,
+    "signatures": [
+      "735098bb17ac748209332b41eb0dc80972cd245774420200ca8db63104eb997a",
+      "9e3461aeea1b808f21f1f0c137c91027a1a34a4d17f35ca363d352ec31aa756e",
+      "9f63d3e66afee1fde3dc4d0d5208dd9a6d30334a058c31201068149303c2040b",
+      "da2d89cf8d9f832d14f6df1c6503f29de9cce67c901ad4077bc51138d084711b",
+      "544a57c9f6c8b4b6562cfd1515ff7459398e752f0c0775904ea11773d500a34d"
+    ],
+    "target": "last phdos peak",
+    "task_type": "regression",
+    "unit": "cm^-1"
+  },
+  "matbench_steels": {
+    "input_type": "composition",
+    "mad": 229.37426857330706,
+    "n_samples": 312,
+    "signatures": [
+      "d7775a750e09d7d03aff337d689cca03d3ad72cb955b42e9a2432fc3c0b46f99",
+      "aee6c26fe13de1bec66595532af3d8af174a743a779f7e3571bb5a4255a0d0ff",
+      "536c93480c035d93ddfae3d055fd18cb84b03db36c37e1689cb879a1fd71365e",
+      "fe9475c5f4656a49c3afccbfd0eda32f3a72f5efe444229ef51651f1b8fa5f7d",
+      "8d8e60cd113842bda15faeb7c4c34c2f844fad8dddcfd845a07d37ed0b9cf598"
+    ],
+    "target": "yield strength",
+    "task_type": "regression",
+    "unit": "MPa"
+  }
+}

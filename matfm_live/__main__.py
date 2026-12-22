@@ -1,0 +1,324 @@
+"""Command line entry point. Imports heavy dependencies only on relevant runs."""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+from contextlib import ExitStack
+import importlib
+import importlib.metadata
+from functools import partial
+import json
+import platform
+import secrets
+import sys
+import traceback
+import webbrowser
+from pathlib import Path
+
+from . import __version__
+from .audit import assess, write_reports
+from .record import Recorder, page, read_logs, serve
+
+
+def plan(model, suite, task="matbench_expt_gap", *, checkpoint=None, device="cpu"):
+    from .matbench_runner import CLASSIFICATION
+    predict = "make_classifier" if task in CLASSIFICATION else "make_regressor"
+    if model in ("baseline", "chgnet", "both"):
+        if checkpoint is not None:
+            raise ValueError("Choose a checkpoint-enabled adapter module")
+        defaults = {"baseline": ["matbench"], "chgnet": ["discovery"],
+                    "both": ["discovery", "matbench"]}[model]
+        factories = dict.fromkeys(defaults)
+    else:
+        name, sep, attr = model.partition(":")
+        module = importlib.import_module(name)
+        if sep:
+            if suite == "auto":
+                raise ValueError("For module:factory please add --suite matbench or --suite discovery")
+            factories = {suite: getattr(module, attr)}
+        else:
+            factories = {key: getattr(module, method)
+                         for key, method in (("discovery", "make_calculator"),
+                                             ("matbench", predict))
+                         if hasattr(module, method)}
+            if hasattr(module,"make_model"):
+                factories["matbench"] = partial(module.make_model, task)
+                factories["matbench"].__name__ = "make_model"
+        if any(not callable(fn) for fn in factories.values()):
+            raise TypeError("A model factory must be callable")
+    if suite != "auto":
+        factories = {k: fn for k, fn in factories.items() if k == suite}
+    if not factories:
+        raise ValueError("No compatible factory. Provide a compatible make_regressor(), make_classifier() or make_calculator().")
+    if checkpoint is not None:
+        # Bind only explicit checkpoint adapters. Legacy factories remain zero-argument.
+        for name, fn in factories.items():
+            factories[name] = partial(fn, checkpoint=checkpoint, device=device)
+            factories[name].__name__ = getattr(fn, "__name__", type(fn).__name__)
+    return factories
+
+
+def schedule(args):
+    from .matbench_runner import TASKS
+    tasks = list(TASKS) if args.task == 'all' else [t.strip() for t in args.task.split(',')]
+    unknown = set(tasks)-TASKS.keys()
+    if unknown:
+        raise ValueError("Unknown tasks: " + ", ".join(sorted(unknown)))
+    if len(set(tasks)) != len(tasks):
+        raise ValueError("Choose each task once")
+    jobs = {}
+    for task in tasks:
+        try:
+            options = plan(args.model, args.suite, task,
+                           checkpoint=args.checkpoint, device=args.device)
+        except ValueError as exc:
+            if len(tasks)==1 or 'No compatible' not in str(exc):
+                raise
+            options = {}
+        if args.model_id and args.suite == "auto" and set(options) != {"matbench","discovery"}:
+            raise ValueError("Registered model lacks a requested suite or task factory")
+        if 'discovery' in options:
+            jobs['discovery'] = ('discovery', 'WBM', options['discovery'])
+        if 'matbench' in options:
+            jobs[task if len(tasks)>1 else 'matbench'] = ('matbench', task, options['matbench'])
+        elif len(tasks)>1 and args.suite!='discovery' and args.model!='chgnet':
+            jobs[task] = ('unsupported', task, None)
+    if not jobs or all(v[0]=='unsupported' for v in jobs.values()):
+        raise ValueError('No compatible task factories found')
+    return jobs
+
+
+def metadata(args):
+    versions = {}
+    for name in ("pymatgen", "ase", "scikit-learn", "torch", "chgnet", "numpy", "scipy"):
+        try:
+            versions[name] = importlib.metadata.version(name)
+        except importlib.metadata.PackageNotFoundError:
+            pass
+    return dict(version=__version__, created=dt.datetime.now(dt.timezone.utc).isoformat(),
+                python=platform.python_version(), versions=versions, model=args.model,
+                model_id=args.model_id or args.model,
+                checkpoint=args.checkpoint.name if args.checkpoint is not None else None,
+                checkpoint_sha256=args.checkpoint_sha256, suite=args.suite,
+                task=args.task, device=args.device, limit=args.limit, steps=args.steps)
+
+
+def execute(job, factory, args, emit):
+    if job == "discovery":
+        from .discovery_runner import run
+        run(emit, factory=factory, limit=args.limit, steps=args.steps, device=args.device)
+    elif job == "matbench":
+        from .matbench_runner import run
+        run(emit, factory=factory, task=args.task)
+
+
+def md_session(log, args, factory):
+    from .md_speed import benchmark
+    progress = log.folder / "md-progress.json"
+    def observe(i,n,seconds,mean):
+        state = dict(atoms=(10,80)[i],step=n,steps=args.md_steps,dt_fs=args.dt_fs,
+                     mean=mean,last_s=seconds)
+        log.extra["measuring"] = state
+        tmp = progress.with_suffix(".tmp")
+        tmp.write_text(json.dumps(state),encoding="utf8")
+        tmp.replace(progress)
+    observe(0,0,0,0)
+    label = args.model if factory else None
+    try:
+        data = benchmark(factory=factory, model=label, device=args.device, steps=args.md_steps,
+                         warmup=10, dt_fs=args.dt_fs, on_step=observe)
+        dest = log.folder / "md-timing.json"
+        tmp = dest.with_suffix(".tmp")
+        tmp.write_text(json.dumps(data,allow_nan=False),encoding="utf8")
+        tmp.replace(dest)
+        log.extra['md'] = data
+        for case in data['cases']:
+            atoms, secs, steps = case['atoms'], case['mean_s'], case['steps']
+            print(f"MD {atoms} atoms {secs:.5f} s/step, {steps} steps "
+                  f"physical {steps*args.dt_fs*1e-15:.6g} s, wall {case['measured_wall_s']:.3f} s")
+    finally:
+        log.extra.pop("measuring", None)
+        progress.unlink(missing_ok=True)
+
+
+def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv and argv[0]=="studio":
+        from .studio import main as studio
+        return studio(argv[1:])
+    parser = argparse.ArgumentParser(prog="matfm-live", description=__doc__)
+    sub = parser.add_subparsers(dest="command", required=True)
+    sub.add_parser("studio", help="Launch local model selection and execution")
+    run = sub.add_parser("run", help="Evaluate a trusted local Python model")
+    run.add_argument("--model", required=True, help="baseline, chgnet, both, a module, or module:factory")
+    run.add_argument("--checkpoint", type=Path, help="Single weight file for a checkpoint-aware adapter")
+    run.add_argument("--model-id", help=argparse.SUPPRESS)
+    run.add_argument("--checkpoint-revision", help=argparse.SUPPRESS)
+    run.add_argument("--checkpoint-scratch", type=Path, help=argparse.SUPPRESS)
+    run.add_argument("--suite", choices=["auto", "discovery", "matbench"], default="auto")
+    run.add_argument("--task", default="matbench_expt_gap", help="Task ID, comma-separated IDs, or all")
+    run.add_argument("--device", default="cpu")
+    run.add_argument("--limit", default=3, type=int, help="Number of WBM preview structures")
+    run.add_argument("--steps", default=80, type=int, help="Energy/force calls per structure")
+    run.add_argument("--md-steps", type=int, default=0, help="Also time actual NVE MD (steps per cell)")
+    run.add_argument("--dt-fs", type=float, default=1.0, help="Physical time per MD step (fs)")
+    run.add_argument("--out", type=Path, help="New run directory")
+    run.add_argument("--no-open", action="store_true", help="Print live link only")
+    run.add_argument("--headless", action="store_true", help="Skip HTTP server, write report and exit")
+    replay = sub.add_parser("report", help="Rebuild one offline report from one or more JSONL logs")
+    replay.add_argument("paths", nargs="+", type=Path)
+    replay.add_argument("-o", "--out", type=Path, default=Path("replay.html"))
+    replay.add_argument("--reference-card", type=Path, help="Optional local Discovery model card, reported separately")
+    replay.add_argument("--md-timing", type=Path, help="Optional measured MD timing JSON")
+    replay.add_argument("--md-check",type=Path,help="Optional separate validation timing with the same model")
+    args = parser.parse_args(argv)
+    if args.command == "report":
+        if args.out.suffix.lower() != ".html" or args.out.exists():
+            parser.error("Choose a new .html output path")
+        paths = [args.out.with_suffix(x) for x in (".csv",".json",".timing.csv")]
+        if any(p.exists() for p in paths):
+            parser.error("Output JSON or CSV path already exists")
+        events = read_logs(args.paths)
+        if not events:
+            parser.error("No recorded events")
+        reports = assess(events)
+        extras = {}
+        if args.reference_card:
+            from .discovery_import import read_card
+            extras['card'] = read_card(args.reference_card)
+        if args.md_timing:
+            from .timing import read_timing
+            extras['md'] = read_timing(args.md_timing)
+            if args.md_check:
+                other = read_timing(args.md_check)
+                if any(other.get(k)!=extras['md'].get(k) for k in
+                       ('model','device','threads','ensemble','integrator','cpu','material_id','temperature_K')):
+                    parser.error('Additional timing must use the same model, system and device.')
+                extras['check'] = other
+        elif args.md_check:
+            parser.error('--md-check requires --md-timing')
+        args.out.write_text(page(events, reports=reports, reference=extras), encoding="utf-8")
+        write_reports(reports, args.out)
+        from .timing import write_timing_csv
+        write_timing_csv(events, reports, extras, args.out.with_suffix('.timing.csv'))
+        print(args.out.resolve())
+        return int(any(x["status"] != "complete" for x in reports.values()))
+    if not 1 <= args.limit <= 96 or not 1 <= args.steps <= 10000:
+        parser.error("Use --limit 1..96 and --steps 1..10000")
+    if not 0 <= args.md_steps <= 1000000 or not 0 < args.dt_fs <= 10000:
+        parser.error('Check MD step count and timestep.')
+    folder = args.out or Path("runs") / (dt.datetime.now().strftime("%Y%m%d-%H%M%S")
+                                         + "-" + secrets.token_hex(3))
+    if folder.exists():
+        parser.error(f"Output already exists: {folder}. Choose a new directory.")
+    from .registry import snapshot
+    with ExitStack() as resources:
+        stage = "체크포인트 확인"
+        args.checkpoint_sha256 = None
+        try:
+            selected = snapshot(args.checkpoint, args.model_id or args.model,
+                                args.checkpoint_revision, parent=args.checkpoint_scratch)
+            args.checkpoint, args.checkpoint_sha256 = resources.enter_context(selected)
+            stage = "모델 모듈과 지원 과제 확인"
+            jobs = schedule(args)
+            if args.md_steps and 'discovery' not in jobs:
+                raise ValueError('--md-steps requires an ASE calculator and discovery job.')
+        except Exception as exc:
+            if not args.model_id:
+                parser.error(str(exc))
+            # Studio renders a failed task even when the adapter could not be imported.
+            # Keep raw details and paths exclusively on the local server.
+            traceback.print_exc()
+            return _preflight_failed(args, folder, stage, type(exc).__name__)
+        return _run(args, folder, jobs)
+
+
+def _recorder(args, folder):
+    folder.mkdir(parents=True)
+    info = dict(metadata(args), md_steps=args.md_steps, dt_fs=args.dt_fs)
+    (folder / "manifest.json").write_text(json.dumps(info, indent=2), encoding="utf-8")
+    return Recorder(folder, info)
+
+
+def _preflight_failed(args, folder, stage, kind):
+    from .matbench_runner import TASKS
+    log = _recorder(args, folder)
+    jobs = []
+    if args.suite != "matbench":
+        jobs.append(("discovery", "discovery", "WBM"))
+    if args.suite != "discovery":
+        tasks = list(TASKS) if args.task == "all" else args.task.split(",")
+        jobs.extend((task if len(tasks)>1 else "matbench", "matbench", task)
+                    for task in tasks if task in TASKS)
+    for key, suite, task in jobs:
+        emit = log.emit_for(key)
+        emit("queued", suite=suite, task=task, model=args.model, limit=args.limit, steps=args.steps)
+        emit("start", **dict(log.meta, suite=suite, task=task))
+        emit("error", message=f"{stage} 실패 · {kind} · 서버 터미널을 확인하세요.")
+    log.finish()
+    return 1
+
+
+def _run(args, folder, jobs):
+    log = _recorder(args, folder)
+    for key,(job,task,_) in jobs.items():
+        log.emit_for(key)("queued", suite=job, task=task, model=args.model, limit=args.limit, steps=args.steps)
+    server = None
+    if not args.headless:
+        server, url = serve(log)
+        print("Live viewer", url, flush=True)
+        if not args.no_open:
+            webbrowser.open(url)
+    failed = False
+    try:
+        for key, (job, task, factory) in jobs.items():
+            emit = log.emit_for(key)
+            if job=="unsupported":
+                emit("skip", task=task, message="선택한 모델에 해당 과제용 예측기가 없습니다.")
+                failed=True
+                continue
+            emit("start", **dict(log.meta, suite=job, task=task))
+            single = argparse.Namespace(**dict(vars(args), task=task))
+            try:
+                execute(job, factory, single, emit)
+                if log.reports.get(key,{}).get("status")!="complete":
+                    print("Audit failed", log.reports.get(key,{}).get("reason"), file=sys.stderr)
+                    failed = True
+            except Exception as exc:
+                # Detailed tracebacks stay in the local terminal, never in shareable HTML.
+                traceback.print_exc()
+                emit("error", message=f"과제 실행 실패 · {type(exc).__name__} · 서버 터미널을 확인하세요.")
+                failed = True
+        if args.md_steps:
+            try:
+                md_session(log,args,jobs['discovery'][2])
+            except Exception as exc:
+                traceback.print_exc()
+                log.extra['md_error'] = type(exc).__name__
+                (folder / "md-error.json").write_text(json.dumps({"kind": type(exc).__name__}), encoding="utf8")
+                failed = True
+    except KeyboardInterrupt:
+        if log.events and log.events[-1]['type']!='summary':
+            emit("error", message="Interrupted")
+        else:
+            log.extra['md_error'] = 'Interrupted'
+        failed = True
+    finally:
+        target = log.finish()
+        print("Offline report", target.resolve(), flush=True)
+    if server:
+        try:
+            if not failed or any(r["status"]=="complete" for r in log.reports.values()):
+                print("Report saved. Press Ctrl+C to stop the local viewer.", flush=True)
+                import threading
+                threading.Event().wait()
+        except KeyboardInterrupt:
+            pass
+        finally:
+            server.shutdown()
+            server.server_close()
+    return int(failed)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
