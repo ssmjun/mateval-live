@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+from importlib.util import find_spec
 from pathlib import Path
 import re
 import secrets
@@ -47,6 +48,38 @@ def _json(path):
         return obj if isinstance(obj, dict) else None
     except (ValueError, OSError, RecursionError):
         return None
+
+
+_OPTIONAL = {
+    "examples.mace_mpa": "mace", "examples.mace_mp": "mace",
+    "examples.mattersim_1m": "mattersim", "examples.mattersim_5m": "mattersim",
+}
+
+
+def _worker_python(family, path):
+    """Probe each trusted interpreter once, without importing a potential or its weights."""
+    # Resolving a venv's symlink can silently select the base Python instead.
+    python = str(Path(path).expanduser().absolute())
+    probe = ("import sys; from importlib.util import find_spec; "
+             "print('ready' if sys.version_info >= (3, 11) and "
+             "all(find_spec(name) is not None for name in sys.argv[1:]) else 'missing')")
+    try:
+        result = subprocess.run(
+            [python, "-c", probe, "matfm_live", "ase", "numpy", "pymatgen", family],
+            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+            timeout=15, shell=False)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise ValueError(f"Cannot run --{family}-python. Check the Python executable.") from exc
+    _check(result.returncode == 0 and result.stdout.strip() == b"ready",
+           f"--{family}-python needs Python 3.11+ with .[discovery,{family}] installed.")
+    return python
+
+
+def _availability(model, workers=None):
+    family = _OPTIONAL.get(model["module"])
+    if family is None:
+        return {}
+    return {"preset": family, "installed": family in (workers or {}) or find_spec(family) is not None}
 
 
 def _models(path):
@@ -157,11 +190,15 @@ class Journal:
 
 
 class Studio:
-    def __init__(self, root, registry=None, checkpoints=Path("checkpoints")):
+    def __init__(self, root, registry=None, checkpoints=Path("checkpoints"), *,
+                 mace_python=None, mattersim_python=None):
         self.root = Path(root).resolve()
         self.root.mkdir(parents=True, exist_ok=True)
         self.cwd = Path.cwd().resolve()
         self.models = _models(registry)
+        self.workers = {family: _worker_python(family, path)
+                        for family, path in (("mace", mace_python), ("mattersim", mattersim_python))
+                        if path is not None}
         self.checkpoints = Path(checkpoints).expanduser().absolute()
         self.lock = threading.RLock()
         self.active = self.process = self.watcher = None
@@ -192,7 +229,8 @@ class Studio:
                     for _, row in sorted(self.history.items(), reverse=True)]
         models = [dict(id=m["id"], label=m["label"], suites=m["suites"], tasks=m["tasks"],
                        devices=m["devices"], requires_checkpoint=bool(m["checkpoint_dir"]),
-                       checkpoints=scan(self.checkpoints, m)) for m in self.models.values()]
+                       checkpoints=scan(self.checkpoints, m), **_availability(m, self.workers))
+                  for m in self.models.values()]
         return dict(models=models, tasks=list(TASKS), runs=runs)
 
     def start(self, req):
@@ -201,6 +239,10 @@ class Studio:
                 raise BlockingIOError("An evaluation is already running")
             run_id = dt.datetime.now().strftime("%Y%m%d-%H%M%S-") + secrets.token_hex(6)
             cmd = _command(req, self.models, self.root / run_id, self.checkpoints)
+            preset = _availability(self.models[req["model"]], self.workers)
+            if preset:
+                _check(preset["installed"], "모델 패키지를 설치하거나 전용 Python 환경을 지정하세요.")
+                cmd[0] = self.workers.get(preset["preset"], sys.executable)
             name = Path(cmd[cmd.index("--checkpoint")+1]).name if "--checkpoint" in cmd else None
             self.history[run_id] = dict(id=run_id, model=req["model"], checkpoint=name,
                                         status="running", elapsed=0)
@@ -279,8 +321,10 @@ class Studio:
             self.watcher.join(timeout=2)
 
 
-def serve(root, registry=None, port=0, checkpoints=Path("checkpoints")):
-    studio = Studio(root, registry, checkpoints)
+def serve(root, registry=None, port=0, checkpoints=Path("checkpoints"), *,
+          mace_python=None, mattersim_python=None):
+    studio = Studio(root, registry, checkpoints,
+                    mace_python=mace_python, mattersim_python=mattersim_python)
     prefix = "/" + secrets.token_urlsafe(24) + "/"
 
     class Server(ThreadingHTTPServer):
@@ -372,12 +416,17 @@ def main(argv=None):
     parser.add_argument("--models", type=Path)
     parser.add_argument("--checkpoints", type=Path, default=Path("checkpoints"),
                         help="Server-side root for registered checkpoint directories")
+    parser.add_argument("--mace-python", type=Path,
+                        help="Trusted Python executable for MACE presets (install .[discovery,mace])")
+    parser.add_argument("--mattersim-python", type=Path,
+                        help="Trusted Python executable for MatterSim presets (install .[discovery,mattersim])")
     parser.add_argument("--out", type=Path, default=Path("studio-runs"))
     parser.add_argument("--port", type=int, default=0)
     parser.add_argument("--no-open", action="store_true")
     args = parser.parse_args(argv)
     try:
-        server, url = serve(args.out, args.models, args.port, args.checkpoints)
+        server, url = serve(args.out, args.models, args.port, args.checkpoints,
+                            mace_python=args.mace_python, mattersim_python=args.mattersim_python)
     except (OSError, ValueError, OverflowError) as exc:
         parser.error(str(exc))
     print("MatFM Studio", url, flush=True)

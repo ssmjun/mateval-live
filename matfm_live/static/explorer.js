@@ -63,7 +63,7 @@
 
   function mount() {
     $('explorer').innerHTML = `
-      <div class="heading"><div><div class="kicker">MATERIAL DIAGNOSTICS</div><h1>물질별 분석</h1></div>
+      <div class="heading"><div><h1>물질별 분석</h1></div>
       <button class="btn" id="mxExport">필터 결과 CSV ↓</button></div>
       <div class="card mxPanel">
         <div class="mxControls">

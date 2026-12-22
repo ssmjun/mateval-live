@@ -1,25 +1,59 @@
 .launchGrid>*{min-width:0}
-.selectGrid{display:grid;grid-template-columns:1.5fr 1.05fr .62fr;gap:14px;margin:19px 0 16px}
-.selectGrid label{display:grid;color:#5b7083;gap:7px;font-size:13px;min-width:0}
-.selectGrid select,#checkpoint{width:100%;min-width:0;max-width:100%;padding:10px 12px;color:#17334a}
-#weights{border:1px solid #bcdfd6;border-radius:12px;padding:16px;background:#f3fbf8;margin-bottom:12px}
-#weights small,#planList small,#taskSet label small,.trail small,.scopeGrid small{display:block;margin:5px 0 0;font-size:12px;line-height:1.48;color:#64798d}
-#weights select{margin:10px 0 3px}#fileCount{color:#127462;font-size:12px}
-#taskSet label small{font-size:11px;margin-top:1px}#taskSet label:has(:disabled){opacity:.5;cursor:default}
-#taskSet label{gap:10px;min-height:58px}#pickCrystal .flex{margin:14px 0 0;gap:6px}
-#planList{list-style:none;margin:21px 0 0;padding:0}
-#planList li{position:relative;padding-bottom:20px;display:flex;align-items:flex-start;gap:12px}
+#studio{max-width:1120px;margin:auto}
+.studioHead p,#runInfo{margin:6px 0 0}
+#studio .launchGrid{grid-template-columns:minmax(0,1.75fr) minmax(315px,1fr);gap:22px}
+#studio .launchGrid aside{position:sticky;top:18px}
+#studio .card{border-radius:15px}
+#studio .pad{padding:23px 26px}
+#studio .btn.primary{border-radius:10px;margin-top:22px}
+#studio h2{font-size:18px}
+#studio .setupCard p,#studio .muted{font-size:13px}
+#studio .setupCard p{margin-top:10px;line-height:1.6}
+#studio .selectGrid{display:grid;grid-template-columns:minmax(0,2fr) minmax(95px,.75fr);gap:14px;margin:17px 0 13px}
+.selectGrid label,#weights label{color:#516477;font-size:13px;font-weight:550;min-width:0}
+.selectGrid label{display:grid;gap:7px}
+#studio select{color:#132d42;font-size:14px;border-color:#d9e2e6}
+#studio .selectGrid select,#checkpoint{width:100%;min-width:0;max-width:100%;padding:10px 11px}
+#weights small,#planList small,#taskSet label small,.trail small,.scopeGrid small,#addSDK small{display:block;margin:5px 0 0;font-size:12px;line-height:1.48;color:#64798d}
+#weights select{margin:7px 0 2px}#fileCount{color:#127462;font-size:12px}
+#studio #weightMeta{font-size:11px;color:#6b7f8c}
+#studio #pickCrystal,#studio #pickTasks{border-top:1px solid var(--line);margin:18px 0 0;padding-top:18px}
+#pickTasks summary{display:flex;align-items:center;font-size:14px;font-weight:650;gap:8px}
+#pickTasks summary:after,#flowPanel summary:after{content:"";width:7px;height:7px;flex-shrink:0;border:solid var(--green);border-width:0 1.6px 1.6px 0;transform:rotate(45deg);margin:0 4px 4px 5px}
+#pickTasks[open] summary:after,#flowPanel[open] summary:after{transform:rotate(225deg);margin-bottom:0}
+#pickTasks summary:hover,#flowPanel summary:hover{color:var(--green)}
+#selectedNames{margin-left:auto;max-width:60%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#087768;font-size:13px;font-weight:550}
+#nChosen,#pickCrystal h3 small{font-weight:500;color:#64788b;margin-left:6px;font-size:12px}
+.taskTools{margin-top:17px}#studio #taskSet{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0}
+#studio #taskSet label{gap:5px;min-height:52px;padding:8px;font-size:12px;overflow-wrap:anywhere}
+#taskSet label small{font-size:11px;margin-top:1px}#taskSet label:has(:disabled){opacity:.45;cursor:default}
+#studio #pickCrystal .inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:13px 0 0}
+#studio .inputs label{display:flex;gap:9px;font-size:13px;color:#516477;align-items:center;white-space:nowrap}
+#studio .inputs input{width:100%;min-width:0;flex:1;color:var(--ink);padding:9px 10px}
+#pickCrystal .flex{margin-top:15px;gap:6px;font-size:13px;font-weight:550}
+#pickCrystal .flex small{font-weight:400;margin-left:3px}
+#mdLabel{margin-top:10px}#studio #scopeHint{font-size:12px}
+.planCover{position:relative;overflow:hidden;isolation:isolate;background:linear-gradient(115deg,#112c40,#105251);color:#c0e8de;padding:23px 26px;font-size:13px;font-weight:550}
+.planCover svg{position:absolute;z-index:-1;right:-20px;top:-2px;height:125px;opacity:.36}
+#planModel{display:block;font-size:22px;letter-spacing:-.025em;color:#fff;overflow-wrap:anywhere;margin-top:9px}
+#planDevice{margin-left:10px;border:1px solid #9fdee058;border-radius:5px;font-size:10px;letter-spacing:.03em;padding:2px 5px}
+#planList{list-style:none;margin:0;padding:0}
+#planList li{position:relative;padding-bottom:18px;display:flex;align-items:flex-start;gap:13px}
 #planList li:last-child{padding-bottom:0}
-#planList li:not(:last-child):before{content:"";position:absolute;top:23px;bottom:-2px;left:12px;border-left:1px solid #bad8d7}
+#planList li:not(:last-child):before{content:"";position:absolute;top:23px;bottom:-2px;left:12px;border-left:1px solid #cce3dc}
 #planList li>span,.trail>div>span,.unit>span{background:#eef3f7;color:#456074;display:inline-grid;place-items:center;border-radius:50%;width:25px;height:25px;font-weight:700;flex-shrink:0;font-size:12px}
-#planList li>span,.trail .past>span,.unit.complete>span{color:white;background:#087e6b}
+#planList li>span{background:#e4f6f0;color:var(--green)}
+.trail .past>span,.unit.complete>span{color:white;background:#087e6b}
 #planList small,.stamp,#myRuns p,#myRuns b{overflow-wrap:anywhere;word-break:normal}
 #planList small{margin-top:3px}#launchError:empty,#formHint:empty{display:none}
 #formHint{margin-top:12px;font-size:13px;color:#8c561a}
-#myRuns{max-height:331px;overflow:auto}
-#myRuns p{font-size:13px;color:#486076;margin-top:5px}
-#myRuns small{display:block;margin:7px 0}
-#studio .planPanel{border-top:3px solid #0a8273}
+#myRuns{max-height:254px;overflow:auto}#myRuns p{font-size:13px;color:#486076;margin-top:6px}
+#myRuns small{display:block;margin:6px 0}
+.quickHelp{padding:1px 4px;color:#52677b;font-size:13px}
+.quickHelp summary,.scopeNote summary,.baseNote summary{font-weight:600}
+#studio .quickHelp p{margin-top:8px}
+#studio #suite{font-size:13px;padding:7px 8px}
+#studio .jump{font-size:12px}
 .pathBlock,.route{margin-bottom:16px;padding:18px 21px}
 .stamp{font-size:12px;color:#597184;margin-top:6px}
 .stamp code{margin-left:7px;color:#3e6674;font-size:11px}
@@ -38,15 +72,93 @@
 .unit.failed,.unit.partial,.unit.invalid,.unit.skipped,.fault>span{background:#fcf0e8;color:#a85427}
 .mainTable .bySample{white-space:nowrap;max-width:144px;overflow:hidden;text-overflow:ellipsis;display:block;margin-left:auto;font-size:12px;text-align:right}
 .mainTable td,.mainTable th{padding:11px 10px}
-#runInfo{max-width:52%;overflow-wrap:anywhere;word-break:normal}
-@media(max-width:1050px){.nav{flex-wrap:wrap;padding-top:12px;gap:9px}nav{order:3;width:100%;height:40px;gap:15px}}
-@media(max-width:700px){
-  .selectGrid{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:12px}
-  .selectGrid label:first-child{grid-column:1/-1}
-  .trail,.scopeGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
-  #runInfo{max-width:100%}.pathBlock,.route{padding:15px}
-  .pathSteps{max-height:140px;overflow:auto}.trail>div{gap:6px}
-  .scopeGrid,.trail b,.trail small{font-size:11px}#weights{padding:11px}
-  .nav nav{gap:10px}.nav nav button{padding-left:3px;padding-right:3px}
+
+#runInfo{overflow-wrap:anywhere;word-break:normal}
+#runInfo,.studioHead p{font-size:13px}
+.resultHead .actions{display:flex;gap:9px}
+.resultHead .actions button{display:inline-flex;align-items:center;gap:7px;padding:9px 13px}
+.actions svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+#flowPanel{padding:0 2px;margin:0 0 17px}
+#flowPanel>summary{display:flex;align-items:center;gap:9px;color:#435b6b;font-size:13px;font-weight:600}
+#flowPanel>summary small{font-size:12px;font-weight:400}
+#flow .pathBlock{margin:10px 0}
+#resultBack{margin-top:18px}
+#mbPanel .baseNote{font-size:12px;padding:12px 22px}
+#scaleNote{margin-top:9px}
+.scopeNote{font-size:12px;color:#53697b;margin-top:13px}
+#home .disco .flex{gap:14px}
+#home .discoNums{margin:15px 0;gap:14px}
+#home .discoNums b{font-size:22px}
+#home .scopeNote .discoNums b{font-size:16px}
+#home .disco p.muted{font-size:12px}
+.mobileMetric{display:none}
+#home .overviewCard{min-height:134px}
+#home .big{font-size:28px}
+#home .mainTable td:nth-child(5){font-size:14px}
+#home .mainTable th,#home .mainTable td{padding-top:13px;padding-bottom:13px}
+#home .mainTable .bySample{max-width:125px}
+#home .mainTable .bySample:focus-visible{overflow:visible}
+#home .ticks{margin:12px 0 9px}
+@media screen and (min-width:821px){
+  .shell{width:min(1200px,93%)}
+  .nav{min-height:66px;gap:42px}
+  nav{gap:25px}
+  .heading{padding:30px 0 23px}
+  h1{font-size:27px}
 }
+@media screen and (min-width:821px) and (max-width:1080px){
+  #studio #taskSet{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #studio .inputs label{flex-wrap:wrap;white-space:normal}
+  #studio .inputs input{min-width:80px}
+  .nav{gap:18px}nav{gap:12px}
+  #home .mainTable :is(th,td):nth-child(3),#home .mainTable :is(th,td):nth-child(7){display:none}
+}
+@media(max-width:820px){
+  #studio .launchGrid{display:flex;flex-direction:column;gap:16px}
+  #studio .launchGrid>*{width:100%}
+  #studio .launchGrid aside{position:static}
+  #studio .pad,.planCover{padding:18px}
+  #studio .inputs label{display:grid;gap:6px}
+  #studio #pickCrystal .inputs{gap:10px}
+  #studio #taskSet{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .nav nav{gap:22px;font-size:13px}
+  #runInfo{margin-top:6px}
+  .heading .actions{margin-top:13px}
+  .trail,.scopeGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+  .pathBlock,.route{padding:15px}.pathSteps{max-height:140px;overflow:auto}.trail>div{gap:6px}
+  #home .mainTable :is(th,td):nth-child(3),#home .mainTable :is(th,td):nth-child(6),#home .mainTable :is(th,td):nth-child(7){display:none}
+  #home .mainTable td:first-child{max-width:140px}
+}
+@media(max-width:600px){
+  .shell{width:92%}
+  #studio .selectGrid{grid-template-columns:minmax(0,1fr) 88px;gap:8px}
+  #studio select,#studio .selectGrid select{font-size:13px;padding:10px 6px}
+  #studio .setupCard p{font-size:12px}
+  #studio #suite{font-size:12px;max-width:64%}
+  #selectedNames{max-width:45%;font-size:12px}
+  #pickTasks summary{gap:4px}
+  #studio #taskSet label{font-size:11.5px}
+  #studio .pad{padding:16px}
+  .scopeGrid,.trail b,.trail small{font-size:11px}
+  #home .overviewCard{min-height:116px;padding:12px}
+  #home .big{font-size:22px}
+  #home .mainTable :is(th,td):nth-child(4){display:none}
+  #home .mainTable td:nth-child(5) small{display:none}
+  #home .desktopMetric{display:none}
+  #home .mobileMetric{display:block;font-size:10px;color:var(--low)}
+  #home .mainTable{table-layout:fixed;width:100%;min-width:0}
+  #home .mainTable :is(th,td){padding:11px 6px;font-size:11px;white-space:normal;overflow-wrap:anywhere}
+  #home .mainTable :is(th,td):first-child{width:38%;padding-left:12px}
+  #home .mainTable :is(th,td):last-child{width:30%;padding-right:12px}
+  #home .mainTable .bySample{max-width:100%;font-size:11px}
+  #home .mainTable td:first-child b{font-size:12px}
+  #home .mainTable td:first-child small{font-size:10px}
+  #home .disco>.line{gap:10px}#home .discoNums b{font-size:18px}
+  #home .controls{width:100%;justify-content:space-between}
+  #home .seg button{padding:6px 8px}
+  #home .disco .flex{flex-wrap:wrap}
+  #home .mainTable td:nth-child(5) strong{font-size:13px}
+  .nav nav{gap:10px;justify-content:space-around}
+}
+@media(max-width:370px){#state:not(.live){display:none}.nav nav{gap:4px}}
 @media print{#explorer{display:none!important}.stamp code{font-size:8px}}

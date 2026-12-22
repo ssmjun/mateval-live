@@ -55,6 +55,9 @@ def plan(model, suite, task="matbench_expt_gap", *, checkpoint=None, device="cpu
         for name, fn in factories.items():
             factories[name] = partial(fn, checkpoint=checkpoint, device=device)
             factories[name].__name__ = getattr(fn, "__name__", type(fn).__name__)
+    elif "discovery" in factories:
+        from .registry import bind_device
+        factories["discovery"] = bind_device(factories["discovery"], device)
     return factories
 
 
@@ -90,16 +93,27 @@ def schedule(args):
 
 def metadata(args):
     versions = {}
-    for name in ("pymatgen", "ase", "scikit-learn", "torch", "chgnet", "numpy", "scipy"):
+    for name in ("pymatgen", "ase", "scikit-learn", "torch", "chgnet", "numpy", "scipy", "mace-torch", "mattersim"):
         try:
             versions[name] = importlib.metadata.version(name)
         except importlib.metadata.PackageNotFoundError:
             pass
+    checkpoint = args.checkpoint.name if args.checkpoint is not None else None
+    digest = args.checkpoint_sha256
+    if args.model in ("examples.mace_mpa", "examples.mace_mp",
+                      "examples.mattersim_1m", "examples.mattersim_5m") and checkpoint is None:
+        # The preset is selected before download. The loader verifies the pin
+        # before construction, and a failed run cannot receive a score.
+        try:
+            from examples.public_mlips import CHECKPOINTS
+        except ImportError:
+            pass
+        else:
+            checkpoint, digest = CHECKPOINTS.get(args.model, (None, None))
     return dict(version=__version__, created=dt.datetime.now(dt.timezone.utc).isoformat(),
                 python=platform.python_version(), versions=versions, model=args.model,
                 model_id=args.model_id or args.model,
-                checkpoint=args.checkpoint.name if args.checkpoint is not None else None,
-                checkpoint_sha256=args.checkpoint_sha256, suite=args.suite,
+                checkpoint=checkpoint, checkpoint_sha256=digest, suite=args.suite,
                 task=args.task, device=args.device, limit=args.limit, steps=args.steps)
 
 

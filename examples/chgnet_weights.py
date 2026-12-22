@@ -1,31 +1,38 @@
-"""CHGNet 0.3.0 state dictionaries in the Safetensors format.
+"""Safetensors state dictionaries for models bundled with CHGNet.
 
 The network definition comes from the installed, pinned CHGNet package.
-Only tensor values come from the selected checkpoint.
+The optional chgnet_version metadata selects an allowed architecture.
+It never establishes compatibility with a benchmark's energy reference.
 """
 from pathlib import Path
 
 _LIMIT = 8 * 1024 * 1024
+_DEFAULT = "0.3.0"
+_VERSIONS = {_DEFAULT, "r2scan", "0.2.0"}
 
 
-def _stock():
+def _stock(version: str):
     from chgnet.model.model import CHGNet
 
-    return CHGNet.load(model_name="0.3.0", use_device="cpu", verbose=False)
+    if version not in _VERSIONS:
+        raise ValueError("Unsupported CHGNet architecture in chgnet_version")
+    return CHGNet.load(model_name=version, use_device="cpu", verbose=False)
 
 
-def export_stock() -> bytes:
-    """Export the bundled 0.3.0 state, without optimizer state or Python objects."""
+def export_stock(version: str = _DEFAULT) -> bytes:
+    """Export a bundled state without optimizer state or Python objects."""
     from safetensors.torch import save
 
-    return save({k: v.detach().cpu().contiguous() for k, v in _stock().state_dict().items()})
+    state = _stock(version).state_dict()
+    return save({k: v.detach().cpu().contiguous() for k, v in state.items()},
+                metadata={"chgnet_version": version})
 
 
 def make_calculator(*, checkpoint: Path, device: str):
-    """Load strictly. Only the exact bundled state inherits its energy reference."""
+    """Only the exact bundled 0.3.0 state inherits the MP2020 reference."""
     import torch
     from chgnet.model.dynamics import CHGNetCalculator
-    from safetensors.torch import load
+    from safetensors import safe_open
 
     if device not in {"cpu", "cuda"} or (device == "cuda" and not torch.cuda.is_available()):
         raise ValueError(f"Unavailable CHGNet device: {device}")
@@ -34,23 +41,25 @@ def make_calculator(*, checkpoint: Path, device: str):
 
     path = Path(checkpoint)
     if path.suffix.lower() != ".safetensors":
-        raise ValueError("Expected a .safetensors CHGNet 0.3.0 state dictionary")
-    with path.open("rb") as stream:
-        raw = stream.read(_LIMIT + 1)
-    if not 0 < len(raw) <= _LIMIT:
-        raise ValueError("Expected CHGNet 0.3.0 weights of at most 8 MiB")
-    weights = load(raw)
-    model = _stock()
-    expected = model.state_dict()
-    if weights.keys() != expected.keys():
-        raise ValueError("Tensor names do not match the CHGNet 0.3.0 architecture")
-    for name, x in weights.items():
-        ref = expected[name]
-        if x.shape != ref.shape or x.dtype != ref.dtype or not torch.isfinite(x).all():
-            raise ValueError(f"Invalid CHGNet 0.3.0 weight: {name}")
-
-    is_stock = all(torch.equal(x, expected[name]) for name, x in weights.items())
-    model.load_state_dict(weights, strict=True)
+        raise ValueError("Expected a .safetensors CHGNet state dictionary")
+    if not 0 < path.stat().st_size <= _LIMIT:
+        raise ValueError("Expected CHGNet weights of at most 8 MiB")
+    with safe_open(str(path), framework="pt", device="cpu") as source:
+        # Earlier exports and custom 0.3.0 fine-tunes have no metadata.
+        version = (source.metadata() or {}).get("chgnet_version", _DEFAULT)
+        model = _stock(version)
+        expected = model.state_dict()
+        if set(source.keys()) != expected.keys():
+            raise ValueError(f"Tensor names do not match the CHGNet {version} architecture")
+        weights = {}
+        mp2020 = version == _DEFAULT
+        for name, ref in expected.items():
+            x = source.get_tensor(name)
+            if x.shape != ref.shape or x.dtype != ref.dtype or not torch.isfinite(x).all():
+                raise ValueError(f"Invalid CHGNet {version} weight: {name}")
+            mp2020 = mp2020 and torch.equal(x, ref)
+            weights[name] = x
+        model.load_state_dict(weights, strict=True)
     model.eval()
     calc = CHGNetCalculator(model=model, use_device=device)
-    return (calc, "mp2020") if is_stock else calc
+    return (calc, "mp2020") if mp2020 else calc

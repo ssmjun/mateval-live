@@ -4,9 +4,11 @@ Run materials benchmarks on your own machine. Inspect a task score, find the sam
 
 **체크포인트를 고르면 서버에서 평가하고 브라우저에서 과제 점수와 개별 물질의 오차를 함께 확인합니다.** 실행 중인 폴드와 구조 최적화 단계, 걸린 시간, 실패한 시료를 추적할 수 있습니다. 저장한 HTML은 서버 없이 다시 열 수 있습니다.
 
+**실험 실행**에서 모델을 선택하고 **평가 결과**에서 점수를 확인하세요. **물질별 분석**에서 오류가 난 시료를 찾아 해당 폴드와 3D 구조를 다시 열 수 있습니다. 소요 시간과 리포트는 평가 결과 화면에 있습니다.
+
 ## 먼저 결과 둘러보기
 
-[예제 리포트](docs/index.html)를 다운로드하고 브라우저에서 여세요. CHGNet으로 WBM 산화물 3개를 구조당 80회씩 실제 계산한 기록입니다. **물질별 분석**에서 `wbm-4-26499`를 검색한 뒤 3D 구조와 에너지 변화를 살펴보세요. 이 구조는 최종 안정성 판정이 DFT와 달라졌고 힘도 수렴하지 않았습니다. 오류를 설명하기 위해 고른 소규모 예시입니다.
+[예제 리포트](https://raw.githubusercontent.com/ssmjun/matfm-live/main/docs/index.html)를 다운로드하고 브라우저에서 여세요. CHGNet으로 WBM 산화물 3개를 구조당 80회씩 실제 계산한 기록입니다. **물질별 분석**에서 `wbm-4-26499`를 검색한 뒤 3D 구조와 에너지 변화를 살펴보세요. 이 구조는 최종 안정성 판정이 DFT와 달라졌고 힘도 수렴하지 않았습니다. 오류를 설명하기 위해 고른 소규모 예시입니다.
 
 ## 로컬에서 첫 평가 실행하기
 
@@ -21,11 +23,22 @@ python -m matfm_live studio --models models.json --checkpoints checkpoints
 ```
 
 1. **실험 실행**에서 **CHGNet · 체크포인트**와 `chgnet-0.3.0.safetensors`를 고릅니다.
-2. 두 벤치마크에서 강철 항복 강도 과제와 WBM 구조 1개, 평가 80회를 선택합니다. 장치를 고르고 **평가 시작**을 누릅니다.
+2. 기본 선택은 두 벤치마크와 강철 항복 강도입니다. **Matbench** 행을 펼치면 13개 과제 중 원하는 것을 고를 수 있습니다. 첫 실행은 WBM 구조 1개, 평가 80회를 권장합니다. 장치를 고르고 **평가 시작**을 누릅니다.
 3. 진행 중인 단계와 과제별 점수를 확인합니다. **물질별 분석**에서 화학식이나 시료 ID를 검색하거나 오차가 큰 회귀 시료, 거짓 양성·음성, 미수렴 구조를 찾습니다. 시료를 누르면 해당 폴드 또는 구조로 이동합니다.
 4. **이전 실행**으로 돌아가 결과를 재생합니다. `studio-runs/` 아래에 실행별 HTML, JSONL 이벤트, 점수와 시간 CSV, 환경과 가중치 식별 정보가 남습니다.
 
 가벼운 CPU 예제만 필요하면 `python -m pip install -e ".[matbench]"`와 `python scripts/prepare_checkpoints.py --only composition`을 사용하세요. 조성 모델에서 두 가지 원소 임베딩을 같은 과제에 적용할 수 있습니다.
+
+## 공개 모델로 시작하기
+
+| 모델 | 준비 | 지원 범위 |
+|---|---|---|
+| CHGNet 0.3.0 | 위 준비 명령 | Matbench 특징 추출, WBM 구조·안정성, MD 속도 |
+| CHGNet r²SCAN | 위 준비 명령 | Matbench 특징 추출, WBM 구조, MD 속도 |
+| MACE-MPA-0 Medium · MACE-MP-0b3 Medium | 선택 설치 `mace` | WBM 구조, MD 속도 |
+| MatterSim v1.0.0 1M · 5M | 선택 설치 `mattersim` | WBM 구조, MD 속도 |
+
+[공개 모델 설치와 출처](docs/public-models.md)에서 여섯 가지를 한 화면에 연결하는 방법을 확인하세요. MACE와 MatterSim은 처음 실행할 때 공식 배포처에서 가중치를 받습니다. 로그인이나 사전 신청은 필요하지 않습니다. 각 모델의 원본 라이선스가 적용됩니다. 직접 연산에 쓰는 모델 파일은 이 저장소에 포함하지 않습니다.
 
 ## 연구실 GPU 서버에서 계산하고 노트북으로 보기
 
@@ -51,7 +64,7 @@ Studio는 개인용 로컬 서비스입니다. 주소에 접속용 난수가 포
 
 | 모델 | 경로 | 평가 방법 |
 |---|---|---|
-| CHGNet 0.3.0 호환 | `checkpoints/chgnet/*.safetensors` | WBM은 ASE로 구조 최적화. Matbench는 고정한 임베딩으로 각 훈련 폴드에서 별도 선형 예측기 학습 |
+| CHGNet 0.3.0 · r²SCAN 호환 | `checkpoints/chgnet/*.safetensors` | WBM은 ASE로 구조 최적화. Matbench는 고정한 임베딩으로 각 훈련 폴드에서 별도 선형 예측기 학습 |
 | 원소 임베딩 | `checkpoints/composition/*.json` | 원자 비율로 요약한 특징으로 훈련 폴드마다 ExtraTrees 학습 |
 | 새 아키텍처 | `models.local.json`에 모듈과 폴더 등록 | 모델을 읽고 입력을 변환하는 Python 어댑터를 계열별로 한 번 작성 |
 

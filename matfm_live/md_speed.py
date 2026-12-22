@@ -155,7 +155,7 @@ def benchmark(factory=None, model=None, device='cpu', steps=50, warmup=8, repeat
     torch = sys.modules.get('torch')
     threads = torch.get_num_threads() if torch is not None else None
     versions = {}
-    for name in ('ase', 'numpy', 'torch', 'chgnet', 'pymatgen'):
+    for name in ('ase', 'numpy', 'torch', 'chgnet', 'pymatgen', 'mace-torch', 'mattersim'):
         try:
             versions[name] = importlib.metadata.version(name)
         except importlib.metadata.PackageNotFoundError:
@@ -189,7 +189,8 @@ def main(argv=None):
     if args.model != 'chgnet':
         from importlib import import_module
         module, _, attr = args.model.partition(':')
-        factory = getattr(import_module(module), attr or 'make_calculator')
+        from .registry import bind_device
+        factory = bind_device(getattr(import_module(module), attr or 'make_calculator'), args.device)
     def progress(i, n, elapsed, avg):
         if n % 10 == 0 or n in (1, args.steps):
             print(f'Case {i+1}  {n}/{args.steps}  {avg:.5f} s/step', flush=True)

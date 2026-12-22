@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
-<title>MatFM Live · 태스크별 성능</title>
+<title>MatFM Live · 소재 모델 평가</title>
 <link rel="icon" href="data:,">
 <style>%%style.css%%
 %%dashboard.css%%
@@ -20,15 +20,13 @@
     </svg>MatFM <b>Live</b></div>
     <nav id="views" aria-label="보기 선택">
       <button data-view="studio" id="studioTab" hidden>실험 실행</button>
-      <button data-view="overview" class="active">전체 성능</button>
+      <button data-view="overview" class="active">평가 결과</button>
       <button data-view="explorer">물질별 분석</button>
-      <button data-view="detail">태스크 상세</button>
-      <button data-view="time">실행 시간</button>
-      <button data-view="report">평가 리포트</button>
     </nav>
     <div class="tools"><span id="state">기록 로딩 중</span>
       <button class="btn primary" id="exportToggle" aria-expanded="false">내보내기 <span aria-hidden="true">⌄</span></button>
       <div id="downloadMenu" hidden>
+        <button data-view="report">리포트 미리보기</button>
         <button id="print">리포트 인쇄 · PDF 저장</button>
         <button id="csv">태스크·폴드 점수 CSV</button>
         <button id="json">평가 결과 JSON</button>
@@ -46,9 +44,14 @@
  <div id="loading" class="card hold" style="margin-top:28px">평가 기록을 불러오는 중입니다.</div>
  <div id="studio" hidden></div>
  <div id="home" hidden>
-    <div class="heading"><div><div class="kicker">EVALUATION OVERVIEW</div><h1>태스크별 성능</h1></div><div id="runInfo" class="muted"></div></div>
+    <div class="heading resultHead">
+      <div><h1>평가 결과</h1><div id="runInfo" class="muted"></div></div>
+      <div class="actions"><button class="btn" data-view="time"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="M10 5v5l3 2"/></svg>실행 시간</button>
+      <button class="btn" data-view="report"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 2h8l4 4v12H4z M11 2v5h5 M7 10h6 M7 14h6"/></svg>리포트</button></div>
+    </div>
     <div id="monitor"></div>
-    <div id="highlights"></div><div id="flow"></div><div id="timePair"></div>
+    <div id="highlights"></div><div id="timePair"></div>
+    <details id="flowPanel"><summary>평가 흐름 <small id="flowCount"></small></summary><div id="flow"></div></details>
     <section id="mbPanel" class="card">
       <div class="measure-head line">
        <div class="flex"><h2>Matbench</h2> <span id="mblabel" class="muted"></span></div>
@@ -58,16 +61,17 @@
        </div>
       </div>
       <div id="tableMain"></div>
-      <div class="baseNote" id="scaleNote"></div>
+      <details class="baseNote"><summary>점수 읽는 법</summary><p id="scaleNote"></p></details>
     </section>
     <div id="discoPanel"></div>
     <div id="refPanel"></div>
  </div>
  <div id="explorer" hidden></div>
+ <button id="resultBack" class="back noprint" data-view="overview" hidden>← 평가 결과</button>
  <div id="speed" hidden></div>
  <div id="paper" hidden></div>
  <div id="detail" hidden>
- <div class="detailnav"><button class="back" id="back">← 전체 성능</button><select id="tabs" aria-label="태스크 선택"></select>
+ <div class="detailnav"><button class="back" id="back">← 평가 결과</button><select id="tabs" aria-label="태스크 선택"></select>
  <button class="btn" id="points">예측 CSV ↓</button></div>
  <div class="heading">
     <div><div class="kicker" id="kicker"></div><h1 id="title">실행 준비 중</h1></div>
@@ -78,7 +82,7 @@
  <details id="history"><summary>진행 기록 <span id="nEvents" class="muted"></span></summary><div id="log"></div></details>
  <details id="details"><summary>실행 환경 및 평가 기준</summary><div id="provenance"></div></details>
  </div>
- <footer><span>MatFM Live &nbsp; / &nbsp; 연구용 로컬 실행 기록</span><span id="clock"></span></footer>
+ <footer><span>MatFM Live &nbsp; / &nbsp; 연구용 평가 도구</span><span id="clock"></span></footer>
 </main>
 <script id="events" type="application/json">%%EVENTS%%</script>
 <script id="checks" type="application/json">%%CHECKS%%</script>

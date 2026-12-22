@@ -10,6 +10,34 @@
       "devices": ["cpu", "cuda"]
     },
     {
+      "id": "mace_mpa",
+      "label": "MACE-MPA-0 · Medium",
+      "module": "examples.mace_mpa",
+      "suites": ["discovery"],
+      "devices": ["cpu", "cuda"]
+    },
+    {
+      "id": "mace_mp",
+      "label": "MACE-MP-0b3 · Medium",
+      "module": "examples.mace_mp",
+      "suites": ["discovery"],
+      "devices": ["cpu", "cuda"]
+    },
+    {
+      "id": "mattersim_1m",
+      "label": "MatterSim v1 · 1M",
+      "module": "examples.mattersim_1m",
+      "suites": ["discovery"],
+      "devices": ["cpu", "cuda"]
+    },
+    {
+      "id": "mattersim_5m",
+      "label": "MatterSim v1 · 5M",
+      "module": "examples.mattersim_5m",
+      "suites": ["discovery"],
+      "devices": ["cpu", "cuda"]
+    },
+    {
       "id": "composition",
       "label": "조성 기반 예제 · 체크포인트",
       "module": "examples.composition_weights",

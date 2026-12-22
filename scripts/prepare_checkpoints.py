@@ -31,6 +31,8 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, default=Path("checkpoints"))
     parser.add_argument("--only", choices=("composition", "chgnet"))
+    parser.add_argument("--include-legacy", action="store_true",
+                        help="Also export deprecated CHGNet 0.2.0 for reproducibility")
     args = parser.parse_args(argv)
     if args.only in (None, "composition"):
         from examples.composition_weights import export_periodic_pca
@@ -40,7 +42,11 @@ def main(argv=None):
     if args.only in (None, "chgnet"):
         from examples.chgnet_weights import export_stock
 
-        _write(args.out / "chgnet" / "chgnet-0.3.0.safetensors", export_stock())
+        versions = ["r2scan", "0.3.0"]
+        if args.include_legacy:
+            versions.insert(0, "0.2.0")
+        for version in versions:
+            _write(args.out / "chgnet" / f"chgnet-{version}.safetensors", export_stock(version))
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-# MatFM Live v0.3에서 Matbench v0.1 평가하기
+# MatFM Live에서 Matbench v0.1 평가하기
 
 기본 모델로 Matbench의 회귀 10개와 분류 3개 과제를 모두 실행했습니다. **공식 65개 폴드에서 테스트 예측 408,062건**을 기록했습니다. 여러 과제에 같은 물질이 등장할 수 있으므로 이 수치는 과제별 예측 건수의 합입니다. Matbench Discovery의 WBM 평가는 [별도 가이드](wbm.md)를 참고하세요.
 

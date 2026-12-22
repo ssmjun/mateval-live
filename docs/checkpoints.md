@@ -2,7 +2,7 @@
 
 ## 처음 사용하는 연구원
 
-이 저장소를 복제하고 프로젝트 루트에서 실행하세요. 두 번째 명령은 설치한 CHGNet의 기본 가중치를 Safetensors로 내보내고 주기율표로부터 원소 임베딩 두 개를 만듭니다. 같은 이름의 파일은 보존합니다.
+이 저장소를 복제하고 프로젝트 루트에서 실행하세요. 두 번째 명령은 설치한 CHGNet의 0.3.0과 r²SCAN 가중치를 Safetensors로 내보내고 주기율표로부터 원소 임베딩 두 개를 만듭니다. 같은 이름의 파일은 보존합니다.
 
 ```bash
 python -m pip install -e ".[all]"
@@ -17,6 +17,7 @@ python -m matfm_live studio --models models.json --checkpoints checkpoints
 | 파일 | 지원 범위 | 장치 |
 |---|---|---|
 | `checkpoints/chgnet/chgnet-0.3.0.safetensors` | Matbench 물성 예측기, WBM 일부 구조 최적화, MD 속도 | CPU 또는 CUDA |
+| `checkpoints/chgnet/chgnet-r2scan.safetensors` | Matbench 물성 예측기, WBM 구조·수렴률, MD 속도 | CPU 또는 CUDA |
 | `checkpoints/composition/periodic-pca-3.json` | Matbench 물성 예측기 | CPU |
 | `checkpoints/composition/periodic-pca-6.json` | Matbench 물성 예측기 | CPU |
 
@@ -24,11 +25,13 @@ python -m matfm_live studio --models models.json --checkpoints checkpoints
 
 ## 실제로 평가되는 것
 
-**CHGNet**은 [examples/chgnet_weights.py](../examples/chgnet_weights.py)에서 설치된 CHGNet 0.3.0을 사용해 모델을 구성한 뒤 선택한 파일의 모든 텐서를 검증하고 적용합니다. 파일은 전체 `state_dict`를 담은 8 MiB 이하의 Safetensors여야 합니다. 이름, 모양, 자료형이 기준과 일치해야 하고 모든 값이 유한해야 합니다. 새 모델이나 다른 학습 버전의 가중치를 올릴 때 학습에 쓴 그래프 구성과 모델 설정도 일치하는지 확인하세요.
+**CHGNet**은 [examples/chgnet_weights.py](../examples/chgnet_weights.py)에서 파일의 메타데이터에 맞춰 설치된 CHGNet을 사용해 모델을 구성한 뒤 선택한 파일의 모든 텐서를 검증하고 적용합니다. 파일은 전체 `state_dict`를 담은 8 MiB 이하의 Safetensors여야 합니다. 이름, 모양, 자료형이 기준과 일치해야 하고 모든 값이 유한해야 합니다. 새 모델이나 다른 학습 버전의 가중치를 올릴 때 학습에 쓴 그래프 구성과 모델 설정도 일치하는지 확인하세요.
 
-- **WBM**에서는 이 모델이 에너지·힘·응력을 계산하고 FIRE가 구조를 최적화합니다. 기본 모델과 모든 텐서가 같을 때만 이 예제는 MP2020 기준으로 안정성과 에너지 오차를 계산합니다. 변경된 가중치는 구조 점수와 수렴률을 평가합니다. 별도로 기준 에너지를 검증한 경우 [WBM 계산기 규약](wbm.md)에 맞춰 전용 어댑터를 등록하세요.
+- **WBM**에서는 이 모델이 에너지·힘·응력을 계산하고 FIRE가 구조를 최적화합니다. CHGNet 0.3.0과 모든 텐서가 같고 해당 버전으로 로드할 때만 이 예제는 MP2020 기준으로 안정성과 에너지 오차를 계산합니다. 변경된 가중치는 구조 점수와 수렴률을 평가합니다. 별도로 기준 에너지를 검증한 경우 [WBM 계산기 규약](wbm.md)에 맞춰 전용 어댑터를 등록하세요.
 - **Matbench**에서는 [examples/chgnet_probe.py](../examples/chgnet_probe.py)가 체크포인트를 고정하고 화학식 입력은 원소 벡터의 조성 가중평균, 구조 입력은 결정 벡터를 추출합니다. 과제별로 각 훈련 폴드 안에서 표준화와 선형 예측기를 새로 학습합니다. 점수는 이 조합의 성능입니다. 조성만 입력하는 과제에서는 원자 배치 차이를 구별할 수 없습니다. 사전학습 데이터가 평가 시료를 포함했는지도 별도 확인하세요.
 - **조성 모델**은 [examples/composition_weights.py](../examples/composition_weights.py)에서 118개 원소의 원자 번호·주기·족·블록 정보를 표준화하고 PCA로 만든 벡터를 사용합니다. 벡터별 평균과 표준편차를 원자 비율로 가중해 입력값으로 사용하며, 구조 입력에서도 조성만 사용합니다. 훈련 폴드마다 ExtraTrees 32개 트리로 새 예측기를 학습합니다. 예제 벡터를 만들 때 Matbench 시료나 정답은 읽지 않습니다. JSON의 `format`은 `element-embedding-v1`, `vectors`는 원자 번호 순으로 118행, 1~64열인 유한한 숫자 행렬입니다. 각 값의 절댓값은 10⁶ 이하, 파일은 1 MiB 이하여야 합니다.
+
+[MACE와 MatterSim을 추가하는 방법](public-models.md)도 확인하세요. CHGNet 0.2.0은 이전 결과를 재현할 때만 `--include-legacy`로 준비합니다.
 
 ## 자체 모델 연결
 
@@ -39,10 +42,11 @@ from pathlib import Path
 from safetensors.torch import save
 
 destination = Path("new-version.safetensors")
+version = "0.3.0"  # r²SCAN 계열의 경우 "r2scan"
 state = {name: value.detach().cpu().contiguous()
          for name, value in trained_model.state_dict().items()}
 with destination.open("xb") as stream:
-    stream.write(save(state))
+    stream.write(save(state, metadata={"chgnet_version": version}))
 ```
 
 다른 모델 계열에는 해당 구조와 전처리 방법을 아는 Python 모듈을 한 번 등록하세요. 파일 확장자만으로 모델 구조나 예측 가능한 물성을 판별할 수 없습니다. 모델 코드는 서버에서 import할 수 있는 비공개 모듈에 두고 설정은 `models.local.json`에 저장할 수 있습니다.

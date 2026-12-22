@@ -125,3 +125,19 @@ def snapshot(path, model_id, revision=None, *, parent=None):
                 out.write(chunk)
             check_file()
         yield copy, digest.hexdigest()
+
+
+def bind_device(factory, device):
+    """Allow fixed-weight ASE factories to opt in with a keyword-only device."""
+    import inspect
+    from functools import partial, update_wrapper
+
+    if factory is None:
+        return None
+    try:
+        param = inspect.signature(factory).parameters.get("device")
+    except (TypeError, ValueError):
+        return factory
+    if param and param.kind is inspect.Parameter.KEYWORD_ONLY:
+        return update_wrapper(partial(factory, device=device), factory)
+    return factory

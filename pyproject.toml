@@ -4,12 +4,14 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "matfm-live"
-version = "0.3.0"
+version = "0.4.0"
 description = "Run, inspect and replay local Matbench and WBM crystal benchmarks"
 requires-python = ">=3.11"
 readme = "README.md"
 
 [project.optional-dependencies]
+mace = ["mace-torch==0.3.17"]
+mattersim = ["mattersim==1.2.5"]
 reference = ["PyYAML>=6,<7"]
 matbench = ["ijson>=3.2,<4", "scikit-learn>=1.4,<2", "pymatgen>=2024.6,<2026", "numpy>=1.26,<3"]
 discovery = ["ase>=3.26,<4", "pymatgen>=2024.6,<2026", "numpy>=1.26,<3"]

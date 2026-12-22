@@ -1,6 +1,7 @@
 *.py[cod]
 __pycache__/
 .venv/
+.venv-*/
 venv/
 env/
 build/
@@ -50,3 +51,8 @@ wandb/
 *.json
 !models.json
 !matfm_live/data/matbench_audit.json
+
+*.model
+*.model.gz
+*.pth.tar
+*.pt2
