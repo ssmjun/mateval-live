@@ -1,10 +1,10 @@
 # CHGNet은 어떤 물질의 안정성을 잘못 예측했을까?
 
-![산화물 96개의 F1과 MAE 순위를 비교하고, 틀린 물질의 3D 구조와 DFT 기준을 확인하는 25초 영상](media/results-guide.webp)
+![MAE 32.5280 meV/atom과 다음 목표를 확인하고, 오판한 산화물의 3D 구조를 분석하는 29초 영상](media/results-mae-3b60ac01ac.webp)
 
 **[설치 없이 써 보기 (ZIP)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatFM-Live-Preview.zip)**
 
-압축을 풀고 `MatFM-Live-Preview.html`을 열면 영상 속 96개 물질의 3D 구조와 모델 순위를 확인할 수 있습니다. 오른쪽 위에서 **다크 모드**를 켜거나 끌 수 있어요.
+압축을 풀고 `MatFM-Live-Preview.html`을 열면 영상 속 96개 물질의 3D 구조와 모델 순위를 확인할 수 있습니다.
 
 ## 평가 결과
 
@@ -61,7 +61,7 @@ MAE를 **2.5280 meV/atom** 더 낮추면 다음 목표인 30 meV/atom에 도달�
 <details>
 <summary>영상과 소규모 예제 내려받기</summary>
 
-- [결과 분석 영상 (25초, 1440p MP4)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatFM-Results.mp4)
+- [결과 분석 영상 (29초, 1440p MP4)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatFM-Results.mp4?v=53147cdac7)
 - [산화물 3개 리포트 (ZIP)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatFM-Example.zip)
 
 </details>
