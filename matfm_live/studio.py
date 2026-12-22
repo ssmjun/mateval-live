@@ -416,6 +416,20 @@ class Studio:
             done = rec["status"] != "running"
             elapsed = rec.get("elapsed", 0) if done else round(time.monotonic()-self.started, 3)
             checks = (_json(run / "scores.json") if done else None) or dict(log.checks)
+            # Older sample runs predate the comparison table. Replay their audited
+            # journal for this view without modifying any saved experiment files.
+            upgraded = False
+            if done:
+                for key, current in log.checks.items():
+                    saved = checks.get(key)
+                    if (current.get("scope") in ("wbm_subset", "wbm_sample")
+                            and isinstance(saved, dict) and not saved.get("comparison")
+                            and saved.get("status") == current.get("status") == "complete"
+                            and saved.get("metrics") == current.get("metrics")
+                            and saved.get("n") == current.get("n")
+                            and current.get("comparison")):
+                        checks[key] = current
+                        upgraded = True
             extra = dict(md=_json(run / "md-timing.json"), measuring=_json(run / "md-progress.json"))
             if done:
                 md_error = _json(run / "md-error.json")
@@ -426,12 +440,27 @@ class Studio:
             end = after + 8192
             more = len(log.events) > end
             result = dict(rows=log.events[after:end], checks={} if more else checks,
-                          more=more, done=done and not more, elapsed=elapsed,
+                          more=more, done=done and not more, elapsed=elapsed, upgraded=upgraded,
                           status=rec["status"], extra=extra,
                           report_available=done and (run / "report.html").is_file())
             if rec["status"] in ("failed", "interrupted"):
                 result["error"] = "실행이 중단되었거나 일부 과제가 실패했습니다. 로컬 터미널의 기록을 확인하세요."
             return result
+
+    def upgraded_html(self, run_id):
+        """Rebuild older HTML only when its journal supports the new comparison."""
+        with self.lock:
+            events = self.events(run_id, 0)
+            if not events['upgraded']:
+                return None
+            # The API pages events. Use the entire journal for the portable report.
+            rows = self.cache[run_id].events[:]
+            checks = dict(self.cache[run_id].checks)
+        if not all(checks.get(k, {}).get("status") == r.get("status")
+                   and checks[k].get("metrics") == r.get("metrics")
+                   for k, r in events["checks"].items() if isinstance(r, dict)):
+            return None
+        return page(rows, reports=events['checks'], reference=events['extra']).encode()
 
     def stop(self):
         with self.lock:
@@ -527,7 +556,8 @@ def serve(root, registry=None, port=0, checkpoints=Path("checkpoints"), *,
                 name, mime = _DOWNLOAD[endpoint]
                 file = studio.root / run_id / name
                 if not file.parent.is_symlink() and not file.is_symlink() and file.is_file():
-                    return self.send_data(200, file.read_bytes(), mime, run_id + "-" + name)
+                    upgraded = studio.upgraded_html(run_id) if endpoint == "report" else None
+                    return self.send_data(200, upgraded or file.read_bytes(), mime, run_id + "-" + name)
             return self.send_data(404, {"error": "Not available"})
 
         def handle_request(self):

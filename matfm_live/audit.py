@@ -202,6 +202,15 @@ def evaluate(events):
         from .ranking import compare
         if comparison := compare(result):
             result['comparison'] = comparison
+            if comparison.get("provisional"):
+                from .subset import matched_comparison
+                matched = matched_comparison(result, events)
+                if matched is not None:
+                    comparison['matched'] = matched
+                    comparison['primary'] = 'matched_f1'
+                    comparison['ranks']['matched_f1'] = {
+                        k: matched[k] for k in ('rank', 'total', 'peers', 'tied', 'score')
+                    }
         if 't' in events[-1] and meta.get('t') is not None:
             result['elapsed_s']=round(events[-1]['t']-meta['t'],4)
     except (TypeError,ValueError,OverflowError,KeyError,IndexError,ZeroDivisionError,ImportError) as exc:

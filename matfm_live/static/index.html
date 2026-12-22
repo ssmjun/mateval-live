@@ -52,6 +52,7 @@
     <div id="monitor"></div>
     <div id="highlights"></div><div id="timePair"></div>
     <details id="flowPanel"><summary>평가 흐름 <small id="flowCount"></small></summary><div id="flow"></div></details>
+    <div id="discoPanel"></div>
     <section id="mbPanel" class="card">
       <div class="measure-head line">
        <div class="flex"><h2>Matbench</h2> <span id="mblabel" class="muted"></span></div>
@@ -63,9 +64,14 @@
       <div id="tableMain"></div>
       <details class="baseNote"><summary>점수 읽는 법</summary><p id="scaleNote"></p></details>
     </section>
-    <div id="discoPanel"></div>
     <div id="refPanel"></div>
  </div>
+ <dialog id="rankDialog" aria-labelledby="rankDialogTitle">
+   <div class="line"><h2 id="rankDialogTitle">표본 순위표</h2><form method="dialog"><button class="btn">닫기</button></form></div>
+   <p id="rankCaption"></p>
+   <div class="rankScroll" tabindex="0" aria-label="모델별 순위"><table><thead><tr><th>순위</th><th>모델</th><th>F1</th></tr></thead><tbody id="rankRows"></tbody></table></div>
+   <small>같은 물질의 공개 예측을 다시 채점했습니다. 모델별 최적화 조건은 다를 수 있습니다.</small>
+ </dialog>
  <div id="explorer" hidden></div>
  <button id="resultBack" class="back noprint" data-view="overview" hidden>← 평가 결과</button>
  <div id="speed" hidden></div>

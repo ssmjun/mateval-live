@@ -63,7 +63,11 @@ class RelaxationTests(unittest.TestCase):
         report = evaluate(json.loads(json.dumps(events, allow_nan=False)))
         self.assertEqual(report["status"], "complete", report.get("reason"))
         self.assertEqual(report["scope"], "wbm_sample")
-        self.assertNotIn("comparison", report)
+        if report["metrics"]["f1"] is None:
+            self.assertNotIn("comparison", report)
+        else:
+            self.assertTrue(report["comparison"]["provisional"])
+            self.assertEqual(set(report["comparison"]["ranks"]), {"sample_f1"})
         self.assertEqual(report["metrics"]["failed"], 1)
         self.assertEqual(report["metrics"]["missing_preds"], 1)
         self.assertEqual(report["metrics"]["matched"], 1)

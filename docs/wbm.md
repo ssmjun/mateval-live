@@ -4,11 +4,21 @@
 
 | 선택 | 물질 수 | 용도 | [예상 순위](ranking.md) |
 |---|---:|---|---|
-| 예제 · 산화물 | 1~96 | 내장 산화물로 3D 경로 확인 | 없음 |
-| 일부 · 직접 지정 | 1~256,962 | 시드 42로 중복 없이 추출하고 WBM 순서로 평가 | 없음 |
+| 예제 · 산화물 | 1~96 | 내장 산화물로 3D 경로 확인 | 표본 내 참고 순위 |
+| 일부 · 직접 지정 | 1~256,962 | 시드 42로 중복 없이 추출하고 WBM 순서로 평가 | 표본 내 참고 순위 |
 | 전체 | 256,963 | WBM 전체와 고유 원형 215,488개를 함께 채점 | 지표별 표시 |
 
-**전체**의 범위는 WBM 안정성 예측과 결정 구조 최적화입니다. 포논·열전도도, MD 정확도, 이원자 분자 평가는 별도 과제입니다. [MD 속도 측정](md.md)은 실행 시간과 모의 물리 시간을 기록합니다.
+## 어떤 과제를 실행하나
+
+MatFM Live는 [Matbench Discovery의 다섯 영역](https://github.com/janosh/matbench-discovery/blob/d7c6d09395f2267aaf447d645d45e7b22e1b6508/matbench_discovery/modeling-tasks.yml) 중 **결정 안정성과 구조 최적화**를 한 번의 WBM 완화 경로로 평가합니다. **전체**를 선택하면 이 두 과제에 필요한 WBM 물질을 전부 사용합니다. **평가 결과 → 세부 지표와 평가 기준**에서 실제 채점한 영역을 확인하세요.
+
+| 공식 평가 영역 | MatFM Live 실행 범위 |
+|---|---|
+| 결정 안정성 예측 | 초기 구조에서 출발해 최종 에너지로 DFT 기준 hull 거리를 계산합니다. 에너지 기준이 맞는 모델에서 F1과 에너지 오차를 채점합니다. |
+| 구조 최적화 | 최종 구조와 DFT 구조의 RMSD AUC를 계산합니다. 표본과 전체 실행은 대칭성도 비교합니다. |
+| 포논·열전도도 | [PhononDB-PBE 103개](https://github.com/janosh/matbench-discovery/blob/d7c6d09395f2267aaf447d645d45e7b22e1b6508/site/src/routes/benchmarks/phonons/+page.svelte)는 실행하지 않습니다. |
+| 분자동역학 | [속도 측정 옵션](md.md)은 10·80원자 셀의 NVE 실행 시간과 물리 시간을 기록합니다. [공식 MD](https://github.com/janosh/matbench-discovery/blob/d7c6d09395f2267aaf447d645d45e7b22e1b6508/site/src/routes/benchmarks/md/+page.svelte)의 NVT 궤적 평가와 CMDS 채점은 지원하지 않습니다. |
+| 이원자 분자 | [PBE·r²SCAN 기준 곡선](https://github.com/janosh/matbench-discovery/blob/d7c6d09395f2267aaf447d645d45e7b22e1b6508/site/src/lib/diatomics-dft.readme.md)을 채점하지 않습니다. |
 
 ## 터미널에서 실행하기
 

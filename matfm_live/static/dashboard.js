@@ -146,12 +146,12 @@ function render(){
 }
 function cardSummary(){
   const finished=mbs().filter(ready),n=unique(finished.map(taskID)).length,totalTasks=unique(mbs().map(taskID)).length;
-  const dev=wbms().find(ready)||wbms()[0], dr=dev?reportOf(dev):null;
+
   const worst=[...finished].sort((a,b)=>reportOf(b).scaled_error-reportOf(a).scaled_error)[0];
   const sample=extra.md?.cases[0];
   const c=extra.check?.cases?.find(a=>a.atoms===sample?.atoms&&a.dt_fs===sample?.dt_fs&&a.steps>sample.steps)||sample;
   const info=[];
-  if(mbs().length){
+  if(mbs().length>1&&!wbms().length){
     info.push(`<div class="overviewCard"><div class="overline">Matbench 완료</div><div class="big">${n}<small> / ${totalTasks} 과제</small></div>
        <div class="ticks">${Array.from({length:totalTasks},(_,i)=>'<i class="'+(i<n?'yes':'')+'"></i>').join('')}</div>
        <div class="footnote">${number(finished.reduce((s,j)=>s+reportOf(j).n,0))}개 예측 · ${finished.length*5}개 폴드</div></div>`);
@@ -162,18 +162,11 @@ function cardSummary(){
       <div class="footnote">${hi>1?'기준 오차보다 '+fixed(100*(hi-1),1)+'% 큼':'기준 오차의 '+fixed(hi*100,1)+'%'}</div></button>`);
     }
   }
-  if(dev){
-    const unique=dr.comparison?.ranks?.unique_prototypes;
-    info.push(`<button data-job="${ix(dev)}" class="overviewCard linkcard"><div class="overline">Discovery · ${wbmScopeText(dev)} <span>↗</span></div>
-      <div class="big">${unique?fixed(unique.score,3)+'<small> 고유 원형 F1 ↑</small>':fixed(dr.metrics.rmsd_auc,4)+'<small> RMSD AUC ↑</small>'}</div>
-      <div class="mainlabel">${unique?'예상 '+(unique.tied?'공동 ':'')+unique.rank+'위 / '+unique.total:ready(dev)?(dr.energy_compatible?'안정성 F1 '+fixed(dr.metrics.f1,3):'수렴률 '+metricVal('convergence',dr.metrics.convergence)):statusNames[dr.status]}</div>
-      <div class="footnote">${unique?esc(dr.comparison.as_of)+' · 힘 예측 모델 기준':wbmScopeText(dev)+' · '+number(dev.task.total||dev.queued?.limit||0)+'개'}</div></button>`);
-  }
   if(c)info.push(`<button class="overviewCard linkcard timed" data-view="time">
       <div class="overline">MD · 스텝당 실측 평균 <span>↗</span></div><div class="big">${fixed(c.mean_s,3)}<small> 초/step</small></div>
       <div class="mainlabel">${+c.atoms}개 원자 · ${esc(String(extra.md.device).toUpperCase())}</div>
       <div class="footnote">${number(c.steps)}스텝 실측 ${fixed(c.measured_wall_s,2)}초 · Δt ${+c.dt_fs} fs</div></button>`);
-  else{
+  else if(mbs().length>1&&!wbms().length){
     const slow=items().filter(x=>ready(x)&&duration(x)!=null).sort((a,b)=>duration(b)-duration(a))[0];
     if(slow)info.push(`<button class="overviewCard linkcard timed" data-view="time"><div class="overline">최장 소요 과제 <span>↗</span></div>
     <div class="big">${formatTime(duration(slow),true)}</div><div class="mainlabel">${esc(taskName(slow))}</div><div class="footnote">실행 시간 자세히 보기</div></button>`);
@@ -184,13 +177,15 @@ function overview(){
   const list=mbs(),all=items(),error=all.filter(j=>['skipped','failed','invalid','partial'].includes(reportOf(j).status)).length;
   const names=unique(all.map(j=>presetNames[j.meta.model]||j.meta.checkpoint||modelName(j)).filter(Boolean));
   const device=unique(all.map(j=>j.meta.device?.toUpperCase()).filter(Boolean));
-  $('runInfo').textContent=[names.join(' · '),device.join(' / '),error?'미완료 '+error+'건':''].filter(Boolean).join('  ·  ');
+  const elapsed=all.length===1&&ready(all[0])?formatTime(duration(all[0])):'';
+  $('runInfo').textContent=[names.join(' · '),device.join(' / '),elapsed,error?'미완료 '+error+'건':''].filter(Boolean).join('  ·  ');
   $('flowCount').textContent=all.filter(ready).length+' / '+all.length+' 완료';
   if(!flowInitialized&&all.length){
     $('flowPanel').open=fetching||!!error;flowInitialized=true;
   }
   if(error)$('flowPanel').open=true;
   $('highlights').innerHTML=cardSummary();
+  $('highlights').hidden=!$('highlights').childElementCount;
   $('flow').innerHTML=runFlow();
   $('monitor').innerHTML=liveBlock();
   $('timePair').innerHTML=mdStatic();
@@ -198,7 +193,9 @@ function overview(){
   $('mblabel').textContent='v0.1   ·   공식 5개 분할';
   $('scaleNote').innerHTML='표시된 예상 순위는 해당 날짜에 공개된 같은 과제·지표의 점수와 내 결과를 합친 비교입니다. 분류 ROC AUC는 확률을 제출한 모델만 포함합니다. 주요 오류에서 최대 절대 오차가 발생한 시료나 분류 오판 건수를 선택하면 물질별 결과가 열립니다. 상대 오차는 <b>1.0이 기준</b>이며 작을수록 좋습니다. 회귀는 MAE ÷ 전체 정답의 평균 절대편차(MAD), 분류는 (1 − 균형 정확도) ÷ 0.5입니다. 행을 누르면 개별 예측과 폴드별 결과가 열립니다.';
   drawTable();
+  const expanded=new Set([...$('discoPanel').querySelectorAll('[data-scope][open]')].map(el=>el.dataset.scope));
   $('discoPanel').innerHTML=wbms().map(j=>disco(j,false)).join('');
+  for(const el of $('discoPanel').querySelectorAll('[data-scope]'))el.open=expanded.has(el.dataset.scope);
   $('refPanel').innerHTML=referenceCard();
 }
 function drawTable(){
@@ -243,29 +240,71 @@ function rankBadge(report,key,label=''){
   const comp=report?.comparison,r=comp?.ranks?.[key];if(!r)return '';
   return `<div class="rankBadge">${esc(label)} 예상 ${r.tied?'공동 ':''}${r.rank}위 / ${r.total}<small>${esc(comp.as_of)} 기준 · 공개 ${r.peers}개 + 내 결과</small></div>`;
 }
+function rankText(r){
+  return (r.tied?'공동 ':'')+number(r.rank)+'위';
+}
+function wbmHeadline(j,print){
+  const a=reportOf(j),v=a.metrics,c=a.comparison;
+  const part=a.scope==='wbm_subset'||a.scope==='wbm_sample', matched=c?.matched;
+  const r=matched||(part?c?.ranks?.sample_f1:c?.ranks?.unique_prototypes);
+  const ranked=r&&Number.isFinite(r.score);
+  const structure=!a.energy_compatible;
+  const label=structure?'구조 일치도 · RMSD AUC':part?'안정성 F1':'고유 원형 F1';
+  const score=structure?v.rmsd_auc:part?v.f1:a.discovery?.unique_prototypes?.F1;
+  const value=Number.isFinite(score)?fixed(score,4):'—';
+  const context=matched?'같은 물질 '+number(a.n)+'개로 공개 모델 '+number(r.peers)+'개와 비교했어요.':
+    ranked?(part?'표본 F1을 공개 모델의 고유 원형 점수와 비교했어요.':'고유 원형 215,488개로 공개 모델 '+number(r.peers)+'개와 비교했어요.'):
+    structure?'에너지 기준이 달라 안정성은 채점하지 않았어요.':
+    !Number.isFinite(score)?((v.tp+v.fp)===0?'안정으로 예측한 물질이 없어 F1을 표시할 수 없어요.':'안정 물질이 없어 F1을 표시할 수 없어요.'):
+    '공개 모델과 비교할 수 있는 기록이 없어요.';
+  return `<div class="wbmHeadline">
+    <div class="wbmTop">
+    ${ranked?`<div><span>${part?'참고 순위':'예상 순위'}</span>
+      <div class="wbmRank">${rankText(r)}<small> / ${number(r.total)}</small></div></div>`:''}
+    <div><span>${label}</span><div class="wbmValue">${value}</div></div>
+    ${structure?`<div><span>수렴률</span><div class="wbmValue">${fmt(a,'convergence')}</div></div>`:''}
+    </div>
+    <p>${context}</p>
+    ${ranked?`<div class="rankMeta">${matched&&!print?`<button class="boardOpen" data-board="${ix(j)}">순위표 보기 <span aria-hidden="true">›</span></button>`:''}
+      <small>${esc(c.as_of)} 기준${part?' · 부분 평가':''}</small></div>`:''}
+    </div>`;
+}
+function showBoard(j){
+  const a=reportOf(j), c=a.comparison, r=c?.matched;
+  if(!r)return;
+  const rows=[...r.models,{name:'내 결과',rank:r.rank,score:r.score,current:true}];
+  rows.sort((a,b)=>a.rank-b.rank||Number(!!b.current)-Number(!!a.current));
+  $('rankCaption').textContent=wbmScopeText(j)+' '+number(a.n)+'개 · 공개 모델 '+number(r.peers)+'개 + 내 결과 · '+c.as_of;
+  const name=j.meta.checkpoint||modelName(j);
+  $('rankRows').innerHTML=rows.map((m,i)=>{
+    const tie=rows[i-1]?.rank===m.rank||rows[i+1]?.rank===m.rank;
+    return `<tr${m.current?' class="myRow" aria-current="true"':''}><td>${tie?'공동 ':''}${number(m.rank)}위</td><td>${m.current?'내 결과 · '+esc(name):esc(m.name)}</td><td>${fixed(m.score,4)}</td></tr>`;
+  }).join('');
+  const dialog=$('rankDialog');dialog.showModal();
+  const list=dialog.querySelector('.rankScroll'),me=list.querySelector('.myRow');
+  list.scrollTop=me.offsetTop-list.clientHeight/2+me.offsetHeight/2;
+}
 function disco(j,print){
-  const a=reportOf(j),v=a.metrics,yes=ready(j), t=j.task, scope=t.scope||j.meta.wbm_scope;
-  const official=scope==='full'||scope==='sample';
-  const labels=print?['f1','precision','recall','accuracy','daf','mae','rmse','rmsd_auc','convergence']:
-    a.energy_compatible?['f1','mae','rmsd_auc','convergence']:['rmsd_auc','convergence'];
-  const u=a.discovery?.unique_prototypes;
-  const protocol=official?'최대 500스텝 · '+forceTolerance(t)+' eV/Å':'예제 · 구조당 '+(a.steps||t.steps||0)+'회';
-  const undefinedF1=official&&yes&&a.energy_compatible&&v.f1==null?
-    (v.tp+v.fp===0?'안정으로 예측한 물질이 없어 F1을 표시하지 않습니다. ':'DFT 기준 안정 물질이 없어 F1을 표시하지 않습니다. '):'';
-  const note=undefinedF1+(scope==='full'?
-    '힘 예측 모델과 비교합니다. 동점은 공동 순위로 표시합니다. <a target="_blank" rel="noopener noreferrer" href="https://matbench-discovery.materialsproject.org/?sort=-F1">공식 F1 표 · Unique Prototypes ↗</a>':
-    '전체 WBM에서만 순위를 비교합니다.');
-  const ranking=yes&&a.comparison?`<div class="rankBand">${rankBadge(a,'unique_prototypes','고유 원형 F1 · '+fixed(u?.F1,3))}${rankBadge(a,'full_test_set','전체 F1')}${rankBadge(a,'rmsd_auc','RMSD AUC')}</div>`:'';
-  return `<section class="card disco"><div class="line"><div><h2>Matbench Discovery ${pill(wbmScopeText(j),scope==='full'?'':'neutral')}</h2><p class="muted">${esc(modelName(j))} · ${yes?number(a.n)+'개 · '+protocol+' · '+number(a.calls)+'회 평가 · '+formatTime(duration(j)):esc(a.reason||statusNames[a.status])}</p></div>
-  <div class="flex noprint"><button data-samples="${ix(j)}" class="jump">물질별 분석 ↗</button><button data-job="${ix(j)}" class="btn">구조와 결과 보기 ↗</button></div></div>
-  ${yes?`<div class="discoNums">${labels.map(k=>`<div><small>${scope==='full'&&k==='f1'?'전체 F1 ↑':mLabels[k]}${k==='mae'||k==='rmse'?' (meV/atom)':''}</small><b>${fmt(a,k)}</b></div>`).join('')}</div>
-    <div class="line grayline"><span>구조 매칭 ${number(v.matched)} · 수렴 ${number(v.n_converged)} / ${number(a.n)}개</span><span>${u?'고유 원형 F1 '+fixed(u.F1,4)+' · '+number(u.TP+u.TN+u.FP+u.FN)+'개':a.energy_compatible?'':'에너지 기준 미확인 · 안정성 미평가'}</span></div>${ranking}
-    <div class="rankNote">${note}</div>`:''}
-  ${!print?wbmOutcomeLinks(j):yes&&a.energy_compatible?'<p>TP '+v.tp+' · FP '+v.fp+' · FN '+v.fn+' · TN '+v.tn+' · 누락 '+(v.missing_preds||0)+'</p>':''}
-  ${print?'':'<details class="scopeNote"><summary>평가 범위 및 추가 지표</summary>'+discoveryScope(j)}
-  ${!print&&yes&&a.energy_compatible?'<div class="discoNums">'+['precision','recall','accuracy','daf','rmse',...(official?['r2']:[])].map(k=>'<div><small>'+mLabels[k]+'</small><b>'+fmt(a,k)+'</b></div>').join('')+'</div>':''}
-  ${Object.entries(a.symmetry||{}).map(([key,x])=>'<p class="muted">'+esc(key)+' · 공간군 일치 '+metricVal('convergence',x.symmetry_match)+' · 유지 '+metricVal('convergence',x.symmetry_preservation)+' · 복원 '+metricVal('convergence',x.symmetry_recovery)+'</p>').join('')}
-  <p class="muted">에너지 오차 단위는 meV/atom입니다. ${official?'DFT 기준 hull을 사용합니다. 에너지 예측이 누락되거나 이상치인 경우 공식 분류는 불안정으로 처리하며 회귀 오차에서는 제외합니다.':'산화물 예제는 고정 횟수로 최적화합니다.'}</p>${print?'':'</details>'}</section>`;
+  const a=reportOf(j),v=a.metrics,yes=ready(j),t=j.task,scope=t.scope||j.meta.wbm_scope;
+  const standard=scope==='full'||scope==='sample',c=a.comparison;
+  const protocol=standard?'FIRE 최대 500스텝 · '+forceTolerance(t)+' eV/Å':'구조당 '+number(a.steps||t.steps||0)+'회';
+  const title=`<div class="line discoHead"><h2>Matbench Discovery ${pill(wbmScopeText(j)+(yes?' · '+number(a.n)+'개':''),'neutral')}</h2>
+    ${print?'':`<button data-job="${ix(j)}" class="openStructure">구조 보기 <span aria-hidden="true">›</span></button>`}</div>`;
+  if(!yes)return `<section class="card disco">${title}<p class="muted">${esc(a.reason||statusNames[a.status])}</p>${print?'':wbmOutcomeLinks(j)}</section>`;
+  const labels=a.energy_compatible?['mae','rmsd_auc','convergence','precision','recall','accuracy','daf','rmse',...(standard?['r2']:[])]:[];
+  if(scope==='full'&&a.energy_compatible)labels.unshift('f1');
+  const nums=labels.length?`<div class="discoNums">${labels.map(k=>`<div><small>${k==='f1'?'전체 F1 ↑':mLabels[k]}${k==='mae'||k==='rmse'?' (meV/atom)':''}</small><b>${fmt(a,k)}</b></div>`).join('')}</div>`:'';
+  const compare=c?.ranks?.sample_f1;
+  const reference=compare?`<p class="rankNote">${c.matched?'공개 모델의 예측도 같은 물질만 골라 다시 채점했습니다. 최적화 조건은 모델마다 다릅니다. ':''}이 표본의 F1을 <a target="_blank" rel="noreferrer" href="https://matbench-discovery.materialsproject.org/?sort=-F1">공식 고유 원형 F1 표</a>에 그대로 대입하면 ${rankText(compare)} / ${compare.total}입니다. 평가 대상이 달라 전체 순위로 해석할 수 없습니다.</p>`:
+    scope==='full'?`<div class="rankBand">${rankBadge(a,'full_test_set','전체 F1')}${rankBadge(a,'rmsd_auc','RMSD AUC')}</div><p class="rankNote"><a target="_blank" rel="noreferrer" href="https://matbench-discovery.materialsproject.org/?sort=-F1">공식 F1 표 ↗</a> · 고유 원형 · 힘 예측 모델 · 동점은 공동 순위입니다.</p>`:'';
+  const body=`<div class="wbmBody">${wbmHeadline(j,print)}${print?'':wbmSummary(j)}</div>`;
+  const detail=`${discoveryScope(j)}${nums}
+    <p class="muted">${esc(modelName(j))} · ${protocol} · 총 ${number(a.calls)}회 평가 · ${formatTime(duration(j))} · 구조 매칭 ${number(v.matched)}개 · 수렴 ${number(v.n_converged)}개</p>
+    ${reference}
+    ${Object.entries(a.symmetry||{}).map(([key,x])=>'<p class="muted">'+esc(key)+' · 공간군 일치 '+metricVal('convergence',x.symmetry_match)+' · 유지 '+metricVal('convergence',x.symmetry_preservation)+' · 복원 '+metricVal('convergence',x.symmetry_recovery)+'</p>').join('')}
+    ${standard&&a.energy_compatible?'<p class="muted">누락·이상치는 분류 점수에서 불안정 예측으로 집계하고 회귀 오차와 네 가지 직접 판정에서 제외합니다.</p>':''}`;
+  const counts=print&&a.energy_compatible?' <p>TP '+v.tp+' · FP '+v.fp+' · FN '+v.fn+' · TN '+v.tn+' · 누락 '+(v.missing_preds||0)+'</p>':'';
+  return `<section class="card disco">${title}${body}${counts}${print?detail:`<details class="scopeNote" data-scope="${ix(j)}"><summary>세부 지표와 평가 기준</summary>${detail}</details>`}</section>`;
 }
 function referenceCard(){
   const card=extra.card;
@@ -444,6 +483,8 @@ function menu(on){$('downloadMenu').hidden=!on;$('exportToggle').setAttribute('a
 document.addEventListener('click',e=>{
   if(e.target.closest('#exportToggle')){menu($('downloadMenu').hidden);return}
   menu(false);
+  const board=e.target.closest('[data-board]');
+  if(board){showBoard(items()[+board.dataset.board]);return}
   const focus=e.target.closest('[data-samples]');
   if(focus){openExplorer(+focus.dataset.samples,focus.dataset.outcome);return}
   const target=e.target.closest('[data-view],[data-job],[data-steps],[data-case],[data-kind],[data-run]');

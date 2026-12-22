@@ -19,6 +19,13 @@ def full_report():
                 metrics={"rmsd_auc": .61603})
 
 
+def oxide_report():
+    # Counts from the 96-oxide CHGNet preview.
+    return dict(status="complete", kind="discovery", scope="wbm_subset",
+                energy_compatible=True, n=96, steps=80, calls=7680,
+                metrics=dict(f1=.8, tp=8, fp=2, fn=2, tn=84, rmsd_auc=.60068))
+
+
 class RankingTests(unittest.TestCase):
     def test_matbench_lower_is_better_and_rounding_preserves_ties(self):
         comp = compare(matbench("matbench_steels", mae=78.95991))
@@ -77,6 +84,40 @@ class RankingTests(unittest.TestCase):
         report["discovery"]["unique_prototypes"]["F1"] = .94
         tied = compare(report)["ranks"]["unique_prototypes"]
         self.assertEqual((tied["rank"], tied["tied"]), (1, 3))
+
+    def test_oxide_f1_is_contextual_only(self):
+        comparison = compare(oxide_report())
+        self.assertTrue(comparison["provisional"])
+        self.assertEqual(comparison["primary"], "sample_f1")
+        self.assertEqual(comparison["sample_n"], 96)
+        self.assertEqual(comparison["reference_metric"], "unique_prototypes")
+        self.assertEqual(set(comparison["ranks"]), {"sample_f1"})
+        rank = comparison["ranks"]["sample_f1"]
+        self.assertEqual((rank["score"], rank["rank"], rank["total"]), (.800, 42, 58))
+        self.assertEqual((rank["peers"], rank["tied"]), (57, 0))
+        tied = oxide_report() | dict(metrics=dict(f1=.94, tp=47, fp=3, fn=3, tn=43))
+        top = compare(tied)["ranks"]["sample_f1"]
+        self.assertEqual((top["rank"], top["tied"]), (1, 3))
+        self.assertNotIn("provisional", compare(full_report()))
+        self.assertNotIn("provisional", compare(matbench("matbench_steels", mae=78.)))
+
+    def test_single_oxide_and_zero_are_allowed_when_defined(self):
+        one = oxide_report() | dict(n=1, calls=80)
+        one["metrics"] = dict(f1=0., tp=0, fp=1, fn=0, tn=0)
+        self.assertEqual(compare(one)["ranks"]["sample_f1"]["rank"], 58)
+        one["metrics"] = dict(f1=1., tp=1, fp=0, fn=0, tn=0)
+        self.assertEqual(compare(one)["ranks"]["sample_f1"]["rank"], 1)
+
+    def test_reject_invalid_preview_context(self):
+        for value in (None, math.nan, math.inf, False, -1., 1.1, "0.8"):
+            report = oxide_report()
+            report["metrics"]["f1"] = value
+            self.assertEqual(compare(report), {})
+        for update in (dict(n=0), dict(n=97), dict(n=96.), dict(n=True), dict(n=95),
+                       dict(calls=0), dict(reference_sha256=FULL_REFERENCE_SHA256),
+                       dict(energy_compatible=False), dict(kind="classification"),
+                       dict(metrics={"f1": .8}), dict(status="partial")):
+            self.assertEqual(compare(oxide_report() | update), {})
 
     def test_no_rank_for_partial_or_unverified_reports(self):
         for status in ("partial", "failed", "invalid", "skipped"):

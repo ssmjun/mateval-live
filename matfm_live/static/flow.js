@@ -80,9 +80,9 @@ function diagnosticLink(j){
 function discoveryScope(j){
   const r=reportOf(j);
   const parts=[
-   ['구조 최적화',ready(j)?'WBM '+r.n+'개':statusNames[r.status]],
-   ['안정성',ready(j)?(r.energy_compatible?'WBM '+r.n+'개':'기준 미확인'):statusNames[r.status]],
-   ['포논·열전도도','미평가'],['MD 정확도','미평가'],['이원자 분자','미평가']
+   ['결정 안정성',r.energy_compatible?'WBM '+number(r.n)+'개':'에너지 기준 미확인'],
+   ['구조 최적화',r.symmetry?'구조·대칭성':'구조 일치도'],
+   ['포논·열전도도','미평가'],['분자동역학',extra.md?'속도만 측정':'미평가'],['이원자 분자','미평가']
   ];
   return `<div class="scopeGrid">${parts.map(([a,b])=>'<div>'+a+'<small>'+esc(b)+'</small></div>').join('')}</div>`;
 }

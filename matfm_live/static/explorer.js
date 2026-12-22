@@ -62,6 +62,20 @@
     return ['sample','full'].includes(j.task.scope)&&
       (reportOf(j).energy_compatible??['mp2020','mp_raw'].includes(j.crystals[0]?.energy_convention));
   }
+  // Keep the overview actionable without duplicating the full analyzer.
+  window.wbmSummary = j => {
+    const counts=wbmTally(j);
+    if(!counts.done||reportOf(j).status==='invalid')return '';
+    const link=(key,title=labels[key])=>`<button data-samples="${ix(j)}" data-outcome="${key}"><span>${title}</span><b>${number(counts[key])}<span aria-hidden="true">›</span></b></button>`;
+    const group=(key,a,b)=>`<div class="outcomeGroup ${key}">${link(key)}${link(a)}${link(b)}</div>`;
+    const extras=['failed','excluded','unscored'].filter(key=>counts[key]);
+    const decisions=counts.correct+counts.wrong;
+    return `<div class="outcomeSummary">
+      ${decisions?group('wrong','fp','fn')+group('correct','tp','tn'):''}
+      ${extras.length?'<div class="outcomeExtras">'+extras.map(k=>link(k)).join('')+'</div>':''}
+      ${!decisions&&counts.unscored?'<button class="btn" data-samples="'+ix(j)+'">물질별 구조 보기 ›</button>':''}
+    </div>`;
+  };
   window.wbmOutcomeLinks = j => {
     const tally=wbmTally(j);
     return !tally.done||reportOf(j).status==='invalid'?'':outcomePanel(tally,usesOfficialEnergy(j),ix(j));

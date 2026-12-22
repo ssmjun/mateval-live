@@ -137,7 +137,6 @@ function suiteOptions(){
   $('enableMB').checked=$('enableWBM').disabled&&!$('enableMB').disabled;
   $('pickTasks').open=$('enableMB').checked;
   $('benchMB').textContent=$('enableMB').disabled?'지원하지 않음':(m.tasks||config.tasks).length+'개 과제 지원';
-  $('benchWBM').textContent=$('enableWBM').disabled?'지원하지 않음':'결정 구조 최적화';
   $('modelTag').textContent=benchmarkLabel(m);
   $('selectedModel').textContent=friendly(m);
   $('device').innerHTML=(m.devices||['cpu']).map(s=>`<option value="${esc(s)}">${esc(s.toUpperCase())}</option>`).join('');
@@ -186,9 +185,10 @@ function fields(){
   $('sdkCmd').textContent=m.preset?'python -m pip install -e ".[all,'+m.preset+']"':'';
   const official=d.wbm_scope!=='preview',full=d.wbm_scope==='full';
   const unsupported=m.preset&&(!official||!['mace_mpa','mattersim_5m'].includes(m.id))||f?.name==='chgnet-r2scan.safetensors';
-  $('scopeHint').textContent=(official?(full?'전체 실행은 오래 걸립니다. 첫 실행 시 원자료를 받습니다.':'고정 시드로 뽑은 표본은 순위를 산출하지 않습니다.'):'3D 경로를 익히는 산화물 예제입니다.')+
-    (unsupported?' 구조만 평가합니다.':' 에너지 기준을 확인한 모델만 안정성을 채점합니다.');
-  $('rankSource').hidden=!full;
+  $('benchWBM').textContent=$('enableWBM').disabled?'지원하지 않음':unsupported?'구조 최적화':'결정 안정성 · 구조 최적화';
+  $('scopeHint').textContent=(official?(full?'전체 실행은 오래 걸립니다. 첫 실행 시 원자료를 받습니다.':'고정 시드로 무작위 추출합니다.'):'3D 경로를 확인하는 예제입니다.')+
+    (unsupported?' 구조만 평가합니다.':full?' 에너지 기준을 확인한 모델만 안정성을 채점합니다.':' F1을 계산할 수 있으면 표본 내 참고 순위를 표시합니다.');
+  $('rankSource').hidden=!full||unsupported;
   $('methodNote').textContent=official?'FIRE · 최대 500스텝 · '+(m.id==='mattersim_5m'?'0.02':'0.05')+' eV/Å에서 조기 종료':'초기 구조 포함 · 고정 횟수';
   $('modelTag').textContent=benchmarkLabel(m);
   $('selectedModel').textContent=(m.id==='chgnet_probe'&&f?.name==='chgnet-0.3.0.safetensors')?'CHGNet 0.3.0':friendly(m);

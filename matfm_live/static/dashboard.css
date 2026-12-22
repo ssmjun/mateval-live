@@ -162,3 +162,81 @@ nav{gap:22px}
 
 
 .setup{display:block;word-break:normal;overflow-wrap:anywhere;padding:12px 14px;margin-top:12px;line-height:1.6;font-size:13px;background:#eef4f6;color:#11435a;border-radius:8px;user-select:all}
+
+/* The WBM summary is also the entry point to the two error groups. */
+#home .disco{padding:24px 28px 0;border-radius:19px}
+#home .disco:has(>p:last-child){padding-bottom:22px}
+#home .discoHead h2{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:19px}
+#home .discoHead .pill{margin:0;font-size:12px;background:#f1f4f7;color:#4f6477;padding:5px 10px}
+.openStructure,.boardOpen{font-size:13px;font-weight:650;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;padding:6px 0}
+.openStructure{color:#476174}
+.boardOpen{color:var(--green)}
+.openStructure:hover,.boardOpen:hover{text-decoration:underline;text-underline-offset:4px}
+.openStructure span,.boardOpen span,.outcomeSummary b span{font-weight:400;font-size:19px;line-height:1}
+.wbmBody{display:grid;grid-template-columns:39% minmax(0,1fr);align-items:center;gap:0;margin:23px 0 24px}
+.wbmHeadline{min-width:0;padding:2px 20px 2px 0}
+.wbmTop{display:flex;align-items:flex-end;gap:clamp(22px,4vw,60px)}
+.wbmTop>div>span{color:#506478;font-size:14px;font-weight:550}
+.wbmRank,.wbmValue{font-variant-numeric:tabular-nums;font-weight:720;letter-spacing:-.045em;line-height:1.3;margin:6px 0;white-space:nowrap}
+.wbmRank{font-size:34px;color:var(--green)}
+.wbmRank small{font-size:19px;color:#798898;font-weight:500;letter-spacing:-.025em}
+.wbmValue{font-size:28px;line-height:1.45}
+.wbmHeadline p{color:#526579;font-size:13px;line-height:1.65;margin-top:5px;word-break:keep-all}
+.rankMeta{display:flex;align-items:center;flex-wrap:wrap;gap:5px 13px;margin-top:7px}
+.rankMeta small{font-size:12px}
+.outcomeSummary{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.outcomeGroup{background:#f5f7f9;border-radius:14px;padding:9px 13px 11px}
+.outcomeGroup.wrong{background:#fff5ed}
+.outcomeSummary button[data-outcome]{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;text-align:left;border-radius:8px;padding:9px 8px;font-size:13px;color:#405468;word-break:keep-all;min-height:41px}
+.outcomeSummary button[data-outcome]:hover{background:#172b400a}
+.outcomeSummary .outcomeGroup button:first-child{font-weight:650;font-size:15px;color:var(--ink);margin-bottom:5px}
+.outcomeSummary b{display:inline-flex;align-items:center;gap:10px;font-weight:650;color:var(--ink)}
+.outcomeSummary .outcomeGroup button:first-child b{font-size:19px}
+.outcomeSummary .wrong button:first-child,.outcomeSummary .wrong button:first-child b{color:#b64b1c}
+.outcomeSummary b span{color:#80909f}
+.outcomeExtras{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}
+.outcomeExtras button[data-outcome]{width:auto;border:1px solid var(--line);padding:9px 12px}
+.outcomeSummary>.btn{grid-column:1/-1;justify-self:start}
+#home .disco>.scopeNote{margin:0;border-top:1px solid #edf0f3;padding:0 0 1px}
+#home .disco>.scopeNote[open]{padding-bottom:19px}
+#home .disco>.scopeNote>summary{display:flex;align-items:center;gap:10px;padding:16px 0;font-size:13px;color:#4d6175;font-weight:550;list-style:none}
+.scopeNote summary::-webkit-details-marker{display:none}
+.scopeNote>summary:after{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin-bottom:3px}
+.scopeNote[open]>summary:after{transform:rotate(225deg);margin-bottom:-3px}
+#home .scopeNote a,#paper .rankNote a{color:var(--green)}
+#home .scopeNote .scopeGrid{margin-top:0}
+#rankDialog{border:0;border-radius:20px;color:var(--ink);padding:22px;width:min(500px,94vw);box-shadow:0 20px 70px #17293b25;max-height:93dvh}
+#rankDialog::backdrop{background:rgba(12,30,44,.38)}
+#rankDialog p{margin:10px 0 14px;color:#556879;font-size:13px}
+.rankScroll{max-height:53dvh;overflow:auto;position:relative;margin-bottom:12px;border-block:1px solid #e6ebee;overscroll-behavior:contain}
+.rankScroll th,.rankScroll td{padding:11px 8px;text-align:left;font-size:13px}
+.rankScroll th:last-child,.rankScroll td:last-child{text-align:right}
+.rankScroll td:nth-child(2){white-space:normal;overflow-wrap:anywhere}
+.rankScroll .myRow td{background:#e2f6ef;color:#006555;font-weight:700}
+#paper .wbmBody{display:block;margin:10px 0}
+#paper .wbmHeadline{display:flex;align-items:center;flex-wrap:wrap;gap:10px 24px}
+#paper .wbmTop{gap:16px}
+#paper .wbmHeadline p{font-size:12px}
+#paper .wbmTop span,#paper .wbmRank small{font-size:12px}
+#paper .wbmRank,#paper .wbmValue{font-size:20px;margin:0}
+@media(max-width:1050px){
+ .wbmBody{grid-template-columns:36% minmax(0,1fr)}.wbmTop{gap:24px}
+ .wbmRank{font-size:30px}.wbmValue{font-size:25px}
+ .outcomeGroup{padding-inline:8px}.outcomeSummary{gap:8px}
+}
+@media(max-width:850px){
+ .wbmBody{display:block;margin:17px 0}.wbmHeadline{padding:0}
+ .wbmTop{gap:42px}.outcomeSummary{margin-top:16px}
+}
+@media(max-width:560px){
+ #home .disco{padding:18px 16px 0}#home .discoHead{display:flex;align-items:flex-start;flex-wrap:nowrap}
+ #home .discoHead h2{font-size:17px;gap:5px 9px}
+ #home .discoHead .pill{font-size:11px;padding:3px 6px}
+ .wbmTop{gap:30px}.wbmRank small{font-size:16px}.wbmTop>div>span{font-size:13px}
+ .rankMeta small{font-size:11px}.wbmHeadline p{font-size:12px}.rankMeta{margin-top:3px}
+ .outcomeGroup{padding:5px}.outcomeSummary button[data-outcome]{font-size:12px;min-height:51px;line-height:1.45;padding:7px;gap:3px}
+ .outcomeSummary .outcomeGroup button:first-child{font-size:13px;min-height:42px;margin-bottom:0}
+ .outcomeSummary .outcomeGroup button:first-child b{font-size:16px}
+ .outcomeSummary b{gap:3px}.outcomeSummary b span{font-size:16px}
+ .openStructure{font-size:12px;padding:3px 0}.rankScroll td{font-size:12px}
+}

@@ -42,9 +42,11 @@ add('g',{target:1,hull:null});
 assert.deepEqual(wbmTally(active),
   {done:7,tp:1,tn:1,fp:1,fn:1,correct:2,wrong:2,failed:1,excluded:1,unscored:1});
 const panel = wbmOutcomeLinks(active);
+const summary = wbmSummary(active);
 for(const [mode,ids] of Object.entries({tp:'a',tn:'b',fp:'c',fn:'d',failed:'e',
     excluded:'f',unscored:'g',correct:'ab',wrong:'cd'})){
   assert.ok(panel.includes('data-outcome="'+mode+'"'));
+  assert.ok(summary.includes('data-outcome="'+mode+'"'));
   openExplorer(0,mode);
   assert.equal($('mxResults').innerHTML.split('data-mx-row').length-1,ids.length);
   for(const id of ids)assert.ok($('mxResults').innerHTML.includes('<small>'+id+'</small>'));

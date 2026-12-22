@@ -4,11 +4,12 @@ from unittest import TestCase
 from unittest.mock import patch
 
 from matfm_live import wbm_data
+from matfm_live.ranking import compare
 from matfm_live.wbm_audit import audit_wbm
 from matfm_live.wbm_eval import Scores
 
 
-def journal(n=2, convention="mp2020", failures=(), outliers=()):
+def journal(n=2, convention="mp2020", failures=(), outliers=(), unique_ids=None):
     capture = n if n <= 96 else 3
     protocol = dict(optimizer="FIRE", cell_filter="FrechetCellFilter", fmax=.05, max_steps=500)
     events = [
@@ -27,8 +28,9 @@ def journal(n=2, convention="mp2020", failures=(), outliers=()):
         events.append(dict(type="crystal", id=mid, name=name,
                            symbols=[name] if captured else [], energy_convention=convention))
         target = -2. if index % 2 == 0 else 2.
+        unique = index % 2 == 0 if unique_ids is None else index in unique_ids
         row = dict(type="result", id=mid, name=name, target=target, dft_formation=-1.,
-                   unique_prototype=index % 2 == 0, formation=None, hull=None, mae=None,
+                   unique_prototype=unique, formation=None, hull=None, mae=None,
                    energy=None, rms=None, fmax=None, auc=None, steps=0, converged=None)
         if index in failures:
             row.update(failure="최적화 · ValueError")
@@ -88,6 +90,26 @@ class WbmReplayTests(TestCase):
         self.assertEqual(sum(e["type"] == "frame" for e in events), 2)
         with self.assertRaises(ValueError):
             score(journal(failures=(0, 1)))
+
+    def test_provisional_rank_uses_every_sampled_row(self):
+        # A missing second positive reduces F1 only in the all-row cohort.
+        report = score(journal(3, failures=(2,), unique_ids=(0,)))
+        self.assertEqual(report["discovery"]["unique_prototypes"]["F1"], 1.)
+        comp = compare(report)
+        self.assertEqual(set(comp["ranks"]), {"sample_f1"})
+        self.assertTrue(comp["provisional"])
+        self.assertEqual(comp["sample_n"], 3)
+        self.assertEqual(comp["ranks"]["sample_f1"]["score"], .667)
+        self.assertEqual(compare(score(journal(1, convention=None))), {})
+        self.assertEqual(compare(score(journal(1, outliers=(0,)))), {})
+        for change in ({"n": 0}, {"n": True}, {"n": wbm_data.TOTAL}, {"n": 3.0},
+                       {"reference_sha256": None}, {"reference_sha256": "invalid"},
+                       {"reference_sha256": wbm_data.FULL_REFERENCE_SHA256},
+                       {"discovery": {}}, {"energy_compatible": False}):
+            self.assertEqual(compare(report | change), {})
+        for key, value in (("failed", 3), ("missing_preds", 3), ("f1", None)):
+            bad = report | {"metrics": report["metrics"] | {key: value}}
+            self.assertEqual(compare(bad), {})
 
     def test_scope_separation_and_full_reference_digest(self):
         events = journal()

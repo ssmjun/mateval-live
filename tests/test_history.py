@@ -27,6 +27,23 @@ class HistoryTest(unittest.TestCase):
         (self.folder / "scores.csv").write_text("A,B")
         (self.folder / "matbench_steels.jsonl").touch()
 
+    def test_old_sample_replays_rank_without_changing_saved_results(self):
+        saved = dict(status="complete", n=96, metrics={"f1": .8}, scope="wbm_subset")
+        current = {**saved, "comparison": {"matched": {"rank": 54, "total": 58}}}
+        scores = self.folder / "scores.json"
+        original = json.dumps({"discovery": saved})
+        scores.write_text(original)
+        (self.folder / "discovery.jsonl").write_text('{"type":"summary","job":"discovery"}\n')
+        studio = Studio(self.root)
+        with patch("matfm_live.studio.evaluate", return_value=current):
+            data = studio.events(self.key, 0)
+            self.assertTrue(data["upgraded"])
+            self.assertEqual(data["checks"]["discovery"], current)
+            self.assertIn(b'"rank":54', studio.upgraded_html(self.key))
+        self.assertEqual(scores.read_text(), original)
+        scores.write_text(json.dumps({"discovery": {**saved, "n": 47}}))
+        self.assertIsNone(studio.upgraded_html(self.key))
+
     def test_legacy_metadata_safe_deletion_and_cache(self):
         manifest = dict(suite="auto", task="matbench_steels", steps=80, limit=5,
                         checkpoint="/secret/file.pt", model="/secret/model", token="secret")
