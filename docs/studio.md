@@ -38,7 +38,7 @@ conda activate matfm-live && python start.py
 
 ## 실행 설정
 
-기본 설정인 **WBM만**에서는 5개 과제 중 WBM 데이터를 쓰는 2개만 실행해요. **전체 과제**를 선택하면 5개를 모두 실행해요. 처음에는 **WBM 평가 범위 → 산화물 예제**를 선택하세요. [영상으로 설정과 결과 보기](discovery-extras.md)
+기본 설정인 **WBM만**에서는 5개 과제 중 WBM 데이터를 쓰는 2개만 실행해요. **전체 과제**를 선택하면 5개를 모두 실행해요. 처음에는 **WBM 평가 범위 → 산화물 예제**를 선택하세요. [Discovery 5개 과제 실행 방법 (36초)](discovery-extras.md)
 
 별도 모델 환경을 쓴다면 그 환경에도 `python -m pip install -e ".[discovery-all]"`을 실행하세요.
 

@@ -44,11 +44,13 @@ conda activate matfm-live && python start.py
 2. **WBM 평가 범위**를 **전체**에서 **산화물 예제**로 바꾸세요.
 3. 물질 수가 **3개**인지 확인하고 **평가 시작**을 누르세요.
 
-Matbench Discovery에는 **5개 과제**가 있어요. 기본 설정인 **WBM만**에서는 WBM 데이터를 쓰는 **결정 안정성**과 **구조 최적화** 두 가지만 실행해요. **전체 과제**를 선택하면 5개를 모두 실행할 수 있어요.
+기본 설정인 **WBM만**에서는 Discovery 5개 과제 중 WBM 데이터를 쓰는 2개만 실행해요. 두 과제는 **결정 안정성**과 **구조 최적화**예요.
 
-[영상으로 보는 전체 과제 설정과 결과](docs/discovery-extras.md)
+5개를 모두 실행하려면 **전체 과제**를 선택하고 **평가 시작**을 누르세요. 필요한 데이터는 서버가 자동으로 내려받아요.
 
-**[다른 모델을 쓰고 싶다면?](docs/checkpoints.md)**
+[Discovery 5개 과제 실행 방법 (36초)](docs/discovery-extras.md)
+
+[다른 모델 선택하기](docs/checkpoints.md)
 
 ## 결과 읽는 법
 
@@ -79,16 +81,16 @@ DFT 기준은 **불안정**(+19.68 meV/atom)이지만 CHGNet은 **안정**(최�
 - [Matbench 13개 과제](docs/matbench.md)
 - [WBM 표본과 전체 평가](docs/wbm.md)
 - [WBM 순위와 공개 모델의 CPS, CMDS](docs/ranking.md#지표별-순위)
-- [Discovery 전체 과제 실행 방법과 결과 해석](docs/discovery-extras.md)
+- [Discovery 과제별 데이터와 평가 지표](docs/discovery-extras.md)
 - [MD 스텝당 계산 시간과 시뮬레이션 시간](docs/md.md)
 - [이전 실행 보기, 삭제, 결과 내보내기](docs/first-run.md#저장과-공유)
 
 </details>
 
 <details>
-<summary><strong>영상으로 따라 하기</strong></summary>
+<summary><strong>사용법 영상</strong></summary>
 
-**첫 평가 따라 하기 (49초)**
+**첫 평가 실행 방법 (49초)**
 
 Discovery 과제 선택부터 산화물 3개의 안정성 판정과 강철 시료 312개의 예측 오차를 읽는 법까지 담았어요. 금속 여부를 분류한 예제도 확인해 보세요.
 
@@ -99,6 +101,7 @@ Discovery 과제 선택부터 산화물 3개의 안정성 판정과 강철 시�
 **영상 내려받기 (1440p MP4)**
 
 - [첫 평가 (49초)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatFM-Live-Tutorial.mp4?v=280b5c0ce3)
+- [Discovery 5개 과제 실행 방법 (36초)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatFM-Discovery-Extras.mp4?v=ff0005838a)
 - [MAE 목표와 물질별 분석 (29초)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatFM-Results.mp4?v=3d7ebbb4df)
 
 </details>
