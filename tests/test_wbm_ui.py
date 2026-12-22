@@ -9,6 +9,44 @@ STATIC = Path(__file__).resolve().parents[1] / "matfm_live" / "static"
 
 @unittest.skipUnless(shutil.which("node"), "Node.js is optional")
 class MaterialFilters(unittest.TestCase):
+    def test_wbm_mae_goals_use_the_audited_run_without_a_leaderboard(self):
+        script = (STATIC / "dashboard.js").read_text(encoding="utf8")
+        code = script[script.index("const wbmMaeTargets="):script.index("function disco(")] + r"""
+const assert = require('node:assert/strict');
+const number=x=>x.toLocaleString('en-US'), fixed=(x,d)=>x.toFixed(d);
+const run={task:'WBM',kind:'discovery',status:'complete',scope:'wbm_full',
+  unit:'meV/atom',n:256963,energy_compatible:true};
+const result=(mae,overrides={})=>wbmProgress({...run,metrics:{mae},...overrides});
+for(const [value,year,gap] of [[55,0,5],[50,1,20],[30,2,10],[20,3,0],[0,3,0]]){
+  const html=result(value);
+  assert.match(html,/전체 256,963개 기준/);
+  if(year)assert.ok(html.includes(year+'차년도'+(year>1?'까지':'')+' 목표 달성'));
+  else assert.doesNotMatch(html,/달성|충족/);
+  if(gap)assert.ok(html.includes('<b>'+gap.toFixed(4)+' meV/atom</b>'));
+  else assert.doesNotMatch(html,/4차년도|더 낮추면|NaN|undefined/);
+}
+for(const scope of ['wbm_subset','wbm_sample']){
+  const sample=result(32.52803161682126,{scope,n:96,comparison:{board:{current:{mae:18}}}});
+  assert.match(sample,/표본 96개 기준/);
+  assert.match(sample,/1차년도 기준 충족/);
+  assert.match(sample,/2\.5280 meV\/atom.*2차년도 목표/);
+  assert.doesNotMatch(sample,/달성/);
+}
+const missing=result(25,{metrics:{mae:25,missing_preds:3}});
+assert.match(missing,/유효 256,960 \/ 256,963개 기준/);
+assert.doesNotMatch(missing,/목표 달성/);
+const near=result(30.000001);
+assert.match(near,/1차년도 목표 달성/);
+assert.match(near,/0\.0001 meV\/atom 미만/);
+assert.doesNotMatch(near,/2차년도까지 목표 달성|0\.0000 meV/);
+for(const x of [-1,null,undefined,NaN,Infinity,'25'])assert.equal(result(x),'');
+for(const invalid of [{energy_compatible:false},{task:'matbench_mp_e_form'},{kind:'regression'},
+  {unit:'eV/atom'},{status:'partial'},{status:'invalid'},{n:3},{scope:'unknown'},
+  {metrics:{mae:10,missing_preds:256963}},{metrics:{mae:10,missing_preds:-1}}])
+  assert.equal(result(10,invalid),'');
+"""
+        subprocess.run(["node", "-"], input=code, text=True, check=True, timeout=15)
+
     def test_metric_sort_rank_ties_and_missing_values(self):
         script = (STATIC / "dashboard.js").read_text(encoding="utf8")
         code = script[script.index("const boardMetrics="):script.index("function showBoard(")] + r"""
