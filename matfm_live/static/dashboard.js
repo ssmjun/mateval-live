@@ -283,8 +283,14 @@ function overview(){
     all.length===1&&ready(all[0])?formatTime(duration(all[0])):'';
   $('runInfo').textContent=[names.join(', '),device.join(' / '),elapsed,error?'미완료 '+error+'건':''].filter(Boolean).join('　');
   const extraRows=Object.values(extra.extended?.tasks||{});
-  const complete=extraRows.filter(e=>e.status==='complete').length+all.filter(ready).length;
-  $('flowCount').textContent=complete+' / '+(all.length+extraRows.length)+' 완료';
+  // One WBM journal contains the two Discovery tasks. Only count stability
+  // when there is at least one comparable prediction.
+  const stabilityDone=all.filter(j=>isDiscovery(j)&&stabilityComparisons(reportOf(j))>0).length;
+  const complete=extraRows.filter(e=>e.status==='complete').length+all.filter(ready).length+stabilityDone;
+  const additional=extraRows.length|| (all.some(j=>isDiscovery(j)&&j.meta.discovery_tasks==='all')?3:0);
+  const total=all.length+wbms().length+additional;
+  const unsupported=all.filter(j=>isDiscovery(j)&&ready(j)&&!reportOf(j).energy_compatible).length;
+  $('flowCount').textContent=complete+' / '+total+'개 과제 완료'+(unsupported?', 안정성 미평가':'');
   $('flowPanel').hidden=!all.length;
   if(!flowInitialized&&all.length){
     $('flowPanel').open=fetching||!!error;flowInitialized=true;

@@ -99,7 +99,14 @@ def _get(root, key, progress, offline, transfer=None):
     if offline:
         raise FileNotFoundError(path)
     root.mkdir(parents=True, exist_ok=True)
-    for url in (asset.url, asset.mirror):
+    # Retain the pinned dataset identity in existing reports. Figshare's API
+    # also provides a direct download URL for the same file ID.
+    urls = [asset.url]
+    if asset.url.startswith("https://figshare.com/files/"):
+        urls.append(asset.url.replace("://figshare.com/", "://ndownloader.figshare.com/"))
+    if asset.mirror:
+        urls.append(asset.mirror)
+    for url in urls:
         req = Request(url, headers={"User-Agent": "MatFM-Live (WBM benchmark client)"})
         tmp = NamedTemporaryFile(dir=root, delete=False)
         pending = Path(tmp.name)
@@ -123,7 +130,7 @@ def _get(root, key, progress, offline, transfer=None):
             pending.replace(path)
             return path
         except (URLError, TimeoutError):
-            if not asset.mirror or url == asset.mirror:
+            if url == urls[-1]:
                 raise
         finally:
             pending.unlink(missing_ok=True)

@@ -1,27 +1,75 @@
 # Discovery의 추가 과제
 
-실행 설정에서 **전체 과제**를 선택하면 WBM 결과에 세 가지 계산을 더합니다. 상단 MAE는 DFT 기준값과 모델 예측값을 모두 갖춘 WBM 시료만으로 계산합니다. 아래 결과는 단위와 대상이 서로 달라 상단 MAE에 섞지 않습니다.
+Matbench Discovery에는 **5개 과제**가 있어요. 기본 설정인 **WBM만**에서는 WBM 데이터를 쓰는 **결정 안정성**과 **구조 최적화** 두 가지를 실행해요. **전체 과제**를 선택하면 나머지 3개도 함께 실행해요.
 
-| 과제 | 산화물 예제와 함께 실행 | 예제 외 실행 |
+[![기본 2개에서 5개로 바꾸고 과제별 결과를 읽는 방법](media/discovery-extras-f0bb50fc55.webp)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatFM-Discovery-Extras.mp4?v=ff0005838a)
+
+[36초 영상 열기 (MP4)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatFM-Discovery-Extras.mp4?v=ff0005838a)
+
+## 어디서 바꾸나요?
+
+1. **실험 실행 → Matbench Discovery**를 켜세요.
+2. **Discovery 과제 선택**에서 **전체 과제 (5개)**를 선택하세요.
+3. **WBM 평가 범위**에서 물질 수를 정하세요. 처음에는 **산화물 예제**로 5개 과제를 작게 돌려 보세요.
+
+| 과제 | 산화물 예제 | WBM 일부 직접 지정 또는 전체 |
 | --- | --- | --- |
-| 포논과 격자 열전도도 | MgO 1종, 축소한 격자 | PhononDB 103개 |
-| 분자동역학 | 구리 100단계 | DynaMat 8개 시스템, 각각 20 ps |
-| 이원자 분자 | H₂, O₂, Si₂ | 동종 이원자 분자 87종 |
+| 결정 안정성 | 산화물 1~96개 | 선택한 WBM 물질 |
+| 구조 최적화 | 같은 산화물 | 같은 WBM 물질 |
+| 이원자 분자 | H₂, O₂, Si₂ | 87종 |
+| 분자동역학 | 구리 100스텝 | DynaMat 8개 시스템에서 각각 20 ps |
+| 포논과 열전도도 | MgO 1개 | PhononDB 103개 |
 
-WBM 표본 수를 제한해도 예제 외 실행에서는 추가 과제의 전체 데이터를 사용합니다. 처음에는 짧은 예제로 모델 호환성과 계산 시간을 확인하세요. 열전도도와 MD의 전체 계산에는 큰 기준 파일과 장시간의 모델 추론이 필요합니다.
+**전체 과제**는 실행할 과제 수를 정해요. **WBM 평가 범위 → 전체**는 WBM 물질 256,963개를 모두 사용한다는 뜻이에요. **일부 직접 지정**으로 WBM 물질 수를 줄여도 추가 과제 3개는 전체 데이터를 사용해요.
 
-## 실행과 결과 저장
+## 결과는 어떻게 읽나요?
 
-Studio에서 **Matbench Discovery → 전체 과제 → 산화물 예제**를 선택하거나 아래 명령을 실행하세요. 기본값은 `--discovery-tasks wbm`입니다.
+영상의 **WBM MAE 37.8766 meV/atom**은 산화물 3개에서 모델 예측이 DFT 기준값과 평균적으로 얼마나 달랐는지 보여줘요. 5개를 함께 실행해도 이 값은 DFT와 비교할 수 있는 WBM 물질만으로 계산해요.
+
+| 추가 과제 | 영상 속 결과 |
+| --- | --- |
+| 이원자 분자 | 원자 사이 거리에 따라 에너지가 어떻게 바뀌는지 PBE 기준 곡선과 비교해요. |
+| 분자동역학 | 구리의 평균 온도는 998.54 K였어요. 기준 궤적을 받지 못해 모델과 기준의 차이는 비워 뒀어요. |
+| 포논과 열전도도 | MgO의 300 K 열전도도는 DFT 기준 47.93 W/(m K), 모델 예측 21.36 W/(m K)였어요. 작은 예제라 계산 격자의 영향도 있어요. |
+
+**일부 완료**가 뜨면 해당 과제의 설명을 확인하세요. 계산을 마친 다른 과제의 결과는 그대로 남아요. 이 화면은 각 과제의 계산 결과를 보여줘요. 공식 종합 점수 CPS에 쓰이는 모드별 열전도도 오차는 계산하지 않아요.
+
+## 서버에서 먼저 확인하기
+
+저장소 폴더에서 실제로 모델을 돌릴 Python 환경을 열고 다음 명령을 실행하세요. 이미 설치했다면 두 번째 줄부터 실행하세요.
 
 ```bash
 python -m pip install -e ".[all]"
+python -m matfm_live check-discovery
+```
+
+점검 명령은 모델을 실행하지 않고 계산 패키지와 기준 파일을 확인해요. 없는 파일은 내려받고 체크섬을 대조해요. [기본 파일 7개](https://doi.org/10.6084/m9.figshare.22715158.v46)는 총 약 333 MB예요. 모델 가중치와 계산 결과를 저장할 공간은 별도로 필요해요.
+
+- **HTTP 403**이 뜨면 해당 서버의 다운로드 요청이 거절된 거예요. 서버에서 Figshare 다운로드가 가능한지 확인하세요.
+- **인터넷이 없는 서버**라면 접속 가능한 컴퓨터에서 점검을 마친 뒤 `~/.cache/matfm_live` 아래 `wbm`과 `discovery` 두 폴더를 서버의 같은 위치에 복사하세요. `MATFM_CACHE`를 설정했다면 그 경로를 사용하세요. 서버에서 `python -m matfm_live check-discovery --offline`으로 다시 확인할 수 있어요.
+- **모델별 Python 환경**을 분리했다면 [해당 환경](public-models.md)에도 추가 패키지가 필요해요. 점검은 모델의 원소 지원 범위, GPU 메모리, 계산 수렴까지 보장하지 않아요. 선택한 모델이 에너지와 힘, 응력을 지원하는지 작은 예제로 확인하세요. 에너지 기준이 맞아야 WBM 결정 안정성도 채점할 수 있어요.
+
+<details>
+<summary><strong>터미널에서 예제나 전체 평가 실행하기</strong></summary>
+
+작은 예제부터 시작해요.
+
+```bash
 python -m matfm_live run --model chgnet --suite discovery --discovery-tasks all --wbm-scope preview --limit 3 --steps 80 --out runs/discovery-preview
 ```
 
-WBM의 점수와 원본 예측은 기존 `scores.json`과 `discovery.jsonl`에 남습니다. `discovery-tasks.json`은 추가 과제별 수치와 비교 건수, 실패한 시료 ID를 담습니다. 같은 폴더의 기록을 `report`로 다시 열면 모델과 실행 시각 등 실행 정보가 일치하는 경우에만 합쳐 보여줍니다. 화면의 점수 CSV와 JSON 내보내기에는 추가 지표도 담깁니다.
+전체 규모로 실행하려면 아래 명령을 사용하세요. 특히 WBM 256,963개와 분자동역학, 열전도도 계산은 오래 걸릴 수 있어요.
 
-기준 자료를 받지 못하거나 일부 시료가 실패하면 계산된 결과를 보존합니다. Studio는 일부 완료 상태를 표시하고 터미널 실행은 종료 코드 1을 반환합니다. 구리 예제에서 기준 궤적이 없으면 모델의 온도와 압력만 보여줍니다. 전체 데이터는 `MATFM_CACHE` 아래 `discovery` 폴더에 저장하며 기본 경로는 `~/.cache/matfm_live/discovery`입니다.
+```bash
+python -m matfm_live run --model chgnet --suite discovery --discovery-tasks all --wbm-scope full --headless --out runs/discovery-full
+```
+
+기본값은 `--discovery-tasks wbm`입니다. WBM 점수와 원본 예측은 `scores.json`과 `discovery.jsonl`에 남습니다. `discovery-tasks.json`에서 추가 과제별 수치와 비교 건수, 실패한 시료 ID를 확인할 수 있습니다. 화면의 점수 CSV와 JSON 내보내기에도 추가 지표가 들어갑니다. 일부 과제를 마치지 못하면 실행한 결과를 보존하고 종료 코드 1을 반환합니다.
+
+</details>
+
+<details>
+<summary><strong>과제별 계산 방법과 데이터 출처 확인하기</strong></summary>
 
 ## 포논과 열전도도
 
@@ -46,3 +94,5 @@ CMDS는 8개 시스템에서 압력을 포함한 비교가 모두 가능할 때�
 [Matbench Discovery](https://github.com/janosh/matbench-discovery/tree/d7c6d09395f2267aaf447d645d45e7b22e1b6508)의 [기준 데이터 목록](https://github.com/janosh/matbench-discovery/blob/d7c6d09395f2267aaf447d645d45e7b22e1b6508/matbench_discovery/data-files.yml)과 평가 코드를 참고했습니다. 이원자 분자 데이터는 [원본 출처](https://github.com/janosh/matbench-discovery/blob/d7c6d09395f2267aaf447d645d45e7b22e1b6508/site/src/lib/diatomics-dft.readme.md)에 기재된 Matbench Discovery 기여자들의 자료를 축약했습니다. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)을 따릅니다. 외부 기준 파일은 내려받고 나서 체크섬을 대조하고 다음 실행에서 재사용합니다.
 
 이 화면의 측정값은 로컬 모델을 진단하는 데 사용하세요. 추가 과제 결과를 해석할 때는 비교한 시료 수와 계산에 실패한 시료도 함께 확인하세요.
+
+</details>

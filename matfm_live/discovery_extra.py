@@ -69,9 +69,13 @@ def interrupt(log):
     _save(log, {**data, "tasks": tasks})
 
 
+def cache_path():
+    return Path(os.environ.get("MATFM_CACHE", "~/.cache/matfm_live")).expanduser() / "discovery"
+
+
 def run(log, args, factory):
     from .discovery_runner import _build
-    cache = Path(os.environ.get("MATFM_CACHE", "~/.cache/matfm_live")).expanduser() / "discovery"
+    cache = cache_path()
     preview = args.wbm_scope == "preview"
     tasks = {k: {"status": "queued"} for k in TASKS}
 

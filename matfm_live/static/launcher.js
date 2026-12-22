@@ -235,16 +235,16 @@ function fields(){
     m.id==='chgnet_probe'&&f?.name==='chgnet-r2scan.safetensors';
   // The calculator determines energy compatibility for uploaded weights and registered modules.
   const conditional=!m.preset&&!['chgnet','both'].includes(m.id);
-  $('benchWBM').textContent=$('enableWBM').disabled?'지원하지 않음':unsupported?'구조 최적화':
-    conditional?'구조 최적화, 안정성은 조건부':'구조 최적화와 결정 안정성 예측';
-  $('discoveryTasks').hidden=!wbm;
   const allDiscovery=d.discovery_tasks==='all';
-  $('discoveryTasks').textContent=unsupported?'구조를 DFT와 비교합니다. 에너지 기준이 맞지 않아 WBM MAE는 표시하지 않습니다.':
-    'WBM 초기 구조를 모델로 최적화한 뒤 DFT 구조와 비교합니다. '+(conditional?'에너지 기준이 맞으면 안정성 판정과 MAE도 표시합니다.':'안정성 판정과 MAE도 DFT 기준으로 계산합니다.');
-  $('discHint').textContent=allDiscovery?
-    (extra.demo?'저장된 예제 결과가 열립니다. ':official?'추가 데이터 다운로드와 장시간 계산이 필요합니다. ':'추가 과제도 소규모 예제로 실행합니다. ')+
-    '대표 MAE는 WBM에서만 계산합니다. 다른 과제는 지표별로 표시합니다.':'';
-  $('discHint').hidden=!allDiscovery;
+  $('benchWBM').textContent=$('enableWBM').disabled?'지원하지 않음':allDiscovery?'전체 5개 과제':'WBM 과제 2개';
+  $('discoveryTasks').hidden=!wbm;
+  $('discoveryTasks').textContent='기본으로는 5개 과제 중 WBM 데이터를 쓰는 2개만 실행해요. 전체 과제를 선택하면 5개를 모두 실행해요.';
+  const hint=[];
+  if(unsupported)hint.push('이 모델은 에너지 기준이 달라 WBM에서 구조 최적화만 평가해요.');
+  else if(conditional&&m.id!=='chgnet_probe')hint.push('에너지 기준이 맞는 모델에서 결정 안정성도 평가해요.');
+  if(allDiscovery)hint.push(extra.demo?'저장된 예제 결과를 보여 드려요.':official?'추가 과제 3개는 전체 기준 데이터를 받아 계산하므로 시간이 오래 걸려요.':'추가 과제 3개도 작은 예제로 실행해요.');
+  $('discHint').textContent=hint.join(' ');
+  $('discHint').hidden=!hint.length;
   $('scopeHint').textContent=full?'처음 실행하면 WBM 데이터를 다운로드해요.':
     official?'물질 수가 같으면 매번 같은 표본으로 평가해요.':'산화물 예제로 구조가 어떻게 변하는지 확인할 수 있어요.';
   $('rankSource').hidden=!full||unsupported;
@@ -344,8 +344,8 @@ function drawStudio(){
    <p class="muted">처음 실행하면 선택한 과제의 데이터를 다운로드해요.</p></details>
    <div id="pickCrystal">
     <fieldset class="discSelect"><legend>Discovery 과제 선택</legend><div>
-      <label><input type="radio" id="discoveryWBM" name="discoverySet" checked><span>WBM만<small>결정 안정성과 구조 최적화</small></span></label>
-      <label><input type="radio" id="discoveryAll" name="discoverySet"><span>전체 과제<small>WBM에 포논과 열전도도, 분자동역학, 이원자 분자 추가</small></span></label>
+      <label><input type="radio" id="discoveryWBM" name="discoverySet" checked><span>WBM만 (기본 2개)<small>결정 안정성과 구조 최적화</small></span></label>
+      <label><input type="radio" id="discoveryAll" name="discoverySet"><span>전체 과제 (5개)<small>WBM 2개에 이원자 분자, 분자동역학, 포논과 열전도도 추가</small></span></label>
     </div><p id="discHint" hidden></p></fieldset>
     <div class="line"><h3>WBM 평가 범위</h3><select id="wbmScope" aria-label="WBM 평가 범위"><option value="full">전체 (256,963개)</option><option value="sample">일부 직접 지정</option><option value="preview">산화물 예제 (1~96개)</option></select></div>
     <div class="wbmInputs"><label><span>물질 수<span class="fixedTag" id="numberLock" hidden>고정</span></span><input type="number" inputmode="numeric" id="nWBM"><small id="countRange"></small></label>

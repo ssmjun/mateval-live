@@ -10,6 +10,10 @@ SYSTEMS = ("CsSnI3_500K_Ivor_VASP", "TiSe2_400K_Ivor_VASP", "bulkAg_600K_Kapil",
            "bulkLiMgAlZnSn_900K_J_Schmidt_VASP", "bulkMoS2_300K_NO-VdW_J.Kioseoglou_VASP")
 
 
+DYNAMAT = ("2026-06-29-dynamat-v1.0-reference-trajectories.h5",
+           72655123, "9a2c5bb1147ae909ba2ad953a3d5bc6d")
+
+
 def _initial(path, key, length):
     import h5py
     import numpy as np
@@ -168,8 +172,7 @@ def run(calculator, preview, cache, progress):
     rows, errors = [], []
     systems = [CU] if preview else SYSTEMS
     try:
-        path = reference(cache, "2026-06-29-dynamat-v1.0-reference-trajectories.h5",
-                         72655123, "9a2c5bb1147ae909ba2ad953a3d5bc6d")
+        path = reference(cache, *DYNAMAT)
     except (OSError, ValueError) as exc:
         if not preview:
             raise

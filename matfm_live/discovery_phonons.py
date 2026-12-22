@@ -3,13 +3,19 @@ import gzip
 import hashlib
 from pathlib import Path
 from tempfile import NamedTemporaryFile
+from urllib.error import URLError
 from urllib.request import urlopen
 
 
-def reference(cache, name, file_id, md5):
+STRUCTURES = ("2024-11-09-phononDB-PBE-103-structures.extxyz",
+              52179965, "0b149802835e260aa3ab0c7e3c88625b")
+CONDUCTIVITY = ("2024-11-09-kappas-phononDB-PBE-noNAC.json.gz",
+                68221426, "e9a0addbe4d0c163fd66736e40f0408a")
+
+
+def reference(cache, name, file_id, md5, *, offline=False):
     """Download immutable reference data once. Verify cached data on each use."""
     path = Path(cache) / name
-    path.parent.mkdir(parents=True, exist_ok=True)
 
     def check(file):
         with file.open("rb") as stream:
@@ -19,7 +25,14 @@ def reference(cache, name, file_id, md5):
     if path.exists():
         check(path)
         return path
-    with urlopen(f"https://figshare.com/files/{file_id}", timeout=60) as response:
+    if offline:
+        raise FileNotFoundError(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        stream = urlopen(f"https://ndownloader.figshare.com/files/{file_id}", timeout=120)
+    except (URLError, TimeoutError):
+        stream = urlopen(f"https://figshare.com/files/{file_id}", timeout=120)
+    with stream as response:
         with NamedTemporaryFile(dir=path.parent, delete=False) as tmp:
             pending = Path(tmp.name)
             try:
@@ -35,14 +48,12 @@ def reference(cache, name, file_id, md5):
     return path
 
 
-def _references(cache):
+def _references(cache, *, offline=False):
     import pandas as pd
     from ase.io import read
 
-    path = reference(cache, "2024-11-09-phononDB-PBE-103-structures.extxyz",
-                     52179965, "0b149802835e260aa3ab0c7e3c88625b")
-    kappa = reference(cache, "2024-11-09-kappas-phononDB-PBE-noNAC.json.gz",
-                      68221426, "e9a0addbe4d0c163fd66736e40f0408a")
+    path = reference(cache, *STRUCTURES, offline=offline)
+    kappa = reference(cache, *CONDUCTIVITY, offline=offline)
     structures = read(path, index=":", format="extxyz")
     with gzip.open(kappa) as f:
         df = pd.read_json(f).set_index("material_id", verify_integrity=True)

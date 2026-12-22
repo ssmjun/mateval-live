@@ -72,10 +72,12 @@ Linux에서 Python 3.12 환경을 연 뒤 아래처럼 가상환경 두 개를 �
 python -m pip install -e ".[all]"
 python scripts/prepare_checkpoints.py
 python -m venv .venv-mace
-.venv-mace/bin/python -m pip install -e ".[discovery,mace]"
+.venv-mace/bin/python -m pip install -e ".[discovery-all,mace]"
 python -m venv .venv-mattersim
-.venv-mattersim/bin/python -m pip install -e ".[discovery,mattersim]"
+.venv-mattersim/bin/python -m pip install -e ".[discovery-all,mattersim]"
 ```
+
+5개 과제를 모두 실행할 때는 모델별 환경에서 `.venv-mace/bin/python -m matfm_live check-discovery` 또는 `.venv-mattersim/bin/python -m matfm_live check-discovery`로 [계산 환경과 기준 데이터](discovery-extras.md)를 확인할 수 있어요.
 
 아래 명령으로 Studio에 두 환경의 Python 경로를 알려 주세요. 노트북에서 계산 서버에 접속한다면 먼저 [SSH 포트 전달](first-run.md#원격-실행)을 설정하세요.
 

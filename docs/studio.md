@@ -38,8 +38,9 @@ conda activate matfm-live && python start.py
 
 ## 실행 설정
 
-Matbench Discovery를 켜면 **WBM만**과 **전체 과제** 중 하나를 선택합니다. 아래 **WBM 평가 범위**에서 구조 수를 정하세요. 전체 과제에는 [열전도도, 분자동역학, 이원자 분자](discovery-extras.md)가 추가됩니다. 처음에는 **산화물 예제**로 계산 환경을 확인하세요. 별도 모델 환경을 쓴다면 그 환경에도 `python -m pip install -e ".[discovery-all]"`을 실행하세요.
+기본 설정인 **WBM만**에서는 5개 과제 중 WBM 데이터를 쓰는 2개만 실행해요. **전체 과제**를 선택하면 5개를 모두 실행해요. 처음에는 **WBM 평가 범위 → 산화물 예제**를 선택하세요. [영상으로 설정과 결과 보기](discovery-extras.md)
 
+별도 모델 환경을 쓴다면 그 환경에도 `python -m pip install -e ".[discovery-all]"`을 실행하세요.
 
 조성 예제만 쓰려면 다음 명령으로 실행하세요.
 

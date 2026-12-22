@@ -171,6 +171,8 @@ def main(argv=None):
     parser = argparse.ArgumentParser(prog="matfm-live", description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("studio", help="Launch local model selection and execution")
+    check = sub.add_parser("check-discovery", help="Check dependencies and cache full Discovery data without model inference")
+    check.add_argument("--offline", action="store_true", help="Only verify previously downloaded data")
     run = sub.add_parser("run", help="Evaluate a trusted local Python model")
     run.add_argument("--model", required=True, help="baseline, chgnet, both, a module, or module:factory")
     run.add_argument("--checkpoint", type=Path, help="Single weight file for a checkpoint-aware adapter")
@@ -198,6 +200,9 @@ def main(argv=None):
     replay.add_argument("--md-timing", type=Path, help="Optional measured MD timing JSON")
     replay.add_argument("--md-check",type=Path,help="Optional separate validation timing with the same model")
     args = parser.parse_args(argv)
+    if args.command == "check-discovery":
+        from .discovery_check import check_server
+        return check_server(offline=args.offline)
     if args.command == "report":
         if args.out.suffix.lower() != ".html" or args.out.exists():
             parser.error("Choose a new .html output path")

@@ -57,6 +57,8 @@ class GuideTest(unittest.TestCase):
         example = (DOCS / "example.md").read_text(encoding="utf8")
         for prefix, movie, pages in (
                 ("results-mae", "MatFM-Results.mp4", [readme, example]),
+                ("discovery-extras", "MatFM-Discovery-Extras.mp4",
+                 [(DOCS / "discovery-extras.md").read_text(encoding="utf8")]),
                 ("tutorial-mae", "MatFM-Live-Tutorial.mp4", [readme])):
             clips = list((DOCS / "media").glob(f"{prefix}-*.webp"))
             self.assertEqual(len(clips), 1)
