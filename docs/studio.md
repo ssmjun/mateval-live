@@ -4,11 +4,10 @@ Python이 설치된 개인용 컴퓨터의 프로젝트 폴더에서 실행합�
 
 ```bash
 python -m pip install -e ".[all]"
-python scripts/prepare_checkpoints.py
-python -m matfm_live studio --models models.json
+python start.py
 ```
 
-조성 예제만 사용하면 `.[matbench]`만 설치하고 준비 명령에 `--only composition`을 붙이세요. [체크포인트 등록](checkpoints.md)에서 폴더 규약을 확인하세요. 브라우저 자동 실행을 원하지 않으면 `--no-open`을 붙이고 터미널에 출력된 주소를 같은 컴퓨터에서 여세요. 출력 루트는 기본적으로 `studio-runs/`입니다. `--out 경로`로 바꿀 수 있습니다.
+조성 예제만 사용하면 `.[matbench]`만 설치하고 `python scripts/prepare_checkpoints.py --only composition`과 `python -m matfm_live studio --models models.json`으로 실행하세요. [체크포인트 등록](checkpoints.md)에서 폴더 규약을 확인하세요. 브라우저 자동 실행을 원하지 않으면 `--no-open`을 붙이고 터미널에 출력된 주소를 같은 컴퓨터에서 여세요. 출력 루트는 기본적으로 `studio-runs/`입니다. `--out 경로`로 바꿀 수 있습니다.
 
 ## 세 화면 사용법
 

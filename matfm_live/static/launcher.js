@@ -1,6 +1,6 @@
 // Static reports generate commands only. Studio reads a server-side model registry.
 'use strict';
-let busyLaunch=false, readCount=0, observedFiles='', lastHistory='', lostWeight=false;
+let importing=false, busyLaunch=false, readCount=0, observedFiles='', lastHistory='', lostWeight=false;
 const selectedTasks=()=>Array.from($('taskSet').querySelectorAll('input:checked:not(:disabled)')).map(b=>b.value);
 function currentModel(){return config?.models.find(m=>m.id===$('model')?.value)}
 function updateStudio(){
@@ -20,7 +20,17 @@ function scanOptions(fresh){
   observedFiles=key;
   const old=fresh?'':$('checkpoint').value;
   $('weights').hidden=!m.requires_checkpoint;
-  if(fresh)lostWeight=false;
+  if(fresh){
+    lostWeight=false;
+    if(studio){
+      $('remoteFile').hidden=!m.can_import;
+      $('importBox').hidden=true;
+      $('remoteFile').setAttribute('aria-expanded','false');
+      $('sourceURL').value='';
+      $('importStatus').textContent='';
+      $('importHint').textContent='공개 파일만 지원합니다. '+(m.id==='composition'?'원소 임베딩 JSON · 최대 1 MiB':'CHGNet Safetensors · 최대 8 MiB')+' · GitHub 또는 Hugging Face';
+    }
+  }
   if(old&&!files.some(f=>f.id===old))lostWeight=true;
   $('checkpoint').innerHTML='<option value="">'+(files.length?'파일 선택':'호환되는 파일 없음')+'</option>'+
        files.map(f=>`<option value="${esc(f.id)}">${esc(f.name)}</option>`).join('');
@@ -95,7 +105,7 @@ function fields(){
   $('planList').innerHTML=plan.map(([a,b],i)=>`<li><span>${i+1}</span><div><b>${esc(a)}</b><small>${esc(b)}</small></div></li>`).join('');
   $('formHint').textContent=msg;
   const running=!!config.runs?.some(r=>r.status==='running');
-  $('launch').disabled=!!msg||busyLaunch||running;
+  $('launch').disabled=!!msg||busyLaunch||importing||running;
   $('launch').textContent=studio?(running?'기존 작업 진행 중':busyLaunch?'시작하는 중…':'평가 시작  →'):'실행 명령 복사';
   if(!studio){
     const args=['python -m matfm_live run --model',m.module||m.id,'--suite',d.suite];
@@ -120,8 +130,14 @@ function drawStudio(){
    <div class="line"><h2>모델</h2>${studio?'<button class="jump" id="rescan">목록 새로고침 ↻</button>':''}</div>
    <div class="selectGrid"><label>모델 선택<select id="model">${options}</select></label>
    <label>장치<select id="device"></select></label></div>
-   <div id="weights"><div class="line"><label for="checkpoint">체크포인트</label><span id="fileCount"></span></div>
-    <select id="checkpoint"></select><small id="weightMeta"></small></div>
+   <div id="weights"><div class="line"><label for="checkpoint">체크포인트</label><div class="fileTools"><span id="fileCount"></span>${studio?'<button id="remoteFile" aria-expanded="false" aria-controls="importBox" class="jump" hidden>＋ 링크로 추가</button>':''}</div></div>
+    <select id="checkpoint"></select><small id="weightMeta"></small>
+    ${studio?`<div id="importBox" hidden>
+      <label for="sourceURL">공개 체크포인트 주소</label>
+      <div class="fileTools"><input id="sourceURL" type="url" autocomplete="off" maxlength="2048" spellcheck="false" placeholder="https://…" aria-describedby="importHint">
+      <button class="btn" id="addWeight">가져오기</button></div>
+      <small id="importHint"></small><small>인증 정보나 비공개 링크는 입력하지 마세요.</small>
+    </div><div role="status" id="importStatus"></div>`:''}</div>
    <p class="muted" id="modelCaption"></p>
    <div id="addSDK" hidden><code id="sdkCmd" class="setup"></code><small>MACE와 MatterSim을 함께 쓸 때는 각각 별도 가상환경에 설치하세요. 준비 후 Studio를 다시 시작하세요.</small></div>
    </section>
@@ -140,7 +156,7 @@ function drawStudio(){
    </div></section>
    <details class="quickHelp"><summary>${studio?'내 체크포인트 연결하기':'서버에서 시작하기'}</summary>
     <p>설치 후 모델 계열별로 한 번만 로더를 등록하세요. 같은 폴더에 추가한 파일은 5초마다 확인합니다.</p>
-    <code class="setup">python -m pip install -e ".[all]"<br>python scripts/prepare_checkpoints.py<br>python -m matfm_live studio --models models.json</code>
+    <code class="setup">python -m pip install -e ".[all]"<br>python start.py</code>
    </details></div>
    <aside><section class="card planPanel">
     <div class="planCover">
@@ -166,7 +182,47 @@ function drawStudio(){
     const boxes=[...$('taskSet').querySelectorAll('input:not(:disabled)')];
     const on=!boxes.every(b=>b.checked);boxes.forEach(b=>b.checked=on);fields();
   };
-  if(studio)$('reload').onclick=$('rescan').onclick=()=>getConfig();
+  if(studio){
+    $('reload').onclick=$('rescan').onclick=()=>getConfig();
+    $('remoteFile').onclick=()=>{
+      const open=$('importBox').hidden;
+      $('importBox').hidden=!open;
+      $('remoteFile').setAttribute('aria-expanded',String(open));
+      $('importStatus').textContent='';
+      if(open)$('sourceURL').focus();else $('sourceURL').value='';
+    };
+    $('sourceURL').onkeydown=e=>{
+      if(e.key==='Enter'){e.preventDefault();$('addWeight').click()}
+      else if(e.key==='Escape')$('remoteFile').click();
+    };
+    $('addWeight').onclick=async()=>{
+      if(importing||busyLaunch||!currentModel()?.can_import)return;
+      const url=$('sourceURL').value.trim(), model=currentModel().id, note=$('importStatus');
+      const controls=['model','checkpoint','remoteFile','sourceURL','addWeight','rescan'];
+      note.className='bad';
+      if(!url.startsWith('https://')){note.textContent='https://로 시작하는 공개 파일 링크를 입력하세요.';return}
+      importing=true;
+      controls.forEach(k=>$(k).disabled=true);
+      note.className='';note.textContent='파일을 받아 호환성을 확인하고 있습니다…';fields();
+      try{
+        const file=await callAPI('import-checkpoint',{model,url});
+        const updated=await callAPI('config');
+        ++readCount;config=updated;
+        scanOptions(true);
+        if(!currentModel().checkpoints.some(f=>f.id===file.id))throw Error('목록을 새로고침해 추가한 파일을 선택하세요.');
+        $('checkpoint').value=file.id;lostWeight=false;
+        note.textContent='✓ '+file.name+' 선택 완료';
+      }catch(e){
+        note.className='bad';
+        note.textContent=e.message;
+      }finally{
+        importing=false;
+        controls.forEach(k=>$(k).disabled=false);
+        $('checkpoint').disabled=!currentModel()?.checkpoints?.length;
+        fields();
+      }
+    };
+  }
   $('launch').onclick=async()=>{
     if(!studio){
       try{await navigator.clipboard.writeText($('commandText').textContent);$('launch').textContent='복사 완료'}
@@ -215,4 +271,4 @@ function configureOffline(){
   ]};
   $('studioTab').hidden=false;$('studioTab').textContent='실행 설정';drawStudio();
 }
-setInterval(()=>{if(studio&&view==='studio'&&!document.hidden&&!busyLaunch)getConfig()},5000);
+setInterval(()=>{if(studio&&view==='studio'&&!document.hidden&&!busyLaunch&&!importing)getConfig()},5000);

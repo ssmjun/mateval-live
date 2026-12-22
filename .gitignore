@@ -32,6 +32,14 @@ runs/
 studio-runs/
 models.local.json
 checkpoints/
+!/checkpoints/
+/checkpoints/*
+!/checkpoints/chgnet/
+!/checkpoints/composition/
+/checkpoints/chgnet/*
+/checkpoints/composition/*
+!/checkpoints/chgnet/.gitkeep
+!/checkpoints/composition/.gitkeep
 credentials/
 *.local.*
 artifacts/
@@ -42,6 +50,7 @@ wandb/
 *.pkl
 *.tar
 *.zip
+!/docs/media/MatFM-Example.zip
 *.safetensors.*
 *.part
 *.partial
@@ -49,7 +58,7 @@ wandb/
 *.csv
 *.csv.gz
 *.json
-!models.json
+!/models.json
 !matfm_live/data/matbench_audit.json
 
 *.model

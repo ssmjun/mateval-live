@@ -44,7 +44,7 @@ python -m venv .venv-mattersim
 .venv-mattersim/bin/python -m pip install -e ".[discovery,mattersim]"
 ```
 
-설치 후 아래 명령으로 실행합니다. 노트북에서 접속하려면 [SSH 포트 전달](../README.md#연구실-gpu-서버에서-계산하고-노트북으로-보기)을 사용하세요.
+설치 후 아래 명령으로 실행합니다. 노트북에서 접속하려면 [SSH 포트 전달](first-run.md#원격-실행)을 사용하세요.
 
 ```bash
 python -m matfm_live studio --models models.json --checkpoints checkpoints \

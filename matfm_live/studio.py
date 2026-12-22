@@ -201,6 +201,7 @@ class Studio:
                         if path is not None}
         self.checkpoints = Path(checkpoints).expanduser().absolute()
         self.lock = threading.RLock()
+        self.import_lock = threading.Lock()
         self.active = self.process = self.watcher = None
         self.history = {}
         self.cache = {}
@@ -229,9 +230,27 @@ class Studio:
                     for _, row in sorted(self.history.items(), reverse=True)]
         models = [dict(id=m["id"], label=m["label"], suites=m["suites"], tasks=m["tasks"],
                        devices=m["devices"], requires_checkpoint=bool(m["checkpoint_dir"]),
+                       can_import=bool(m["checkpoint_dir"]) and m["module"] in (
+                           "examples.chgnet_probe", "examples.composition_weights"),
                        checkpoints=scan(self.checkpoints, m), **_availability(m, self.workers))
                   for m in self.models.values()]
         return dict(models=models, tasks=list(TASKS), runs=runs)
+
+    def add_checkpoint(self, req):
+        from .import_weights import import_checkpoint
+        _check(type(req) is dict and set(req) == {"model", "url"}
+               and type(req["model"]) is str and type(req["url"]) is str
+               and 1 <= len(req["url"]) <= 2048, "공개 가중치 링크를 확인하세요.")
+        model = self.models.get(req["model"])
+        _check(model and model["checkpoint_dir"] and model["module"] in (
+            "examples.chgnet_probe", "examples.composition_weights"),
+            "이 모델은 링크로 가중치를 추가할 수 없습니다.")
+        if not self.import_lock.acquire(blocking=False):
+            raise ValueError("다른 파일을 받는 중입니다. 잠시 후 다시 시도하세요.")
+        try:
+            return import_checkpoint(self.checkpoints, model, req["url"])
+        finally:
+            self.import_lock.release()
 
     def start(self, req):
         with self.lock:
@@ -362,12 +381,14 @@ def serve(root, registry=None, port=0, checkpoints=Path("checkpoints"), *,
                         or self.headers.get_content_type() != "application/json"
                         or self.headers.get("Transfer-Encoding") is not None
                         or len(self.headers.get_all("Content-Length", [])) != 1
-                        or endpoint != "run" or path.query):
+                        or endpoint not in ("run", "import-checkpoint") or path.query):
                     return self.send_data(403, {"error": "Forbidden"})
                 size = int(self.headers.get("Content-Length", "0"))
                 _check(0 < size <= 16384)
                 self.connection.settimeout(5)
                 req = json.loads(self.rfile.read(size))
+                if endpoint == "import-checkpoint":
+                    return self.send_data(200, studio.add_checkpoint(req))
                 return self.send_data(200, {"id": studio.start(req)})
             if endpoint == "":
                 html = page([], live=True, reference={"studio": True})
