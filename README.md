@@ -11,10 +11,12 @@ Matbench와 Matbench Discovery에서 내 모델을 평가해 보세요.<br>
 
 ## 시작하기
 
-처음 실행하면 **CHGNet 0.3.0**이 준비되고 브라우저가 열려요.
-
 <details>
-<summary><strong>처음 설치하기</strong> (Linux, Conda, CPU)</summary>
+<summary><strong>처음 한 번만 설치하기</strong> (Linux, Conda, CPU)</summary>
+
+설치가 끝나면 **CHGNet 0.3.0**을 준비하고 브라우저에서 Studio를 열어요. 바로 산화물 예제를 시작해 보세요.
+
+이미 저장소를 복제했다면 [설치 단계부터](docs/first-run.md#설치) 진행하세요.
 
 ```bash
 git clone https://github.com/ssmjun/matfm-live.git &&
@@ -26,20 +28,15 @@ python -m pip install --no-cache-dir -e ".[all]" &&
 python start.py
 ```
 
-이미 저장소를 복제했다면 [설치 단계부터](docs/first-run.md#설치) 진행하세요.
-
 </details>
 
-<details>
-<summary><strong>다시 실행하기</strong></summary>
+### Studio 열기
 
-`matfm-live` 폴더에서 실행하세요.
+설치 후에는 Studio를 열 때마다 `matfm-live` 폴더에서 이 한 줄만 실행하세요.
 
 ```bash
 conda activate matfm-live && python start.py
 ```
-
-</details>
 
 ### 산화물 3개로 시작해 보세요
 
@@ -47,7 +44,7 @@ conda activate matfm-live && python start.py
 2. **WBM 평가 범위**를 **전체**에서 **산화물 예제**로 바꾸세요.
 3. 물질 수가 **3개**인지 확인하고 **평가 시작**을 누르세요.
 
-CHGNet 가중치나 원소 임베딩이 있다면 [파일이나 공개 링크로 추가하세요](docs/checkpoints.md).
+**[다른 모델을 쓰고 싶다면?](docs/checkpoints.md)**
 
 ## 결과 읽는 법
 
@@ -62,13 +59,11 @@ CHGNet 가중치나 원소 임베딩이 있다면 [파일이나 공개 링크로
 ---
 
 <details>
-<summary><strong>모델과 실행 환경</strong></summary>
+<summary><strong>실행 환경</strong></summary>
 
 - [GPU 또는 가상환경 설정](docs/first-run.md#다른-환경)
 - [연구실 서버에서 계산하고 노트북으로 보기](docs/first-run.md#원격-실행)
 - [설치 오류 해결하기](docs/first-run.md#설치-오류)
-- [내 체크포인트 연결하기](docs/checkpoints.md)
-- [공개 모델 6종 비교하기](docs/public-models.md)
 
 </details>
 

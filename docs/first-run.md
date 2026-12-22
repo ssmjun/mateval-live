@@ -22,15 +22,26 @@ python start.py
 
 처음 실행하면 기본 가중치를 준비한 뒤 브라우저가 열립니다. 계산 중에는 터미널을 열어 두세요. 설치가 중단되면 [오류별 해결 방법](#설치-오류)을 확인하세요.
 
-다음부터는 프로젝트 폴더에서 `conda activate matfm-live && python start.py`를 실행하세요.
+## Studio 열기
 
-기존 설치를 **업데이트**하려면 전용 환경에서 아래 명령을 실행하세요. WBM 표본과 전체 평가에 필요한 대칭성 분석 패키지도 설치됩니다.
+설치는 한 번이면 충분해요. 다음부터는 Studio를 열 때마다 `matfm-live` 폴더에서 이 한 줄만 실행하세요.
+
+```bash
+conda activate matfm-live && python start.py
+```
+
+<details>
+<summary>최신 버전으로 업데이트하려면</summary>
+
+위에서 만든 Conda 환경에서 다음 명령을 실행하세요.
 
 ```bash
 git pull --ff-only &&
 python -m pip install --no-cache-dir -e ".[all]" &&
 python start.py
 ```
+
+</details>
 
 ## 평가 시작
 
@@ -48,7 +59,7 @@ python start.py
 | 구조당 평가 횟수 | 80회 |
 | MD 속도도 측정하기 | 선택 해제 |
 
-체크포인트가 보이지 않으면 `checkpoints/chgnet/`에 파일이 있는지 확인하고 **새로고침**을 누르세요. 내 가중치는 [파일이나 공개 링크로 추가](checkpoints.md)할 수 있습니다.
+체크포인트가 보이지 않으면 `checkpoints/chgnet/`에 파일이 있는지 확인하고 **새로고침**을 누르세요. 다른 모델로 바꾸려면 [모델 선택 방법](checkpoints.md)을 확인하세요.
 
 벤치마크는 하나만 선택해도 됩니다. Matbench Discovery의 기본값은 **전체 (256,963개)**입니다. [일부 직접 지정과 전체 평가](wbm.md)는 WBM 데이터를 내려받으므로 저장 공간을 먼저 확인하세요.
 
@@ -132,8 +143,7 @@ python start.py --no-open --port 8765 --out "$HOME/matfm-runs"
 
 ## 다음 실험
 
-- [내 체크포인트 연결하기](checkpoints.md)
-- [공개 모델 6종 비교하기](public-models.md)
+- [다른 모델을 쓰고 싶다면?](checkpoints.md)
 - [MD 실행 시간과 물리 시간 구분하기](md.md)
 
 [README로 돌아가기](../README.md)
