@@ -2,9 +2,11 @@
 
 ## 내 파일 가져오기
 
+**드래그해서 추가**　**실험 실행**에서 **체크포인트를 놓거나 파일 선택** 영역에 아래 형식의 파일 한 개를 놓으세요. 접속한 Studio 서버가 내용을 검증해 해당 폴더에 저장하고 선택합니다. 이미 같은 이름이 있다면 다른 이름을 사용하세요. 다른 계열의 모델은 [자체 모델 연결](#자체-모델-연결)을 참고하세요.
+
 **폴더에서 선택**　`python start.py`로 시작하면 저장소의 `checkpoints/`를 확인합니다. CHGNet은 `chgnet/`, 원소 임베딩은 `composition/`에 넣으세요. **실험 실행** 화면에 5초 안에 나타납니다.
 
-**공개 링크로 추가**　**실험 실행 → 모델 선택 → ＋ 링크로 추가**에서 공개된 HTTPS 파일 주소를 붙여 넣고 **가져오기**를 누르세요. 서버에서 형식과 내용을 확인한 파일이 해당 폴더에 저장되고 자동 선택됩니다. 장치와 과제를 확인하고 **평가 시작**을 누르세요.
+**공개 링크로 추가**　**실험 실행 → 체크포인트 → ＋ 링크로 추가**에서 공개된 HTTPS 파일 주소를 붙여 넣고 **가져오기**를 누르세요. 서버에서 형식과 내용을 확인한 파일이 해당 폴더에 저장되고 자동 선택됩니다. 장치와 과제를 확인하고 **평가 시작**을 누르세요.
 
 | 모델 | 파일 형식 | 최대 크기 |
 |---|---|---:|
@@ -29,7 +31,7 @@ python -m matfm_live studio --models models.json --checkpoints checkpoints
 
 | 파일 | 지원 범위 | 장치 |
 |---|---|---|
-| `checkpoints/chgnet/chgnet-0.3.0.safetensors` | Matbench 물성 예측기, WBM 일부 구조 최적화, MD 속도 | CPU 또는 CUDA |
+| `checkpoints/chgnet/chgnet-0.3.0.safetensors` | Matbench 물성 예측기, WBM 구조 최적화와 안정성, MD 속도 | CPU 또는 CUDA |
 | `checkpoints/chgnet/chgnet-r2scan.safetensors` | Matbench 물성 예측기, WBM 구조·수렴률, MD 속도 | CPU 또는 CUDA |
 | `checkpoints/composition/periodic-pca-3.json` | Matbench 물성 예측기 | CPU |
 | `checkpoints/composition/periodic-pca-6.json` | Matbench 물성 예측기 | CPU |
@@ -62,7 +64,7 @@ with destination.open("xb") as stream:
     stream.write(save(state, metadata={"chgnet_version": version}))
 ```
 
-다른 모델 계열에는 해당 구조와 전처리 방법을 아는 Python 모듈을 한 번 등록하세요. 파일 확장자만으로 모델 구조나 예측 가능한 물성을 판별할 수 없습니다. 모델 코드는 서버에서 import할 수 있는 비공개 모듈에 두고 설정은 `models.local.json`에 저장할 수 있습니다.
+다른 모델 계열에는 해당 구조와 전처리 방법을 아는 Python 모듈을 한 번 등록하세요. Studio는 등록한 `suites`와 `tasks`를 로컬 코드에서 확인할 수 있는 예측 함수와 대조해 지원하지 않는 선택지를 비활성화합니다. 동적으로 불러오는 모듈이나 `make_model(task)` 내부의 제한은 자동 확인하기 어려우므로 가능한 과제를 `tasks`에 명시하세요. 모델 코드는 서버에서 import할 수 있는 비공개 모듈에 두고 설정은 `models.local.json`에 저장할 수 있습니다.
 
 ```json
 {

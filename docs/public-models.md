@@ -13,7 +13,16 @@ CHGNet, MACE와 MatterSim은 별도 계정, 토큰, 연구용 신청 없이 받�
 | MatterSim v1.0.0 1M | 속도를 우선하는 짧은 실험 | [Microsoft 모델 카드 · MIT](https://github.com/microsoft/mattersim/blob/main/MODEL_CARD.md) |
 | MatterSim v1.0.0 5M | 같은 구조에서 큰 모델과 1M의 수렴 경로 비교 | [Microsoft 모델 카드 · MIT](https://github.com/microsoft/mattersim/blob/main/MODEL_CARD.md) |
 
-CHGNet 예제는 같은 체크포인트로 Matbench에서 고정 특징을 추출한 뒤 각 폴드의 훈련 시료로 물성 예측기를 학습합니다. MACE와 MatterSim은 ASE 계산기로 연결되어 WBM 구조 최적화, 수렴률, 구조 비교, MD 처리 시간만 측정합니다. MP2020 에너지 기준을 검증하지 않은 계산기의 안정성 점수는 비워 둡니다. 서로 다른 전자구조 계산 수준에서 얻은 총에너지를 그대로 비교하지 마세요.
+CHGNet 예제는 같은 체크포인트로 Matbench에서 고정 특징을 추출한 뒤 각 폴드의 훈련 시료로 물성 예측기를 학습합니다. MACE와 MatterSim은 ASE 계산기로 연결되어 WBM과 MD를 지원합니다. 각 모델에서 선택할 수 있는 범위는 다음과 같습니다.
+
+| 모델 | Matbench 물성 예측기 | WBM 구조 | WBM 안정성 |
+|---|---|---|---|
+| CHGNet 0.3.0 | 고정 특징 + 폴드별 학습 | 지원 | 예제·표본·전체 |
+| CHGNet r²SCAN | 고정 특징 + 폴드별 학습 | 지원 | 미지원 |
+| MACE-MPA-0 Medium · MatterSim 5M | 미지원 | 지원 | 표본·전체에서 MP2020 보정 |
+| MACE-MP-0b3 Medium · MatterSim 1M | 미지원 | 지원 | 미지원 |
+
+[에너지 기준](wbm.md#내-모델-연결)을 검증하지 않은 계산기의 안정성 점수는 비워 둡니다. 서로 다른 전자구조 계산 수준에서 얻은 총에너지를 그대로 비교하지 마세요.
 
 ## 필요한 모델만 설치하기
 
@@ -29,7 +38,7 @@ python -m pip install -e ".[all,mace]"
 python -m pip install -e ".[all,mattersim]"
 ```
 
-서버를 다시 시작한 뒤 **실험 실행 → 모델 선택 → 공개 모델**에서 원하는 항목을 고르세요. 설치하지 않은 계열에는 설치 안내가 표시됩니다.
+서버를 다시 시작한 뒤 **실험 실행 → 다른 모델 보기 → Discovery 전용**에서 MACE나 MatterSim을 고르세요. CHGNet r²SCAN은 기본 CHGNet의 **체크포인트**에서 선택합니다. 설치하지 않은 계열에는 설치 안내가 표시됩니다.
 
 ## 한 대시보드에서 6개 모델 모두 선택하기
 

@@ -1,0 +1,1018 @@
+{
+  "as_of": "2026-12-22",
+  "commit": "b43343d055caacb1c01d0ee30baf1850d09ccdca",
+  "digits": 4,
+  "source": "https://github.com/materialsproject/matbench/tree/b43343d055caacb1c01d0ee30baf1850d09ccdca/docs_src/Leaderboards%20Per-Task",
+  "tasks": {
+    "matbench_dielectric": {
+      "mae": [
+        [
+          "TabPFN-HYD-Universal-FT",
+          0.2565
+        ],
+        [
+          "MODNet (v0.1.12)",
+          0.2711
+        ],
+        [
+          "ALIGNN 2.0",
+          0.2856
+        ],
+        [
+          "MODNet (v0.1.10)",
+          0.297
+        ],
+        [
+          "coGN",
+          0.3088
+        ],
+        [
+          "coNGN",
+          0.3142
+        ],
+        [
+          "AMMExpress v2020",
+          0.315
+        ],
+        [
+          "Finder_v1.2 structure-based version",
+          0.3197
+        ],
+        [
+          "Finder_v1.2 composition-only version",
+          0.3204
+        ],
+        [
+          "CrabNet",
+          0.3234
+        ],
+        [
+          "SchNet (kgcnn v2.1.0)",
+          0.3277
+        ],
+        [
+          "AlchemBERT",
+          0.3345
+        ],
+        [
+          "DeeperGATGNN",
+          0.3355
+        ],
+        [
+          "MegNet (kgcnn v2.1.0)",
+          0.3391
+        ],
+        [
+          "DimeNet++ (kgcnn v2.1.0)",
+          0.34
+        ],
+        [
+          "ALIGNN",
+          0.3449
+        ],
+        [
+          "RF-SCM/Magpie",
+          0.4196
+        ],
+        [
+          "CGCNN v2019",
+          0.5988
+        ],
+        [
+          "Dummy",
+          0.8088
+        ]
+      ]
+    },
+    "matbench_expt_gap": {
+      "mae": [
+        [
+          "XStack",
+          0.2773
+        ],
+        [
+          "Darwin",
+          0.2865
+        ],
+        [
+          "ChemGapLGBM",
+          0.287
+        ],
+        [
+          "TabPFN-HYD-Universal-FT",
+          0.3171
+        ],
+        [
+          "Ax/SAASBO CrabNet v1.2.7",
+          0.331
+        ],
+        [
+          "MODNet (v0.1.12)",
+          0.3327
+        ],
+        [
+          "RudraNet",
+          0.3372
+        ],
+        [
+          "CrabNet",
+          0.3463
+        ],
+        [
+          "MODNet (v0.1.10)",
+          0.347
+        ],
+        [
+          "Ax+CrabNet v1.2.1",
+          0.3566
+        ],
+        [
+          "Ax(10/90)+CrabNet v1.2.7",
+          0.3632
+        ],
+        [
+          "AlchemBERT",
+          0.3746
+        ],
+        [
+          "CrabNet v1.2.1",
+          0.3757
+        ],
+        [
+          "AMMExpress v2020",
+          0.4161
+        ],
+        [
+          "Composition hurdle CatBoost",
+          0.4419
+        ],
+        [
+          "RF-SCM/Magpie",
+          0.4461
+        ],
+        [
+          "gptchem",
+          0.4544
+        ],
+        [
+          "Dummy",
+          1.1435
+        ]
+      ]
+    },
+    "matbench_expt_is_metal": {
+      "rocauc": [
+        [
+          "XStack",
+          0.985
+        ],
+        [
+          "MODNet (v0.1.10)",
+          0.9725
+        ],
+        [
+          "MODNet (v0.1.12)",
+          0.9725
+        ],
+        [
+          "AlchemBERT",
+          0.9596
+        ]
+      ],
+      "balanced_accuracy": [
+        [
+          "XStack",
+          0.9433
+        ],
+        [
+          "MODNet (v0.1.10)",
+          0.9161
+        ],
+        [
+          "MODNet (v0.1.12)",
+          0.9161
+        ],
+        [
+          "AlchemBERT",
+          0.8917
+        ],
+        [
+          "Darwin",
+          0.9598
+        ],
+        [
+          "AMMExpress v2020",
+          0.9209
+        ],
+        [
+          "RF-SCM/Magpie",
+          0.9167
+        ],
+        [
+          "gptchem",
+          0.8965
+        ],
+        [
+          "Dummy",
+          0.4924
+        ]
+      ]
+    },
+    "matbench_glass": {
+      "rocauc": [
+        [
+          "MODNet (v0.1.12)",
+          0.9899
+        ],
+        [
+          "XStack",
+          0.9608
+        ],
+        [
+          "CompGBM",
+          0.953
+        ],
+        [
+          "MODNet (v0.1.10)",
+          0.9329
+        ],
+        [
+          "AlchemBERT",
+          0.8833
+        ]
+      ],
+      "balanced_accuracy": [
+        [
+          "MODNet (v0.1.12)",
+          0.9603
+        ],
+        [
+          "XStack",
+          0.8731
+        ],
+        [
+          "CompGBM",
+          0.8632
+        ],
+        [
+          "MODNet (v0.1.10)",
+          0.8107
+        ],
+        [
+          "AlchemBERT",
+          0.7702
+        ],
+        [
+          "AMMExpress v2020",
+          0.8607
+        ],
+        [
+          "RF-SCM/Magpie",
+          0.8587
+        ],
+        [
+          "gptchem",
+          0.7762
+        ],
+        [
+          "Darwin",
+          0.7668
+        ],
+        [
+          "Dummy",
+          0.5005
+        ]
+      ]
+    },
+    "matbench_jdft2d": {
+      "mae": [
+        [
+          "TabPFN-HYD-FT",
+          29.9916
+        ],
+        [
+          "MODNet (v0.1.12)",
+          33.1918
+        ],
+        [
+          "MODNet (v0.1.10)",
+          34.5368
+        ],
+        [
+          "RudraNet",
+          35.8852
+        ],
+        [
+          "coNGN",
+          36.1698
+        ],
+        [
+          "coGN",
+          37.1652
+        ],
+        [
+          "AMMExpress v2020",
+          39.8497
+        ],
+        [
+          "SchNet (kgcnn v2.1.0)",
+          42.6637
+        ],
+        [
+          "ALIGNN 2.0",
+          42.7671
+        ],
+        [
+          "ALIGNN",
+          43.4244
+        ],
+        [
+          "DeeperGATGNN",
+          45.4611
+        ],
+        [
+          "AlchemBERT",
+          45.4918
+        ],
+        [
+          "CrabNet",
+          45.6104
+        ],
+        [
+          "Finder_v1.2 structure-based version",
+          46.1339
+        ],
+        [
+          "Finder_v1.2 composition-only version",
+          47.9614
+        ],
+        [
+          "DimeNet++ (kgcnn v2.1.0)",
+          49.0243
+        ],
+        [
+          "CGCNN v2019",
+          49.244
+        ],
+        [
+          "RF-SCM/Magpie",
+          50.044
+        ],
+        [
+          "MegNet (kgcnn v2.1.0)",
+          54.1719
+        ],
+        [
+          "Dummy",
+          67.2851
+        ]
+      ]
+    },
+    "matbench_log_gvrh": {
+      "mae": [
+        [
+          "coNGN",
+          0.067
+        ],
+        [
+          "coGN",
+          0.0689
+        ],
+        [
+          "ALIGNN 2.0",
+          0.0702
+        ],
+        [
+          "ALIGNN",
+          0.0715
+        ],
+        [
+          "MODNet (v0.1.10)",
+          0.0731
+        ],
+        [
+          "MODNet (v0.1.12)",
+          0.0731
+        ],
+        [
+          "DimeNet++ (kgcnn v2.1.0)",
+          0.0792
+        ],
+        [
+          "SchNet (kgcnn v2.1.0)",
+          0.0796
+        ],
+        [
+          "CompPHGBM",
+          0.081
+        ],
+        [
+          "MegNet (kgcnn v2.1.0)",
+          0.0871
+        ],
+        [
+          "AMMExpress v2020",
+          0.0874
+        ],
+        [
+          "CGCNN v2019",
+          0.0895
+        ],
+        [
+          "DeeperGATGNN",
+          0.0903
+        ],
+        [
+          "Finder_v1.2 structure-based version",
+          0.091
+        ],
+        [
+          "Finder_v1.2 composition-only version",
+          0.0996
+        ],
+        [
+          "AlchemBERT",
+          0.0998
+        ],
+        [
+          "CrabNet",
+          0.1014
+        ],
+        [
+          "RF-SCM/Magpie",
+          0.104
+        ],
+        [
+          "Dummy",
+          0.2931
+        ]
+      ]
+    },
+    "matbench_log_kvrh": {
+      "mae": [
+        [
+          "coNGN",
+          0.0491
+        ],
+        [
+          "coGN",
+          0.0535
+        ],
+        [
+          "ALIGNN 2.0",
+          0.0546
+        ],
+        [
+          "MODNet (v0.1.10)",
+          0.0548
+        ],
+        [
+          "MODNet (v0.1.12)",
+          0.0548
+        ],
+        [
+          "ALIGNN",
+          0.0568
+        ],
+        [
+          "DimeNet++ (kgcnn v2.1.0)",
+          0.0572
+        ],
+        [
+          "SchNet (kgcnn v2.1.0)",
+          0.059
+        ],
+        [
+          "CompPHGBM",
+          0.064
+        ],
+        [
+          "AMMExpress v2020",
+          0.0647
+        ],
+        [
+          "MegNet (kgcnn v2.1.0)",
+          0.0668
+        ],
+        [
+          "Finder_v1.2 structure-based version",
+          0.0693
+        ],
+        [
+          "DeeperGATGNN",
+          0.0698
+        ],
+        [
+          "CGCNN v2019",
+          0.0712
+        ],
+        [
+          "CrabNet",
+          0.0758
+        ],
+        [
+          "Finder_v1.2 composition-only version",
+          0.0764
+        ],
+        [
+          "AlchemBERT",
+          0.0765
+        ],
+        [
+          "RF-SCM/Magpie",
+          0.082
+        ],
+        [
+          "Dummy",
+          0.2897
+        ]
+      ]
+    },
+    "matbench_mp_e_form": {
+      "mae": [
+        [
+          "coGN",
+          0.017
+        ],
+        [
+          "coNGN",
+          0.0178
+        ],
+        [
+          "ALIGNN 2.0",
+          0.0189
+        ],
+        [
+          "ALIGNN",
+          0.0215
+        ],
+        [
+          "SchNet (kgcnn v2.1.0)",
+          0.0218
+        ],
+        [
+          "DimeNet++ (kgcnn v2.1.0)",
+          0.0235
+        ],
+        [
+          "GN-OA v1",
+          0.0248
+        ],
+        [
+          "MegNet (kgcnn v2.1.0)",
+          0.0252
+        ],
+        [
+          "CGCNN v2019",
+          0.0337
+        ],
+        [
+          "DeeperGATGNN",
+          0.034
+        ],
+        [
+          "Finder_v1.2 structure-based version",
+          0.0343
+        ],
+        [
+          "MODNet (v0.1.10)",
+          0.0448
+        ],
+        [
+          "MODNet (v0.1.12)",
+          0.0448
+        ],
+        [
+          "AlchemBERT",
+          0.0619
+        ],
+        [
+          "Finder_v1.2 composition-only version",
+          0.0839
+        ],
+        [
+          "CrabNet",
+          0.0862
+        ],
+        [
+          "RF-SCM/Magpie",
+          0.1165
+        ],
+        [
+          "AMMExpress v2020",
+          0.1726
+        ],
+        [
+          "Lattice-XGBoost",
+          0.7515
+        ],
+        [
+          "Dummy",
+          1.0059
+        ]
+      ]
+    },
+    "matbench_mp_gap": {
+      "mae": [
+        [
+          "coGN",
+          0.1559
+        ],
+        [
+          "DeeperGATGNN",
+          0.1694
+        ],
+        [
+          "coNGN",
+          0.1697
+        ],
+        [
+          "ALIGNN 2.0",
+          0.1757
+        ],
+        [
+          "ALIGNN",
+          0.1861
+        ],
+        [
+          "MegNet (kgcnn v2.1.0)",
+          0.1934
+        ],
+        [
+          "DimeNet++ (kgcnn v2.1.0)",
+          0.1993
+        ],
+        [
+          "Finder_v1.2 structure-based version",
+          0.2193
+        ],
+        [
+          "MODNet (v0.1.10)",
+          0.2199
+        ],
+        [
+          "MODNet (v0.1.12)",
+          0.2199
+        ],
+        [
+          "Finder_v1.2 composition-only version",
+          0.2308
+        ],
+        [
+          "SchNet (kgcnn v2.1.0)",
+          0.2352
+        ],
+        [
+          "AlchemBERT",
+          0.2543
+        ],
+        [
+          "CrabNet",
+          0.2655
+        ],
+        [
+          "AMMExpress v2020",
+          0.2824
+        ],
+        [
+          "CGCNN v2019",
+          0.2972
+        ],
+        [
+          "RF-SCM/Magpie",
+          0.3452
+        ],
+        [
+          "Dummy",
+          1.3272
+        ]
+      ]
+    },
+    "matbench_mp_is_metal": {
+      "rocauc": [
+        [
+          "MODNet (v0.1.12)",
+          0.9642
+        ],
+        [
+          "AlchemBERT",
+          0.9551
+        ],
+        [
+          "coNGN",
+          0.954
+        ],
+        [
+          "MegNet (kgcnn v2.1.0)",
+          0.9535
+        ],
+        [
+          "coGN",
+          0.9512
+        ],
+        [
+          "DimeNet++ (kgcnn v2.1.0)",
+          0.9502
+        ],
+        [
+          "SchNet (kgcnn v2.1.0)",
+          0.9371
+        ],
+        [
+          "MODNet (v0.1.10)",
+          0.8231
+        ]
+      ],
+      "balanced_accuracy": [
+        [
+          "MODNet (v0.1.12)",
+          0.9038
+        ],
+        [
+          "AlchemBERT",
+          0.886
+        ],
+        [
+          "coNGN",
+          0.9089
+        ],
+        [
+          "MegNet (kgcnn v2.1.0)",
+          0.9021
+        ],
+        [
+          "coGN",
+          0.9124
+        ],
+        [
+          "DimeNet++ (kgcnn v2.1.0)",
+          0.9032
+        ],
+        [
+          "SchNet (kgcnn v2.1.0)",
+          0.8907
+        ],
+        [
+          "MODNet (v0.1.10)",
+          0.7805
+        ],
+        [
+          "CGCNN v2019",
+          0.952
+        ],
+        [
+          "ALIGNN",
+          0.9128
+        ],
+        [
+          "AMMExpress v2020",
+          0.9093
+        ],
+        [
+          "ALIGNN 2.0",
+          0.9042
+        ],
+        [
+          "RF-SCM/Magpie",
+          0.8992
+        ],
+        [
+          "Matformer",
+          0.8117
+        ],
+        [
+          "Dummy",
+          0.5012
+        ]
+      ]
+    },
+    "matbench_perovskites": {
+      "mae": [
+        [
+          "coGN",
+          0.0269
+        ],
+        [
+          "ALIGNN 2.0",
+          0.0273
+        ],
+        [
+          "ALIGNN",
+          0.0288
+        ],
+        [
+          "DeeperGATGNN",
+          0.0288
+        ],
+        [
+          "coNGN",
+          0.029
+        ],
+        [
+          "Finder_v1.2 structure-based version",
+          0.032
+        ],
+        [
+          "SchNet (kgcnn v2.1.0)",
+          0.0342
+        ],
+        [
+          "MegNet (kgcnn v2.1.0)",
+          0.0352
+        ],
+        [
+          "DimeNet++ (kgcnn v2.1.0)",
+          0.0376
+        ],
+        [
+          "AlchemBERT",
+          0.0432
+        ],
+        [
+          "CGCNN v2019",
+          0.0452
+        ],
+        [
+          "MODNet (v0.1.10)",
+          0.0908
+        ],
+        [
+          "MODNet (v0.1.12)",
+          0.0908
+        ],
+        [
+          "AMMExpress v2020",
+          0.2005
+        ],
+        [
+          "RF-SCM/Magpie",
+          0.2355
+        ],
+        [
+          "CrabNet",
+          0.4065
+        ],
+        [
+          "Dummy",
+          0.566
+        ],
+        [
+          "Finder_v1.2 composition-only version",
+          0.645
+        ]
+      ]
+    },
+    "matbench_phonons": {
+      "mae": [
+        [
+          "TabPFN-HYD-Universal-FT",
+          24.9243
+        ],
+        [
+          "MegNet (kgcnn v2.1.0)",
+          28.7606
+        ],
+        [
+          "coNGN",
+          28.8874
+        ],
+        [
+          "ALIGNN",
+          29.5385
+        ],
+        [
+          "coGN",
+          29.7117
+        ],
+        [
+          "ALIGNN 2.0",
+          31.2813
+        ],
+        [
+          "DeeperGATGNN",
+          33.1211
+        ],
+        [
+          "MODNet (v0.1.12)",
+          34.2751
+        ],
+        [
+          "DimeNet++ (kgcnn v2.1.0)",
+          37.4619
+        ],
+        [
+          "MODNet (v0.1.10)",
+          38.7524
+        ],
+        [
+          "SchNet (kgcnn v2.1.0)",
+          38.9636
+        ],
+        [
+          "RudraNet",
+          41.2513
+        ],
+        [
+          "AlchemBERT",
+          44.9874
+        ],
+        [
+          "Finder_v1.2 composition-only version",
+          46.5751
+        ],
+        [
+          "Finder_v1.2 structure-based version",
+          50.7406
+        ],
+        [
+          "CrabNet",
+          55.1114
+        ],
+        [
+          "AMMExpress v2020",
+          56.1706
+        ],
+        [
+          "CGCNN v2019",
+          57.7635
+        ],
+        [
+          "RF-SCM/Magpie",
+          67.6126
+        ],
+        [
+          "Dummy",
+          323.9822
+        ]
+      ]
+    },
+    "matbench_steels": {
+      "mae": [
+        [
+          "Atomic-AffQRF",
+          75.5426
+        ],
+        [
+          "TabPFN-HYD",
+          76.5947
+        ],
+        [
+          "TPOT-Mat",
+          79.9468
+        ],
+        [
+          "XStack",
+          80.2043
+        ],
+        [
+          "AutoML-Mat",
+          82.3043
+        ],
+        [
+          "MODNet (v0.1.12)",
+          87.7627
+        ],
+        [
+          "RF-Regex Steels",
+          90.5896
+        ],
+        [
+          "RudraNet",
+          91.2028
+        ],
+        [
+          "MODNet (v0.1.10)",
+          96.2139
+        ],
+        [
+          "AMMExpress v2020",
+          97.4929
+        ],
+        [
+          "RF-SCM/Magpie",
+          103.5125
+        ],
+        [
+          "CrabNet",
+          107.316
+        ],
+        [
+          "Darwin",
+          123.2932
+        ],
+        [
+          "AlchemBERT",
+          132.9121
+        ],
+        [
+          "gptchem",
+          143.0028
+        ],
+        [
+          "Dummy",
+          229.7445
+        ]
+      ]
+    }
+  }
+}

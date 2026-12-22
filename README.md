@@ -1,10 +1,10 @@
 # MatFM Live
 
-체크포인트를 선택해 **Matbench와 Matbench Discovery 일부**를 실행하고, 오차가 큰 물질의 예측값과 3D 구조를 확인하세요.
+체크포인트를 끌어 놓고 **Matbench**와 **Matbench Discovery** 중 원하는 평가를 실행하세요. 실시간으로 과제별 점수와 예상 순위를 보고, 틀린 물질의 3D 구조를 확인할 수 있습니다.
 
 **[첫 실험 따라 하기](docs/first-run.md)**　·　**[예제 결과 보기](docs/example.md)**　·　[내 모델 연결](docs/checkpoints.md)　·　[공개 모델 6종](docs/public-models.md)
 
-[![49초 사용법. CHGNet 선택, 평가 시작, 오판한 물질 찾기, 3D 경로 재생, 리포트 저장](docs/media/walkthrough.webp)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatFM-Live-Tutorial.mp4)
+[![49초 사용법. WBM 범위 선택, 강철 312개와 산화물 3개 평가, 예상 순위와 틀린 물질 확인](docs/media/walkthrough.webp)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatFM-Live-Tutorial.mp4)
 
 [사용 영상 내려받기 · MP4 · 1080p · 49초](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatFM-Live-Tutorial.mp4)
 
@@ -22,18 +22,22 @@ python -m pip install --no-cache-dir -e ".[all]" &&
 python start.py
 ```
 
-첫 실행 때 기본 체크포인트를 준비합니다. 다음부터는 프로젝트 폴더에서 `conda activate matfm-live && python start.py`를 실행하세요. 내 가중치는 `checkpoints/chgnet/`에 넣거나 **실험 실행 → 링크로 추가**에서 불러옵니다.
+**영상처럼 짧게 실행하려면** CHGNet 0.3.0에서 **WBM 평가 범위 → 예제 · 산화물**을 선택한 뒤 **Matbench → 강철 항복 강도**를 함께 체크하세요. 기본값인 **전체**는 256,963개를 계산합니다. 일부만 무작위로 뽑으려면 **일부 · 직접 지정**을 선택하세요.
+
+다음부터는 프로젝트 폴더에서 `conda activate matfm-live && python start.py`로 실행합니다.
 
 ## 결과 찾기
 
 | 확인할 내용 | 대시보드에서 열기 |
 |---|---|
-| 과제 점수와 폴드별 편차 | **평가 결과** → 과제 이름 |
+| 지난 결과 다시 보기·삭제 | **실험 실행** → 이전 실행 보기 |
+| 과제 점수와 [기준일별 예상 순위](docs/ranking.md) | **평가 결과** → 과제 이름 |
+| 모델이 놓친 안정 물질 | **물질별 분석** → 안정한데 불안정으로 예측 |
 | 오차가 크거나 잘못 분류한 물질 | **물질별 분석** → 큰 회귀 오차 또는 분류 오판 → 시료 |
 | 3D 구조와 수렴 여부 | **물질별 분석** → WBM 시료 → 최대 힘 |
 | 초/스텝과 물리 시간 | **평가 결과** → 실행 시간 |
 | 공유용 파일 | **내보내기** → 전체 HTML 리포트 또는 CSV |
 
-[Matbench 13개 과제](docs/matbench.md) · [WBM 산화물 96개와 데이터 출처](docs/wbm.md) · [MD 측정](docs/md.md) · [서버에서 실행](docs/first-run.md#원격-실행)
+[Matbench 13개 과제](docs/matbench.md) · [WBM 표본·전체와 채점 기준](docs/wbm.md) · [MD 측정](docs/md.md) · [서버에서 실행](docs/first-run.md#원격-실행)
 
-Discovery는 WBM 산화물 표본만 평가합니다. 공식 전체 순위를 산출하지 않습니다.
+순위는 2026년 12월 22일 공개 점수와 비교한 과제별 추정치입니다. WBM 전체 실행에서는 [공식 표](https://matbench-discovery.materialsproject.org/?sort=-F1)와 같은 고유 원형 F1과 힘 예측 모델 필터를 사용합니다. 공식 리더보드에 결과를 제출하지 않습니다.

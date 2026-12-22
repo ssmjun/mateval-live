@@ -4,12 +4,68 @@
   'use strict';
   const size = 30;
   const filters = [
-    ['all','전체 예측','태스크별 시료를 각각 집계'],
-    ['wrong','분류 오판','양성 오판과 음성 오판'],
+    ['all','전체 시료','태스크별 시료를 각각 집계'],
+    ['correctMB','분류 정답','Matbench에서 맞힌 시료'],
+    ['wrongMB','분류 오판','Matbench에서 잘못 분류한 시료'],
     ['large','큰 회귀 오차','태스크별 절대 오차 상위 5%'],
-    ['unrelaxed','힘 미수렴','최종 최대 힘 > 0.05 eV/Å'],
+    ['unrelaxed','힘 미수렴','최종 최대 힘이 모델별 수렴 기준에 미달'],
     ['unmatched','구조 매칭 실패','DFT 구조와 대응 불가']
   ];
+  const labels = {...Object.fromEntries(filters.map(([id,title])=>[id,title])),
+    ...wbmLabels,correct:'맞힌 물질',wrong:'틀린 물질'};
+  const outcomes = ['tp','tn','fp','fn'];
+  const wbmFilters = new Set(['correct','wrong', ...Object.keys(wbmLabels)]);
+  // Missing or excluded predictions are not genuine TN/FN model decisions.
+  // Keep these separate even if the benchmark assigns a default class for scoring.
+  const totals = () => ({done:0,tp:0,tn:0,fp:0,fn:0,correct:0,wrong:0,failed:0,unscored:0,excluded:0});
+  function addWBM(counts,key){
+    counts.done++;
+    counts[key]++;
+    if(key==='tp'||key==='tn')counts.correct++;
+    if(key==='fp'||key==='fn')counts.wrong++;
+  }
+  const tallyCache = new WeakMap();
+  window.wbmTally = j => {
+    let tally=tallyCache.get(j);
+    if(!tally){tally=totals();tallyCache.set(j,tally)}
+    while(j.crystals[tally.done]?.result)addWBM(tally,wbmOutcome(j.crystals[tally.done].result));
+    return tally;
+  };
+  // In the overview these controls jump to filtered results. In the explorer
+  // they filter in place, respecting both the search string and task selection.
+  function outcomePanel(counts,compat,jobIndex){
+    const here=jobIndex==null;
+    const attr=key=>here?`data-mx-filter="${key}" aria-pressed="${mode===key}"`:
+      `data-samples="${jobIndex}" data-outcome="${key}"`;
+    const chip=key=>`<button type="button" ${attr(key)} class="wbmChip ${key}">${labels[key]} <b>${number(counts[key])}</b></button>`;
+    const card=key=>{
+      const correct=key==='tp'||key==='tn';
+      const target=key==='tp'||key==='fn'?'안정':'불안정';
+      const prediction=key==='tp'||key==='fp'?'안정':'불안정';
+      return `<button type="button" ${attr(key)} class="${correct?'hit':'miss'}">
+        <span>${wbmLabels[key]}</span><b>${number(counts[key])}</b>
+        <small>DFT ${target} · 예측 ${prediction} · ${key.toUpperCase()}</small>
+      </button>`;
+    };
+    const extras=['failed','excluded','unscored'].filter(key=>counts[key]||(here&&mode===key));
+    const notice=compat&&(counts.failed||counts.excluded)?
+      '공식 분류 점수에서는 계산 실패와 이상치를 불안정 예측으로 집계합니다. 아래 네 유형은 모델이 직접 판정한 물질만 포함합니다.':
+      counts.unscored&&!(counts.correct+counts.wrong)?
+      '에너지 기준을 확인할 수 없어 안정성 판정을 생략했습니다. 구조와 수렴 결과는 물질별로 확인할 수 있습니다.':'';
+    return `<section class="wbmOutcomes noprint" aria-label="WBM 안정성 예측">
+      <div class="wbmGroups"><h3>WBM 안정성 예측</h3>${chip('correct')}${chip('wrong')}${extras.map(chip).join('')}</div>
+      ${notice?'<small class="wbmNote">'+notice+'</small>':''}
+      <div class="wbmSegments">${outcomes.map(card).join('')}</div>
+    </section>`;
+  }
+  function usesOfficialEnergy(j){
+    return ['sample','full'].includes(j.task.scope)&&
+      (reportOf(j).energy_compatible??['mp2020','mp_raw'].includes(j.crystals[0]?.energy_convention));
+  }
+  window.wbmOutcomeLinks = j => {
+    const tally=wbmTally(j);
+    return !tally.done||reportOf(j).status==='invalid'?'':outcomePanel(tally,usesOfficialEnergy(j),ix(j));
+  };
   let cache, signature, previousOptions, page, mode, rows, searchTimer;
   const normalize = text => String(text ?? '').normalize('NFKC').trim().toLowerCase();
 
@@ -27,28 +83,31 @@
   // Frame updates alone do not trigger sorting of hundreds of thousands of rows.
   function index(job) {
     const disc = isDiscovery(job);
-    const count = disc ? job.crystals.filter(c => c.result).length : job.folds.length;
-    if (cache.get(job)?.count === count) return cache.get(job).list;
-    const list = [];
+    const count = disc ? wbmTally(job).done : job.folds.length;
+    const prior = cache.get(job);
+    if (prior?.count === count) return prior.list;
+    const list = disc && prior ? prior.list : [];
     const group = kind(job);
     const unit = disc ? 'meV/atom' : group === 'classification' ? 'probability' : job.task.unit;
     function record(point, fold, value, predicted, pos) {
-      const error = predicted == null ? null : Math.abs(predicted - value);
-      const actual = disc ? value <= 0 : Boolean(value);
-      const positive = disc ? predicted <= 0 : predicted > .5;
-      const outcome = group === 'regression' || predicted == null ? '' :
-        positive ? (actual ? 'TP' : 'FP') : (actual ? 'FN' : 'TN');
       const result = point.result;
+      const segment = disc ? wbmOutcome(result) : '';
+      const outcome = disc ? (outcomes.includes(segment)?segment.toUpperCase():'') :
+        group === 'regression' || predicted == null ? '' :
+        predicted > .5 ? (value ? 'TP' : 'FP') : (value ? 'FN' : 'TN');
+      const error = predicted == null || (disc&&!outcome) ? null : Math.abs(predicted - value);
       list.push({
-        job, group, unit, point, pos, fold, value, predicted, error, outcome,
+        job, group, unit, point, pos, fold, value, predicted, error, outcome, segment,
         wrong: outcome === 'FP' || outcome === 'FN', large: false,
-        unrelaxed: disc && !result.converged, unmatched: disc && result.rms == null
+        unrelaxed: disc && !result.failure && result.converged===false,
+        unmatched: disc && !result.failure && result.rms == null
       });
     }
     if (disc) {
-      job.crystals.forEach((c,i) => {
-        if (c.result) record(c, null, c.result.target, c.result.hull, i);
-      });
+      for(let i=list.length;i<count;i++){
+        const c=job.crystals[i];
+        record(c, null, c.result.target, c.result.hull, i);
+      }
     } else {
       for (const f of job.folds) for (const p of f.points) record(p,f.fold,p.y,p.pred,null);
     }
@@ -66,15 +125,16 @@
       <div class="heading"><div><h1>물질별 분석</h1></div>
       <button class="btn" id="mxExport">필터 결과 CSV ↓</button></div>
       <div class="card mxPanel">
-        <div class="mxControls">
+        <div class="mxControls" id="mxControls">
           <label>태스크 · 모델<select id="mxTask"></select></label>
           <label>화학식 또는 시료 ID<input type="search" id="mxFind" class="search" placeholder="예) Fe2O3, wbm-4-26499"></label>
-          <label>표시 순서<select id="mxOrder"><option value="alternate">태스크별로 번갈아 보기</option><option value="group">태스크별로 모아 보기</option></select></label>
+          <label id="mxOrderLabel">표시 순서<select id="mxOrder"><option value="alternate">태스크별로 번갈아 보기</option><option value="group">태스크별로 모아 보기</option></select></label>
           <button class="btn" id="mxClear">초기화</button>
         </div>
-        <div id="mxCounts">${filters.map(([id,title]) =>
-          `<button type="button" data-mx-filter="${id}" aria-pressed="false">
-          <span>${title}</span><b></b><small></small></button>`).join('')}</div>
+        <div id="mxFilters">
+          <div id="mxCounts"></div>
+          <div id="mxStability"></div>
+        </div>
         <div id="mxWarning" hidden></div>
       </div>
       <div class="card mxPanel">
@@ -83,8 +143,8 @@
           <span class="muted">각 태스크 안에서 절대 오차가 큰 순서입니다. 행을 누르면 해당 시료로 이동합니다.</span>
         </div>
         <div class="roll" id="mxScroll">
-          <table><thead><tr><th>물질 · 시료 ID</th><th>태스크 · 모델</th><th>태스크 성능</th><th>폴드</th>
-            <th>정답</th><th>예측</th><th>절대 오차</th><th>진단</th><th></th></tr></thead>
+          <table><thead><tr><th>물질 · 시료 ID</th><th>진단</th>
+            <th>정답</th><th>예측</th><th>절대 오차</th><th>태스크 · 모델</th><th>태스크 성능</th><th>폴드</th><th></th></tr></thead>
           <tbody id="mxResults"></tbody></table>
         </div>
         <div class="line mxPager"><small id="mxRange"></small>
@@ -103,11 +163,12 @@
       clearTimeout(searchTimer);
       searchTimer = setTimeout(() => apply(true),130);
     };
-    $('mxCounts').onclick = event => {
+    $('mxFilters').onclick = event => {
       const button = event.target.closest('[data-mx-filter]');
       if (button) {
-        mode = button.dataset.mxFilter;
+        mode = button.dataset.mxFilter===mode?'all':button.dataset.mxFilter;
         apply(true);
+        $('mxFilters').querySelector(`[data-mx-filter="${mode}"]`)?.focus({preventScroll:true});
       }
     };
     $('mxClear').onclick = () => {
@@ -136,7 +197,7 @@
     const jobs = items();
     const state = JSON.stringify(jobs.map(j => [
       j.key, taskID(j), modelName(j), j.meta.checkpoint, reportOf(j).status, j.folds.length,
-      j.crystals.filter(c => c.result).length
+      wbmTally(j).done
     ]));
     if (state === signature) return;
     signature = state;
@@ -156,7 +217,14 @@
     const q = normalize($('mxFind').value);
     const selected = $('mxTask').value;
     const jobs = items().filter((j,i) => selected==='' || +selected===i);
-    const counts = {all:0,wrong:0,large:0,unrelaxed:0,unmatched:0,fp:0,fn:0};
+    $('mxOrderLabel').hidden=jobs.length<2;
+    $('mxControls').classList.toggle('oneTask',jobs.length<2);
+    const counts = {...totals(),all:0,large:0,unrelaxed:0,unmatched:0,correctMB:0,wrongMB:0};
+    const kinds = new Set(jobs.map(kind));
+    const disc = kinds.has('discovery');
+    const visible = filters.filter(([id])=>id==='all'||(id==='large'?kinds.has('regression'):
+      id.endsWith('MB')?kinds.has('classification'):disc));
+    if(!visible.some(([id])=>mode===id)&&!(disc&&wbmFilters.has(mode)))mode='all';
     const groups = [], warnings = [];
     for (const job of jobs) {
       const status = reportOf(job).status;
@@ -166,11 +234,15 @@
       for (const r of index(job)) {
         if (q && !normalize(r.point.name).includes(q) && !normalize(r.point.id).includes(q)) continue;
         counts.all++;
-        if (r.wrong) { counts.wrong++; counts[r.outcome==='FP'?'fp':'fn']++ }
+        const bucket = r.outcome ? (r.wrong?'wrong':'correct')+(r.segment?'':'MB') : null;
+        if (r.segment) addWBM(counts,r.segment);
+        else if (bucket) counts[bucket]++;
         if (r.large) counts.large++;
         if (r.unrelaxed) counts.unrelaxed++;
         if (r.unmatched) counts.unmatched++;
-        if (mode==='all' || r[mode]) group.push(r);
+        if (mode==='all' || mode===bucket || mode===r.segment ||
+            (mode==='large'&&r.large) || (mode==='unrelaxed'&&r.unrelaxed) ||
+            (mode==='unmatched'&&r.unmatched)) group.push(r);
       }
       if (group.length) groups.push(group);
     }
@@ -178,7 +250,9 @@
     $('mxWarning').textContent = '진행 중이거나 중단된 태스크는 채점이 끝난 시료만 잠정 표시합니다. 검증 실패 및 미지원 기록은 제외합니다.  '+warnings.join(' / ');
     // Round-robin by rank produces a cross-task overview without comparing units.
     rows = [];
-    if ($('mxOrder').value === 'group') {
+    if (groups.length===1) {
+      rows=groups[0];
+    } else if ($('mxOrder').value === 'group') {
       for (const g of groups) for (const r of g) rows.push(r);
     } else {
       const queues = groups.slice();
@@ -190,28 +264,19 @@
         }
       }
     }
-    for (const [i,[key,,caption]] of filters.entries()) {
-      const b = $('mxCounts').children[i];
-      b.setAttribute('aria-pressed', String(mode===key));
-      b.querySelector('b').textContent = number(counts[key]);
-      b.querySelector('small').textContent = key==='wrong' ? `FP ${number(counts.fp)} · FN ${number(counts.fn)}` : caption;
-    }
-    $('mxTotal').textContent = filters.find(f => f[0]===mode)[1]+'  ·  '+number(rows.length)+'건';
+    $('mxCounts').innerHTML=visible.map(([id,title,caption])=>
+      `<button type="button" data-mx-filter="${id}" aria-pressed="${mode===id}" title="${caption}">
+        <span>${title}</span> <b>${number(counts[id])}</b></button>`).join('');
+    $('mxStability').innerHTML=disc?outcomePanel(counts,jobs.some(usesOfficialEnergy)):'';
+    $('mxTotal').textContent = labels[mode]+'  ·  '+number(rows.length)+'건';
     $('mxExport').disabled = rows.length===0;
     draw();
   }
 
   function drill(row) {
     if (!row) return;
-    if (row.group==='discovery' && !row.point.frames.length) return;
-    choose(ix(row.job));
-    if (row.group==='discovery') {
-      current = row.pos;
-      follow = false;
-      idx = material().frames.length-1;
-      viewer.reset();
-      drawCrystals();
-    } else {
+    choose(ix(row.job),row.pos);
+    if (row.group!=='discovery') {
       pickFold(row.fold);
       $('query').value = query = String(row.point.id);
       fillRows();
@@ -228,10 +293,12 @@
       const label = {FP:'FP · 양성 오판',FN:'FN · 음성 오판',TP:'TP · 양성 일치',TN:'TN · 음성 일치'};
       return pill(label[r.outcome],r.wrong?'warn':'');
     }
-    const items = [r.outcome ? pill(r.outcome+' · '+hullName(r.predicted)+(r.wrong?' 오판':' 일치'),r.wrong?'warn':'') : pill('안정성 미평가','neutral')];
+    const result=r.point.result;
+    const items = [wbmBadge(result)];
+    if(result.failure)return items[0]+'<small>'+esc(result.failure)+'</small>';
     if (r.unrelaxed) items.push(pill('미수렴','warn'));
     if (r.unmatched) items.push(pill('매칭 실패','warn'));
-    return items.join(' ')+`<small>구조 점수 ${fixed(r.point.result.auc)} · 최대 힘 ${fixed(r.point.frames.at(-1)?.fmax)} eV/Å</small>`;
+    return items.join(' ')+`<small>구조 점수 ${fixed(result.auc)} · 최대 힘 ${fixed(result.fmax??r.point.frames.at(-1)?.fmax)} eV/Å</small>`;
   }
 
   function taskScore(job) {
@@ -255,13 +322,13 @@
       const caption=cls?(r.value?'양성':'음성'):disc?hullName(r.value):'';
       return `<tr tabindex="0" class="pick" data-mx-row="${start+i}">
         <td><b>${sub(r.point.name)}</b><small>${esc(r.point.id)}</small></td>
+        <td>${diagnosis(r)}</td>
+        <td>${fixed(r.value,cls?0:4)}<small>${caption}</small></td>
+        <td>${fixed(r.predicted,4)}<small>${disc?hullName(r.predicted)+' · ':''}${esc(unit)}</small></td>
+        <td class="${r.large||r.wrong?'bad':''}"><b>${fixed(r.error,4)}</b></td>
         <td>${esc(taskName(j))}<small>#${ix(j)+1} · ${esc(j.meta.checkpoint || modelName(j))}</small></td>
         <td>${taskScore(j)}</td>
-        <td>${r.fold==null?'—':+r.fold}</td>
-        <td>${fixed(r.value,cls?0:4)}<small>${caption}</small></td>
-        <td>${fixed(r.predicted,4)}<small>${esc(unit)}</small></td>
-        <td class="${r.large||r.wrong?'bad':''}"><b>${fixed(r.error,4)}</b></td>
-        <td>${diagnosis(r)}</td><td aria-hidden="true">›</td></tr>`;
+        <td>${r.fold==null?'—':+r.fold}</td><td aria-hidden="true">›</td></tr>`;
     }).join('') || '<tr><td class="mxEmpty" colspan="9">표시할 시료가 없습니다. 검색어나 필터, 태스크 진행 상태를 확인하세요.</td></tr>';
     $('mxPage').textContent = number(page+1)+' / '+number(totalPages);
     $('mxRange').textContent = rows.length ? number(start+1)+'–'+number(end)+' / '+number(rows.length)+'건' : '0건';
@@ -273,7 +340,7 @@
     // Use bounded string chunks so the full benchmark does not create a second
     // in-memory 400k-row table. Preserve raw numbers and source status in CSV.
     const encoder = new TextEncoder();
-    const parts = ['\ufeffjob,task,model,checkpoint,checkpoint_sha256,status,task_metric,task_score,fold,id,formula,target,pred,unit,abs_error,outcome,large_regression_error,converged,structure_matched,rmsd,structure_score,fmax_eV_per_A\r\n'];
+    const parts = ['\ufeffjob,task,model,checkpoint,checkpoint_sha256,status,task_metric,task_score,fold,id,formula,target,pred,unit,abs_error,outcome,large_regression_error,converged,structure_matched,rmsd,structure_score,fmax_eV_per_A,wbm_segment,failure,steps\r\n'];
     let chunk = '';
     const contexts = new Map();
     for (const r of rows) {
@@ -286,7 +353,8 @@
       }
       const p=r.point, c=p.result;
       chunk += contexts.get(j)+','+[r.fold,p.id,p.name,r.value,r.predicted,r.unit,r.error,r.outcome,
-        r.group==='regression'?r.large:'',c?.converged,c?c.rms!=null:'',c?.rms,c?.auc,p.frames?.at(-1)?.fmax].map(csvEscape).join(',')+'\r\n';
+        r.group==='regression'?r.large:'',c?.converged,c&&!c.failure?c.rms!=null:'',c?.rms,c?.auc,
+        c?.fmax??p.frames?.at(-1)?.fmax,r.segment,c?.failure,c?.steps??p.frames?.length].map(csvEscape).join(',')+'\r\n';
       if (chunk.length>=524288) { parts.push(encoder.encode(chunk)); chunk=''; }
     }
     parts.push(chunk);
@@ -295,10 +363,10 @@
 
   window.resetExplorer = reset;
   window.renderExplorer = render;
-  window.openExplorer = jobIndex => {
+  window.openExplorer = (jobIndex,filter='all') => {
     showView('explorer');
     $('mxTask').value = items()[jobIndex] ? String(jobIndex) : '';
-    mode='all'; $('mxFind').value='';
+    mode=Object.hasOwn(labels,filter)?filter:'all'; $('mxFind').value='';
     apply(true);
   };
   reset();

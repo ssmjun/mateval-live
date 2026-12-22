@@ -1,52 +1,73 @@
-# Matbench Discovery · WBM 산화물 미리보기
+# Matbench Discovery · WBM 평가
+
+**실험 실행 → Matbench Discovery → WBM 평가 범위**에서 고르세요. 처음에는 **일부 · 직접 지정**으로 3개를 실행해 모델과 저장 경로를 확인하는 편이 좋습니다.
+
+| 선택 | 물질 수 | 용도 | [예상 순위](ranking.md) |
+|---|---:|---|---|
+| 예제 · 산화물 | 1~96 | 내장 산화물로 3D 경로 확인 | 없음 |
+| 일부 · 직접 지정 | 1~256,962 | 시드 42로 중복 없이 추출하고 WBM 순서로 평가 | 없음 |
+| 전체 | 256,963 | WBM 전체와 고유 원형 215,488개를 함께 채점 | 지표별 표시 |
+
+**전체**의 범위는 WBM 안정성 예측과 결정 구조 최적화입니다. 포논·열전도도, MD 정확도, 이원자 분자 평가는 별도 과제입니다. [MD 속도 측정](md.md)은 실행 시간과 모의 물리 시간을 기록합니다.
+
+## 터미널에서 실행하기
+
+[설치](first-run.md#설치) 후 아래에서 한 가지를 고르세요. 전체 예시는 GPU용 PyTorch와 CUDA 장치가 필요합니다.
 
 ```bash
-python -m matfm_live run --model chgnet --limit 3 --steps 80 --device cpu
+# 내장 예제
+python -m matfm_live run --model chgnet --wbm-scope preview --limit 3 --steps 80 --device cpu
+
+# WBM 표본
+python -m matfm_live run --model chgnet --wbm-scope sample --limit 3 --device cpu
+
+# 전체 WBM
+python -m matfm_live run --model chgnet --wbm-scope full --device cuda --headless --out runs/wbm-full
 ```
 
-`--limit`은 1~96 사이에서 선택한다. 처음 세 물질은 분류가 뒤집힌 사례와 안정·불안정 정답 사례를 나란히 볼 수 있도록 결과를 확인한 뒤 골랐다. 이 수치로 전체 WBM 성능이나 순위를 추정할 수 없다. 96개 전체도 6~14개 원자와 산소 6배위 환경을 가진 산화물로 한정했다. 64개는 Mn, Cr, Fe, Co, V 중 하나가 중심 원소이고, 나머지 32개는 이 다섯 원소가 없다.
+표본도 첫 실행 시 원자료를 내려받습니다. 캐시는 기본적으로 `~/.cache/matfm_live/wbm`을 사용합니다. 저장 공간이 넉넉한 디스크에 `MATFM_CACHE`를 지정하고, `--out`에는 새 실행 폴더를 지정하세요. 구조를 순서대로 계산하므로 전체 실행에는 오랜 시간이 걸립니다.
 
-| 사례 | WBM ID | DFT 기준선 대비 정답 | CHGNet 80회 예측 |
-|---|---|---:|---:|
-| Yb₂CrSbO₆ | wbm-4-26499 | +19.68 | −67.26 |
-| MnSbO₄ | wbm-1-40871 | −16.68 | −5.99 |
-| Sr₂TmAlO₆ | wbm-4-25951 | +108.86 | +124.86 |
+## 틀린 물질 찾기
 
-표의 단위는 meV/atom이며 0 이하면 안정으로 분류한다. Yb₂CrSbO₆는 이번 CPU 실행에서 68회에 +16.94, 71회에 −9.63으로 바뀌었다. 80회에는 최대 일반화 힘이 0.202 eV/Å로 수렴 기준보다 높았다. 실행 환경에 따라 경로는 달라질 수 있다.
+**물질별 분석 → WBM 안정성 예측**에서 **맞힌 물질** 또는 **틀린 물질**을 누르세요. 실험 후보를 잘못 골랐는지, 유망한 물질을 놓쳤는지 구분할 수 있습니다.
 
-## 산화물 96개 실행 기록
+| DFT 정답 | 모델이 안정으로 예측 | 모델이 불안정으로 예측 |
+|---|---|---|
+| 안정 | 안정한 물질을 맞힘 (TP) | 안정한데 불안정으로 예측 (FN) |
+| 불안정 | 불안정한데 안정으로 예측 (FP) | 불안정한 물질을 맞힘 (TN) |
 
-CHGNet 0.3.0으로 구조당 초기 평가 포함 80회, 총 7,680회 평가했다. 구조 매칭은 94/96개, 최종 힘 기준 수렴은 85/96개, 정규화 RMSD AUC는 0.60068이었다. 안정성 F1은 0.8000(TP 8, FP 2, FN 2, TN 84), 에너지 MAE는 32.528 meV/atom이었다. 이 저장 기록은 CPU 작업자 4개로 병렬 실행해 총 389.15초가 걸렸다. Studio의 기본 실행기는 구조를 순서대로 처리하므로 소요 시간에 차이가 있다.
+화면의 네 유형에는 직접 예측한 물질만 들어갑니다. **계산 실패**, **이상치 제외**, **안정성 미평가**는 따로 보세요. 표본·전체 채점에서는 누락·이상치를 불안정 예측으로 처리하므로 공식 방식으로 집계한 FN·TN은 화면의 직접 예측 건수보다 클 수 있습니다.
 
-## 내 모델 연결
+**3D 경로**는 96개 이하에서 모든 물질, 97개 이상에서 처음 3개 물질만 저장합니다. 나머지 물질도 최종 결과를 기록합니다. 실행 폴더의 `wbm-geo-opt.jsonl.gz`에는 유효한 최종 구조, `wbm-discovery.csv.gz`에는 에너지 기준이 확인된 실행의 물질별 형성 에너지(eV/atom)가 들어갑니다.
 
-`my_model.py`를 실행 위치에 두고 `python -m matfm_live run --model my_model`을 실행한다. 아래 예제에서 계산기 생성 줄을 자신의 체크포인트 로더로 교체한다. 임의의 함수도 `--model my_model:make_calculator --suite discovery` 형식으로 선택할 수 있다. 사용자 정의 모델의 장치 선택은 함수 안에서 처리한다.
+## 표본과 전체의 채점 기준
 
-```python
-def make_calculator():
-    from chgnet.model.dynamics import CHGNetCalculator
+[Matbench Discovery v1.4.0의 실행 절차][run]와 [채점 규칙][score]을 로컬에서 구현했습니다.
 
-    calc = CHGNetCalculator(use_device="cpu")
-    return calc, "mp2020"
-```
+- **최적화**는 ASE FIRE로 원자와 셀을 최대 500스텝 완화합니다. 초기 상태를 포함해 최대 501회 평가합니다. 기본은 FrechetCellFilter와 최대 일반화 힘 0.05 eV/Å 미만입니다. MatterSim 5M은 ExpCellFilter와 0.02 eV/Å 미만을 씁니다. 수렴하면 일찍 멈추고, 최대 스텝까지 미수렴해도 유효한 최종값은 채점합니다.
+- **안정성**은 고정된 DFT 기준면을 사용합니다. MP 원소 기준 에너지를 소수점 4자리로 반올림해 형성 에너지를 계산합니다. `예측 hull 거리 = DFT hull 거리 + 예측 형성 에너지 − DFT 형성 에너지`를 1 µeV/atom 단위로 계산하고, 0 이하를 안정으로 판정합니다.
+- **에너지 오차**는 DFT 형성 에너지와 5 eV/atom 초과 차이 나는 예측을 이상치로 처리합니다. 누락·이상치는 MAE·RMSE·R²에서 제외합니다. 화면은 meV/atom, `scores.json`의 `discovery` 항목은 eV/atom입니다.
+- **[구조 점수][geo]**는 `StructureMatcher(stol=1.0, scale=False)`의 정규화 RMSD를 사용합니다. RMSD AUC는 물질별 `max(1 − RMSD/0.05, 0)`의 평균입니다. 매칭 실패와 누락은 0점이며, 매칭이 전혀 없으면 점수를 비웁니다. 대칭성은 허용 오차 0.01 Å와 0.00001 Å에서 집계합니다.
 
-- ASE 계산기는 한 번의 `calculate()` 요청으로 셀 전체 에너지(eV), 원자별 힘(eV/Å), 응력(eV/Å³)을 `results`에 저장해야 한다. 계산기 한 개를 여러 물질에 재사용한다. 주기경계 조건에서 원자와 셀을 함께 완화한다.
-- `return calc, "mp2020"`은 **MP2020 보정이 이미 반영된 총에너지**를 출력할 때만 사용한다. CHGNet 0.3.0이 이 경우에 해당한다. 별도 보정을 추가하지 않는다.
-- 에너지 기준이 다르거나 검증 전이면 `return calc`만 사용한다. 이 경우에도 원자 이동, 에너지, 힘, 구조 점수를 기록한다. 안정성 예측, F1, 형성 에너지 오차는 비워 둔다. 예컨대 OMat 기반 모델은 별도 기준 에너지와 보정 검증이 필요하다.
+### 내 모델 연결
 
-## 평가와 기록
+[계산기 등록](studio.md#고정-모델-등록) 시 `make_calculator()`는 총에너지(eV), 힘(eV/Å), 응력(eV/Å³)을 제공하는 ASE 계산기를 반환합니다. 모델이 사용하는 에너지 기준에 맞춰 아래 형식 중 하나를 고르세요.
 
-1. ASE FIRE와 FrechetCellFilter로 최적화한다. 초기 구조 평가도 횟수에 포함하고 조기 종료 없이 지정한 횟수를 채운다. 모든 프레임은 실제 계산 좌표(Å)와 격자 벡터(행 기준)를 보존한다. 각 평가의 결과를 ASE SinglePointCalculator로 고정해 필터와 최적화 단계에서 재사용한다.
-2. `fmax`는 셀 자유도를 포함한 최대 일반화 힘이다. 마지막 평가에서 0.05 eV/Å 이하를 수렴으로 센다. 에너지 필드는 eV/atom 단위다. 원본 DFT 구조의 원자 순서와 격자 기준은 모델 구조와 다를 수 있다.
-3. 마지막 구조를 DFT 구조와 pymatgen StructureMatcher(stol=1.0, scale=False)로 비교한다. 정규화 RMSD를 d라 할 때 물질별 점수는 max(1 − d/0.05, 0)이고 매칭 실패는 0이다. 평균이 RMSD AUC다.
-4. MP2020 기준이면 원자당 예측 에너지에서 조성 가중 원소 기준 에너지를 차감한다. 이 형성 에너지에서 고정된 DFT hull 기준값을 빼고 1,000을 곱한 값이 `hull`이다. 기준값은 DFT 형성 에너지에서 DFT hull 대비 에너지를 뺀 값이다. 모델과 최적화기는 정답을 입력받지 않는다.
-5. 최종 예측과 정답의 절대 차이를 평균하여 MAE(meV/atom)를 구한다. F1은 2TP / (2TP + FP + FN)으로 계산하며 분모가 0이면 비워 둔다. 이 미리보기에는 열전도도, 포논, MD 및 공식 제출 검증이 포함되지 않는다.
+| 반환값 | 채점 방식 |
+|---|---|
+| `return calc, "mp2020"` | 이미 MP2020 보정된 총에너지를 사용합니다. CHGNet 0.3.0이 해당합니다. |
+| `return calc, "mp_raw"` | 표본·전체에서 예측 에너지와 최종 구조에 MP2020 보정을 적용합니다. MACE-MPA-0과 MatterSim 5M이 해당합니다. |
+| `return calc` | 에너지 기준을 검증하기 전에는 구조·수렴 결과만 채점합니다. |
 
 ## 데이터 출처와 공유
 
-이 미리보기의 구조·정답 및 이를 담은 로그에는 아래 출처와 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 표시를 유지한다. 원자료를 96개로 줄이고 순서, 좌표 표기, 파일 구조를 변경했다. 조성별 원소 기준 에너지와 고정 hull 기준값을 계산해 추가했다.
+- Janosh Riebesell, [Matbench Discovery – Data Files](https://doi.org/10.6084/m9.figshare.22715158.v42), Figshare. 구조·정답과 이를 포함한 로그를 공유할 때 출처와 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)을 유지하고 가공 내용을 표시하세요.
+- [공식 데이터 목록][data]의 초기 구조, DFT 구조, MP 원소 기준, 2026년 11월 19일 WBM 정답을 사용합니다. 원본에 접속할 수 없거나 대체 파일이 캐시에 있으면 [검증된 대체 자료](../matfm_live/wbm_data.py)를 사용합니다. 초기 구조는 JSONL에서도 읽으며, [공식 parity 자료][parity]의 형성 에너지·hull 거리를 2023년 자료의 ID·조성·고유 원형 정보에 연결합니다. 해시 검증에 실패하면 평가를 중단합니다.
+- [산화물 예제](example.md)는 원자 6~14개와 산소 6배위 환경을 가진 96개 물질만 추렸습니다. 순서·좌표 표기·파일 형식을 바꾸고 원소별 에너지와 hull 기준을 추가했습니다. 처음 3개는 결과를 확인한 후 고른 사례입니다. 예제는 초기 평가를 포함해 지정 횟수를 모두 수행합니다. [CHGNet](https://doi.org/10.1038/s42256-023-00716-3) 0.3.0의 96개 × 80회 기록은 F1 0.8000, MAE 32.528 meV/atom, RMSD AUC 0.60068입니다. 이 값으로 전체 순위를 추정할 수 없습니다.
+- 논문 [Matbench Discovery](https://doi.org/10.1038/s42256-025-01055-1) · [WBM](https://doi.org/10.1038/s41524-020-00481-6) · [Materials Project](https://doi.org/10.1063/1.4812323)
 
-- Janosh Riebesell, [Matbench Discovery – Data Files](https://doi.org/10.6084/m9.figshare.22715158.v42), Figshare. [초기 구조](https://figshare.com/files/53161835), [DFT 구조](https://figshare.com/files/53161832), [Materials Project 원소 기준](https://figshare.com/files/40387775).
-- J. Riebesell 외, [Matbench Discovery](https://doi.org/10.1038/s42256-025-01055-1). 형성 에너지와 안정성은 [공식 2026년 11월 parity 자료](https://github.com/janosh/matbench-discovery/releases/download/v1.0.0/energy-parity-wbm-v1-base-c48f19a98b126553.json.gz)의 소수점 아래 6자리 값을 사용했다.
-- H.-C. Wang, S. Botti, M. A. L. Marques, [WBM](https://doi.org/10.1038/s41524-020-00481-6). A. Jain 외, [Materials Project](https://doi.org/10.1063/1.4812323).
-- 기본 모델은 [CHGNet](https://doi.org/10.1038/s42256-023-00716-3) 0.3.0이다. 저장소에 체크포인트를 포함하지 않는다.
+[run]: https://github.com/janosh/matbench-discovery/blob/d7c6d09395f2267aaf447d645d45e7b22e1b6508/matbench_discovery/discovery.py
+[score]: https://github.com/janosh/matbench-discovery/blob/d7c6d09395f2267aaf447d645d45e7b22e1b6508/matbench_discovery/metrics/discovery.py
+[geo]: https://github.com/janosh/matbench-discovery/blob/d7c6d09395f2267aaf447d645d45e7b22e1b6508/matbench_discovery/metrics/geo_opt.py
+[data]: https://github.com/janosh/matbench-discovery/blob/d7c6d09395f2267aaf447d645d45e7b22e1b6508/matbench_discovery/data-files.yml
+[parity]: https://github.com/janosh/matbench-discovery/blob/d7c6d09395f2267aaf447d645d45e7b22e1b6508/site/src/lib/parity/energy-parity-manifest.json

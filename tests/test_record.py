@@ -1,4 +1,6 @@
 """Self-contained recordings, CLI routing, and browser transport checks."""
+import base64
+import gzip
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -6,7 +8,7 @@ import unittest
 from urllib.request import urlopen
 
 from matfm_live.__main__ import main, plan
-from matfm_live.record import Recorder, page, read_logs, serve
+from matfm_live.record import Recorder, _pack, page, read_logs, serve
 
 
 class TestRecord(unittest.TestCase):
@@ -47,6 +49,29 @@ class TestRecord(unittest.TestCase):
                 a.finish()
                 with urlopen(url+'events?2', timeout=3) as response:
                     self.assertEqual(json.load(response), dict(done=True, rows=[]))
+            finally:
+                server.shutdown()
+                server.server_close()
+
+    def test_large_recording_paging_and_offline_replay(self):
+        rows = [dict(i=i, name="산화물") for i in range(8195)]
+        packed = _pack(rows)
+        self.assertTrue(packed.startswith("gz:"))
+        self.assertEqual(json.loads(gzip.decompress(base64.b64decode(packed[3:]))), rows)
+        with TemporaryDirectory() as td:
+            a = Recorder(Path(td), {})
+            a.events = rows
+            a.finished = True
+            server, url = serve(a)
+            try:
+                with urlopen(url+'events?0', timeout=3) as response:
+                    first = json.load(response)
+                self.assertFalse(first["done"])
+                self.assertTrue(first["more"])
+                with urlopen(url+'events?8192', timeout=3) as response:
+                    last = json.load(response)
+                self.assertTrue(last["done"])
+                self.assertEqual(first["rows"] + last["rows"], rows)
             finally:
                 server.shutdown()
                 server.server_close()

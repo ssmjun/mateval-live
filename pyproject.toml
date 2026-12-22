@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "matfm-live"
-version = "0.4.0"
+version = "0.5.0"
 description = "Run, inspect and replay local Matbench and WBM crystal benchmarks"
 requires-python = ">=3.11"
 readme = "README.md"
@@ -14,9 +14,9 @@ mace = ["mace-torch==0.3.17"]
 mattersim = ["mattersim==1.2.5"]
 reference = ["PyYAML>=6,<7"]
 matbench = ["ijson>=3.2,<4", "scikit-learn>=1.4,<2", "pymatgen>=2024.6,<2026", "numpy>=1.26,<3"]
-discovery = ["ase>=3.26,<4", "pymatgen>=2024.6,<2026", "numpy>=1.26,<3"]
-chgnet = ["chgnet==0.4.2", "safetensors>=0.5,<1", "ase>=3.26,<4", "pymatgen>=2024.6,<2026"]
-all = ["PyYAML>=6,<7", "ijson>=3.2,<4", "scikit-learn>=1.4,<2", "pymatgen>=2024.6,<2026", "numpy>=1.26,<3", "ase>=3.26,<4", "chgnet==0.4.2", "safetensors>=0.5,<1"]
+discovery = ["moyopy==0.22.0", "ase>=3.26,<4", "pymatgen>=2024.6,<2026", "numpy>=1.26,<3"]
+chgnet = ["moyopy==0.22.0", "chgnet==0.4.2", "safetensors>=0.5,<1", "ase>=3.26,<4", "pymatgen>=2024.6,<2026"]
+all = ["moyopy==0.22.0", "PyYAML>=6,<7", "ijson>=3.2,<4", "scikit-learn>=1.4,<2", "pymatgen>=2024.6,<2026", "numpy>=1.26,<3", "ase>=3.26,<4", "chgnet==0.4.2", "safetensors>=0.5,<1"]
 
 [project.scripts]
 matfm-live = "matfm_live.__main__:main"

@@ -24,8 +24,8 @@ def _build(factory, device):
 
     result = factory()
     calc, convention = result if isinstance(result, tuple) else (result, None)
-    if convention not in (None, "mp2020"):
-        raise ValueError("Use an ASE calculator alone or (calculator, 'mp2020').")
+    if convention not in (None, "mp2020", "mp_raw"):
+        raise ValueError("Use an ASE calculator alone or a pair with 'mp2020' or 'mp_raw'.")
     return calc, convention
 
 

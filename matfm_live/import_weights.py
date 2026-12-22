@@ -1,4 +1,4 @@
-"""Import a public, data-only weight file for two specific server adapters."""
+"""Validate uploads and public downloads for two specific data-only adapters."""
 from concurrent.futures import Future
 from contextlib import closing
 from http.client import HTTPSConnection
@@ -138,7 +138,7 @@ def _download(url, limit, deadline):
     raise _Issue(_BAD_URL)
 
 
-def _checked(url, suffix, limit):
+def _checked(source, suffix):
     """Bound slow DNS, TLS and header reads. The worker cannot publish a late result."""
     if not _SLOTS.acquire(blocking=False):
         raise _Issue("다른 다운로드가 진행 중입니다. 잠시 후 다시 시도하세요.")
@@ -147,7 +147,7 @@ def _checked(url, suffix, limit):
 
     def worker():
         try:
-            data = _download(url, limit, deadline)
+            data = source(deadline)
             with TemporaryDirectory(prefix="matfm-import-") as temp:
                 file = Path(temp) / ("weights" + suffix)
                 file.write_bytes(data)
@@ -228,12 +228,28 @@ def _publish(folder, name, data):
 
 def import_checkpoint(root: Path, model: dict, url: str) -> dict:
     """Download, validate and return exactly one registry row. No URL is persisted."""
+    return _register(root, model, url=url)
+
+
+def upload_checkpoint(root: Path, model: dict, name: str, stream, size: int) -> dict:
+    """Validate a bounded raw request body without interpreting it as Python."""
+    if (not isinstance(name, str) or not re.fullmatch(r"\w[\w ().+-]{0,159}", name)
+            or ".." in name or len(name.encode("utf8")) > 255
+            or re.fullmatch(r"CON|PRN|AUX|NUL|COM\d|LPT\d", name.split(".")[0].strip(), re.I)):
+        raise ValueError("경로 없이 파일 이름만 사용하세요. 문자, 숫자, 공백, 괄호, +, -, _, .을 허용합니다.")
+    return _register(root, model, name=name, stream=stream, size=size)
+
+
+def _register(root, model, *, url=None, name=None, stream=None, size=None):
     try:
         if model.get("module") not in _FORMATS or not model.get("checkpoint_dir"):
-            raise _Issue("이 모델은 URL로 가중치를 등록할 수 없습니다.")
+            raise _Issue("이 모델은 가중치를 직접 등록할 수 없습니다.")
         suffix, limit = _FORMATS[model["module"]]
         registry.checkpoint_options({"checkpoint_dir": model["checkpoint_dir"]})
-        name = _parse(url).path.rsplit("/", 1)[-1]
+        if stream is None:
+            name = _parse(url).path.rsplit("/", 1)[-1]
+        elif type(size) is not int or not 0 < size <= limit:
+            raise _Issue(_SIZE)
         if suffix not in model["extensions"] or Path(name).suffix != suffix:
             raise _Issue(_INVALID)
         folder = registry._directory(root, model)
@@ -241,7 +257,15 @@ def import_checkpoint(root: Path, model: dict, url: str) -> dict:
             raise _Issue("체크포인트 경로에 링크가 포함되어 있습니다.")
         if os.path.lexists(folder / name):
             raise _Issue(_EXISTS)
-        data = _checked(url, suffix, limit)
+        def source(deadline):
+            if stream is None:
+                return _download(url, limit, deadline)
+            raw = stream.read(size)
+            if len(raw) != size:
+                raise _Issue("전송이 완료되지 않았습니다. 파일을 다시 선택하세요.")
+            return raw
+
+        data = _checked(source, suffix)
         _publish(folder, name, data)
         return next(item for item in registry.scan(root, model) if item["name"] == name)
     except _Issue as error:

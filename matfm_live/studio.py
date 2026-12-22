@@ -5,9 +5,11 @@ import argparse
 import datetime as dt
 import json
 from importlib.util import find_spec
+import os
 from pathlib import Path
 import re
 import secrets
+import stat
 import subprocess
 import sys
 import threading
@@ -18,6 +20,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
 from .audit import evaluate
+from .capabilities import narrow_capabilities
 from .matbench_runner import TASKS
 from .record import encode, page
 from .registry import checkpoint_options, scan, select
@@ -83,7 +86,7 @@ def _availability(model, workers=None):
 
 
 def _models(path):
-    models = {k: dict(id=k, label=s, suites=v, module=k,
+    models = {k: dict(id=k, label=s, suites=v, module=k, capability_source="builtin",
                       tasks=list(TASKS) if "matbench" in v else [],
                       devices=["cpu","cuda"] if "discovery" in v else ["cpu"],
                       **checkpoint_options({}))
@@ -112,15 +115,17 @@ def _models(path):
                    and len(set(devices)) == len(devices), "devices must be a list of cpu and/or cuda")
             models[key] = dict(id=key, label=label, suites=suites, module=module, devices=devices,
                                tasks=tasks, **checkpoint_options(entry))
+            narrow_capabilities(models[key], path)
     return models
 
 
 def _command(req, models, folder, checkpoints=Path("checkpoints")):
-    allowed = {"model", "checkpoint", "suite", "tasks", "limit", "steps", "device", "md_steps", "dt_fs"}
+    allowed = {"model", "checkpoint", "suite", "tasks", "limit", "steps", "wbm_scope", "device", "md_steps", "dt_fs"}
     _check(type(req) is dict and set(req) <= allowed, "Unknown option")
     key = req.get("model")
     _check(type(key) is str and key in models, "등록된 모델을 선택하세요.")
     model = models[key]
+    _check(model["suites"], model.get("disabled_reason", "사용 가능한 모델을 선택하세요."))
     suite = req.get("suite", "auto")
     _check(suite == "auto" or suite in model["suites"], "선택한 모델이 지원하지 않는 평가입니다.")
     if suite == "auto" and len(model["suites"]) == 1:
@@ -133,16 +138,17 @@ def _command(req, models, folder, checkpoints=Path("checkpoints")):
            "이 모델이 지원하는 과제를 선택하세요.")
     device = req.get("device", model["devices"][0])
     _check(device in model["devices"], "지원하는 장치를 선택하세요.")
-    limit, steps = req.get("limit", 3), req.get("steps", 80)
+    from .wbm_eval import scope_settings
+    scope = req.get("wbm_scope", "preview")
+    _check(suite != "matbench" or scope == "preview", "WBM 평가에는 Discovery가 필요합니다.")
+    limit, steps = scope_settings(scope, req.get("limit"), req.get("steps"))
     md, timestep = req.get("md_steps", 0), req.get("dt_fs", 1)
-    _check(type(limit) is int and 1 <= limit <= 96, "WBM 구조 수는 1~96입니다.")
-    _check(type(steps) is int and 1 <= steps <= 10000, "구조당 평가 수는 1~10000입니다.")
     _check(type(md) is int and 0 <= md <= 1_000_000 and (not md or suite != "matbench"),
            "MD 단계 수는 Discovery에서만 0~1000000으로 지정하세요.")
     _check(type(timestep) in (int, float) and 0 < timestep <= 10000, "시간 간격은 0 초과 10000 fs 이하입니다.")
     args = [sys.executable, "-m", "matfm_live", "run", "--headless", "--model", model["module"],
             "--suite", suite, "--out", str(folder), "--limit", str(limit),
-            "--steps", str(steps), "--device", device, "--model-id", key]
+            "--steps", str(steps), "--wbm-scope", scope, "--device", device, "--model-id", key]
     chosen = select(checkpoints, model, req.get("checkpoint"))
     if chosen is not None:
         args += ["--checkpoint", str(chosen), "--checkpoint-revision", req["checkpoint"]]
@@ -224,17 +230,99 @@ class Studio:
             fp.write(encode(self.history[run_id]))
         tmp.replace(path)
 
+    def _history_view(self, run_id, row):
+        """Expose only validated display fields. Older records lack the request."""
+        model = row["model"] if _ID.fullmatch(row["model"]) else "unknown"
+        name = row.get("checkpoint")
+        if not (isinstance(name, str) and name.isprintable() and len(name) <= 255
+                and "/" not in name and "\\" not in name):
+            name = None
+        item = dict(id=run_id, model=model, status=row["status"], checkpoint=name)
+        elapsed = row.get("elapsed")
+        if run_id == self.active:
+            elapsed = round(time.monotonic()-self.started, 3)
+        if type(elapsed) in (int, float) and 0 <= elapsed < 1e10:
+            item["elapsed"] = elapsed
+        folder = self.root / run_id
+        if "suite" not in row and not folder.is_symlink():
+            row = _json(folder / "manifest.json") or {}
+        suite = row.get("suite")
+        if suite not in ("auto", "matbench", "discovery"):
+            return item
+        item["suite"] = suite
+        if suite != "discovery":
+            tasks = row.get("tasks", row.get("task", []))
+            if isinstance(tasks, str):
+                tasks = list(TASKS) if tasks == "all" else tasks.split(",")
+            if isinstance(tasks, list) and len(tasks) <= len(TASKS):
+                item["tasks"] = [t for t in tasks if isinstance(t, str) and t in TASKS]
+        if suite != "matbench":
+            scope = row.get("wbm_scope", "preview")
+            if scope in ("preview", "sample", "full"):
+                item["wbm_scope"] = scope
+            for k, maximum in (("limit", 256_963), ("steps", 10_000)):
+                if type(row.get(k)) is int and 0 < row[k] <= maximum:
+                    item[k] = row[k]
+        return item
+
     def config(self):
         with self.lock:
-            runs = [{k: row.get(k) for k in ("id", "model", "status", "checkpoint")}
-                    for _, row in sorted(self.history.items(), reverse=True)]
+            runs = [self._history_view(key, row)
+                    for key, row in sorted(self.history.items(), reverse=True)]
         models = [dict(id=m["id"], label=m["label"], suites=m["suites"], tasks=m["tasks"],
+                       capability_source=m["capability_source"], disabled_reason=m.get("disabled_reason"),
                        devices=m["devices"], requires_checkpoint=bool(m["checkpoint_dir"]),
-                       can_import=bool(m["checkpoint_dir"]) and m["module"] in (
+                       can_import=bool(m["suites"] and m["checkpoint_dir"]) and m["module"] in (
                            "examples.chgnet_probe", "examples.composition_weights"),
                        checkpoints=scan(self.checkpoints, m), **_availability(m, self.workers))
                   for m in self.models.values()]
         return dict(models=models, tasks=list(TASKS), runs=runs)
+
+    def delete_run(self, req):
+        """Delete one registered, inactive run. Never recurse or follow symlinks."""
+        _check(type(req) is dict and set(req) == {"id"} and type(req["id"]) is str
+               and req["id"].isascii() and _RUN.fullmatch(req["id"]), "실행 ID를 확인하세요.")
+        run_id = req["id"]
+        with self.lock:
+            row = self.history.get(run_id)
+            _check(row is not None, "실행 기록을 찾을 수 없습니다.")
+            if self.active == run_id or row["status"] == "running":
+                raise BlockingIOError("Run still active")
+            _check(self.root.resolve() == self.root, "실행 폴더를 확인하세요.")
+            meta = self.root / (run_id + ".studio.json")
+            stored = _json(meta)
+            _check(stored and stored == row and meta.lstat().st_nlink == 1
+                   and stored.get("status") in ("complete", "failed", "interrupted"),
+                   "기록 파일이 없거나 변경되었습니다. 실행 폴더를 확인하세요.")
+            allowed = {"manifest.json", "scores.csv", "scores.json", "timing.csv", "report.html",
+                       "md-progress.json", "md-timing.json", "md-error.json", "md-progress.tmp",
+                       "md-timing.tmp", "wbm-discovery.csv.gz", "wbm-geo-opt.jsonl.gz",
+                       "matbench.jsonl", "discovery.jsonl", *(t + ".jsonl" for t in TASKS)}
+            # Pin directories while inspecting entries and unlinking relative names.
+            flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+            root = os.open(self.root, flags)
+            try:
+                if run_id in os.listdir(root):
+                    _check(stat.S_ISDIR(os.lstat(run_id, dir_fd=root).st_mode),
+                           "실행 폴더가 변경되었습니다.")
+                    folder = os.open(run_id, flags, dir_fd=root)
+                    try:
+                        names = os.listdir(folder)
+                        for name in names:
+                            info = os.lstat(name, dir_fd=folder)
+                            _check(name in allowed and stat.S_ISREG(info.st_mode) and info.st_nlink == 1,
+                                   "실행 폴더에 별도 파일이나 링크가 있어 삭제하지 않았습니다.")
+                        for name in names:
+                            os.unlink(name, dir_fd=folder)
+                    finally:
+                        os.close(folder)
+                    os.rmdir(run_id, dir_fd=root)
+                os.unlink(meta.name, dir_fd=root)
+            finally:
+                os.close(root)
+            self.cache.pop(run_id, None)
+            del self.history[run_id]
+            return {"deleted": run_id}
 
     def add_checkpoint(self, req):
         from .import_weights import import_checkpoint
@@ -242,13 +330,27 @@ class Studio:
                and type(req["model"]) is str and type(req["url"]) is str
                and 1 <= len(req["url"]) <= 2048, "공개 가중치 링크를 확인하세요.")
         model = self.models.get(req["model"])
-        _check(model and model["checkpoint_dir"] and model["module"] in (
+        _check(model and model["suites"] and model["checkpoint_dir"] and model["module"] in (
             "examples.chgnet_probe", "examples.composition_weights"),
             "이 모델은 링크로 가중치를 추가할 수 없습니다.")
         if not self.import_lock.acquire(blocking=False):
             raise ValueError("다른 파일을 받는 중입니다. 잠시 후 다시 시도하세요.")
         try:
             return import_checkpoint(self.checkpoints, model, req["url"])
+        finally:
+            self.import_lock.release()
+
+    def upload_checkpoint(self, query, stream, size):
+        from .import_weights import upload_checkpoint
+        _check(len(query) <= 2048, "파일 이름이 너무 깁니다.")
+        params = parse_qs(query, keep_blank_values=True, errors="strict", max_num_fields=2)
+        _check(set(params) == {"model", "name"}, "모델과 파일 이름을 확인하세요.")
+        model = self.models.get(params["model"][0])
+        _check(model and model["suites"], "사용 가능한 모델을 선택하세요.")
+        if not self.import_lock.acquire(blocking=False):
+            raise ValueError("다른 파일을 받는 중입니다. 잠시 후 다시 시도하세요.")
+        try:
+            return upload_checkpoint(self.checkpoints, model, params["name"][0], stream, size)
         finally:
             self.import_lock.release()
 
@@ -263,8 +365,11 @@ class Studio:
                 _check(preset["installed"], "모델 패키지를 설치하거나 전용 Python 환경을 지정하세요.")
                 cmd[0] = self.workers.get(preset["preset"], sys.executable)
             name = Path(cmd[cmd.index("--checkpoint")+1]).name if "--checkpoint" in cmd else None
-            self.history[run_id] = dict(id=run_id, model=req["model"], checkpoint=name,
-                                        status="running", elapsed=0)
+            self.history[run_id] = dict(
+                id=run_id, model=req["model"], checkpoint=name, status="running", elapsed=0,
+                suite=cmd[cmd.index("--suite")+1], tasks=list(req.get("tasks", [])),
+                wbm_scope=req.get("wbm_scope", "preview"), limit=int(cmd[cmd.index("--limit")+1]),
+                steps=int(cmd[cmd.index("--steps")+1]))
             self._save(run_id)
             self.started = time.monotonic()
             self.active = run_id
@@ -318,7 +423,10 @@ class Studio:
                     extra["md_error"] = md_error.get("kind")
             if extra["md"] or done:
                 extra["measuring"] = None
-            result = dict(rows=log.events[after:], checks=checks, done=done, elapsed=elapsed,
+            end = after + 8192
+            more = len(log.events) > end
+            result = dict(rows=log.events[after:end], checks={} if more else checks,
+                          more=more, done=done and not more, elapsed=elapsed,
                           status=rec["status"], extra=extra,
                           report_available=done and (run / "report.html").is_file())
             if rec["status"] in ("failed", "interrupted"):
@@ -376,19 +484,31 @@ def serve(root, registry=None, port=0, checkpoints=Path("checkpoints"), *,
                 return self.send_data(403, {"error": "Forbidden"})
             endpoint = path.path[len(prefix):]
             if self.command == "POST":
+                upload = endpoint == "upload-checkpoint"
+                expected = "application/octet-stream" if upload else "application/json"
                 if (self.headers.get_all("Origin") != ["http://" + host]
                         or self.headers.get_all("X-MatFM") != ["1"]
-                        or self.headers.get_content_type() != "application/json"
+                        or len(self.headers.get_all("Content-Type", [])) != 1
+                        or self.headers.get_content_type() != expected
+                        or self.headers.get("Content-Encoding") is not None
                         or self.headers.get("Transfer-Encoding") is not None
                         or len(self.headers.get_all("Content-Length", [])) != 1
-                        or endpoint not in ("run", "import-checkpoint") or path.query):
+                        or (not upload and (endpoint not in ("run", "import-checkpoint", "delete-run")
+                                            or path.query))):
                     return self.send_data(403, {"error": "Forbidden"})
-                size = int(self.headers.get("Content-Length", "0"))
+                length = self.headers.get("Content-Length", "0")
+                _check(re.fullmatch(r"[0-9]{1,9}", length))
+                size = int(length)
+                if upload:
+                    self.connection.settimeout(15)
+                    return self.send_data(200, studio.upload_checkpoint(path.query, self.rfile, size))
                 _check(0 < size <= 16384)
                 self.connection.settimeout(5)
                 req = json.loads(self.rfile.read(size))
                 if endpoint == "import-checkpoint":
                     return self.send_data(200, studio.add_checkpoint(req))
+                if endpoint == "delete-run":
+                    return self.send_data(200, studio.delete_run(req))
                 return self.send_data(200, {"id": studio.start(req)})
             if endpoint == "":
                 html = page([], live=True, reference={"studio": True})

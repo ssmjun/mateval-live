@@ -117,7 +117,6 @@ nav{width:100%;order:3;height:41px;gap:14px;font-size:13px}.tools .btn{font-size
 
 #log{margin-top:12px;max-height:285px;overflow:auto}#log>div{border-top:1px solid var(--line);display:flex;gap:13px;align-items:baseline;padding:9px 4px}
 #log .mono{font-weight:400;color:var(--low);min-width:58px}
-#nEvents{font-weight:400;margin-left:8px}
 #follow{float:right;margin:0 0 7px 8px;font-size:12px}
 .progress>div:nth-child(2){display:flex;justify-content:space-between;gap:10px;clear:both}
 @media(max-width:500px){.nav .tools .btn{font-size:11px;padding:6px}.tools:has(a) #state{display:none}}

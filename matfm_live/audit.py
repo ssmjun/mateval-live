@@ -118,6 +118,9 @@ def matbench(events, t, s):
 
 
 def discovery(events, t, s):
+    if t.get('scope') in ('full', 'sample'):
+        from .wbm_audit import audit_wbm
+        return audit_wbm(events, t, s)
     from .discovery_runner import _load
     refs = _load('references')
     starts = _load('inputs')
@@ -196,9 +199,12 @@ def evaluate(events):
         ensure(kinds.count('task')==kinds.count('summary')==1 and kinds[-1]=='summary', '과제 또는 종료 기록 불일치')
         method=discovery if task=='WBM' else matbench
         result.update(method(events,t,events[-1]))
+        from .ranking import compare
+        if comparison := compare(result):
+            result['comparison'] = comparison
         if 't' in events[-1] and meta.get('t') is not None:
             result['elapsed_s']=round(events[-1]['t']-meta['t'],4)
-    except (TypeError,ValueError,OverflowError,KeyError,IndexError,ZeroDivisionError) as exc:
+    except (TypeError,ValueError,OverflowError,KeyError,IndexError,ZeroDivisionError,ImportError) as exc:
         result.update(status='invalid',metrics={},reason='기록 검증 실패 · '+str(exc))
     return result
 
@@ -228,3 +234,12 @@ def write_reports(results, base):
                     unit=r.get('unit') if key in ('mae','rmse','max_error') else ''
                     std=r.get('std',{}).get(key) if f['fold']=='mean' else None
                     w.writerow(prefix+[f['test'],f['fold'],key,x,std,unit,r.get('elapsed_s') if f['fold'] in ('all','mean') else None,safe(r.get('checkpoint')),safe(r.get('checkpoint_sha256'))])
+            for group, values in (r.get('discovery', {}) | r.get('symmetry', {})).items():
+                count = sum(values[k] for k in ('TP','TN','FP','FN')) if 'TP' in values else values.get('n_structures')
+                for k, x in values.items():
+                    w.writerow(prefix+[count,group,k,x,'','eV/atom' if k in ('MAE','RMSE') else '',
+                                       '',safe(r.get('checkpoint')),safe(r.get('checkpoint_sha256'))])
+            comp = r.get('comparison', {})
+            for k, info in comp.get('ranks', {}).items():
+                w.writerow(prefix+[r.get('n'),comp['as_of'],k+'_rank',info['rank'],'',
+                                   f"of {info['total']}",'',safe(r.get('checkpoint')),safe(r.get('checkpoint_sha256'))])

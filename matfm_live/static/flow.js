@@ -16,11 +16,11 @@ function weightStamp(j,compact=false){
 function phaseCaption(j){
   const e=j.raw.at(-1);
   if(e.type==='features')return e.method+' · '+number(e.done)+' / '+number(e.n)+'개 특징 추출';
-  if(e.type==='phase')return (e.fold?'폴드 '+e.fold+' · ':'')+(phaseLabels[e.stage]||e.stage);
+  if(e.type==='phase')return (e.fold?'폴드 '+e.fold+' · ':'')+(phaseLabels[e.stage]||e.stage)+(e.file?' · '+e.file:'');
   if(e.type==='fold')return '폴드 '+e.fold+' 평가 완료';
   if(e.type==='train')return '폴드 '+e.fold+' · '+number(e.ntrain)+'개 학습';
   if(e.type==='result')return e.id+' 최종 구조 채점';
-  if(e.type==='crystal'||e.type==='frame')return e.id+' · '+(e.step||0)+' / '+j.task.steps+'회';
+  if(e.type==='crystal'||e.type==='frame')return e.id+' · '+(e.step||0)+' / '+frameBudget(j.task)+'회';
   return '실행 준비 중';
 }
 function taskFlow(j){
@@ -28,7 +28,7 @@ function taskFlow(j){
   const g=j.raw.findLast(e=>e.type==='features'),err=j.raw.findLast(e=>e.type==='batch_error');
   const stages=d?[
     ['구조 준비','WBM '+number(t.total||0)+'개',!!t.total],
-    ['구조 최적화','FIRE · 구조당 '+(t.steps||0)+'회',j.crystals.length===t.total&&!!j.crystals.at(-1)?.result],
+    ['구조 최적화',t.protocol?'FIRE · 최대 500스텝':'FIRE · 구조당 '+(t.steps||0)+'회',j.crystals.length===t.total&&!!j.crystals.at(-1)?.result],
     ['DFT 비교','구조 매칭 및 힘 수렴',!!j.summary],
     ['검산',ready(j)?(r.energy_compatible?'구조 · 안정성':'구조만 평가'):statusNames[r.status],ready(j)]
   ]:[

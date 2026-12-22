@@ -65,3 +65,6 @@ wandb/
 *.model.gz
 *.pth.tar
 *.pt2
+
+!matfm_live/data/matbench_ranks.json
+!matfm_live/data/discovery_ranks.json

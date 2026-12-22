@@ -93,7 +93,7 @@ def schedule(args):
 
 def metadata(args):
     versions = {}
-    for name in ("pymatgen", "ase", "scikit-learn", "torch", "chgnet", "numpy", "scipy", "mace-torch", "mattersim"):
+    for name in ("pymatgen", "moyopy", "ase", "scikit-learn", "torch", "chgnet", "numpy", "scipy", "mace-torch", "mattersim"):
         try:
             versions[name] = importlib.metadata.version(name)
         except importlib.metadata.PackageNotFoundError:
@@ -114,13 +114,17 @@ def metadata(args):
                 python=platform.python_version(), versions=versions, model=args.model,
                 model_id=args.model_id or args.model,
                 checkpoint=checkpoint, checkpoint_sha256=digest, suite=args.suite,
-                task=args.task, device=args.device, limit=args.limit, steps=args.steps)
+                task=args.task, device=args.device, limit=args.limit, steps=args.steps, wbm_scope=args.wbm_scope)
 
 
 def execute(job, factory, args, emit):
     if job == "discovery":
-        from .discovery_runner import run
-        run(emit, factory=factory, limit=args.limit, steps=args.steps, device=args.device)
+        if args.wbm_scope == "preview":
+            from .discovery_runner import run
+            run(emit, factory=factory, limit=args.limit, steps=args.steps, device=args.device)
+        else:
+            from .wbm_eval import run
+            run(emit, factory, args.device, args.wbm_scope, args.limit, args.model, args.out)
     elif job == "matbench":
         from .matbench_runner import run
         run(emit, factory=factory, task=args.task)
@@ -172,8 +176,10 @@ def main(argv=None):
     run.add_argument("--suite", choices=["auto", "discovery", "matbench"], default="auto")
     run.add_argument("--task", default="matbench_expt_gap", help="Task ID, comma-separated IDs, or all")
     run.add_argument("--device", default="cpu")
-    run.add_argument("--limit", default=3, type=int, help="Number of WBM preview structures")
-    run.add_argument("--steps", default=80, type=int, help="Energy/force calls per structure")
+    run.add_argument("--wbm-scope", choices=["preview", "sample", "full"], default="preview",
+                     help="Bundled example, reproducible WBM sample, or all 256,963 structures")
+    run.add_argument("--limit", type=int, help="WBM structures. Omit for full.")
+    run.add_argument("--steps", type=int, help="Preview calls (80). WBM sample/full default to 500 optimizer steps.")
     run.add_argument("--md-steps", type=int, default=0, help="Also time actual NVE MD (steps per cell)")
     run.add_argument("--dt-fs", type=float, default=1.0, help="Physical time per MD step (fs)")
     run.add_argument("--out", type=Path, help="New run directory")
@@ -217,12 +223,16 @@ def main(argv=None):
         write_timing_csv(events, reports, extras, args.out.with_suffix('.timing.csv'))
         print(args.out.resolve())
         return int(any(x["status"] != "complete" for x in reports.values()))
-    if not 1 <= args.limit <= 96 or not 1 <= args.steps <= 10000:
-        parser.error("Use --limit 1..96 and --steps 1..10000")
+    from .wbm_eval import scope_settings
+    try:
+        args.limit, args.steps = scope_settings(args.wbm_scope, args.limit, args.steps)
+    except ValueError as exc:
+        parser.error(str(exc))
     if not 0 <= args.md_steps <= 1000000 or not 0 < args.dt_fs <= 10000:
         parser.error('Check MD step count and timestep.')
     folder = args.out or Path("runs") / (dt.datetime.now().strftime("%Y%m%d-%H%M%S")
                                          + "-" + secrets.token_hex(3))
+    args.out = folder
     if folder.exists():
         parser.error(f"Output already exists: {folder}. Choose a new directory.")
     from .registry import snapshot
@@ -235,6 +245,8 @@ def main(argv=None):
             args.checkpoint, args.checkpoint_sha256 = resources.enter_context(selected)
             stage = "모델 모듈과 지원 과제 확인"
             jobs = schedule(args)
+            if args.wbm_scope != 'preview' and 'discovery' not in jobs:
+                raise ValueError('WBM requires a discovery model and suite.')
             if args.md_steps and 'discovery' not in jobs:
                 raise ValueError('--md-steps requires an ASE calculator and discovery job.')
         except Exception as exc:

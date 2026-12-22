@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import base64
 import gzip
+import io
 import json
 
 from .audit import assess, evaluate, write_reports
@@ -20,6 +21,26 @@ def encode(obj):
     return json.dumps(obj, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
 
 
+def _pack(events):
+    """Avoid a second, uncompressed copy of the full WBM journal in memory."""
+    if len(events) < 8192:
+        data = encode(events)
+        if len(data) <= 1_500_000:
+            return data
+        compressed = gzip.compress(data.encode(), compresslevel=5, mtime=0)
+    else:
+        buffer = io.BytesIO()
+        with gzip.GzipFile(mode="wb", fileobj=buffer, compresslevel=5, mtime=0) as stream:
+            stream.write(b"[")
+            for offset in range(0, len(events), 512):
+                if offset:
+                    stream.write(b",")
+                stream.write(encode(events[offset:offset+512])[1:-1].encode())
+            stream.write(b"]")
+        compressed = buffer.getvalue()
+    return 'gz:' + base64.b64encode(compressed).decode()
+
+
 def page(events, live=False, reports=None, reference=None):
     """Emit a portable, offline HTML document, including untrusted text as data."""
     template = (STATIC / "index.html").read_text(encoding="utf-8")
@@ -28,9 +49,7 @@ def page(events, live=False, reports=None, reference=None):
                                     (STATIC / filename).read_text(encoding="utf-8"))
     # Keep the browser DOM small and preserve every prediction and 3D frame.
     reports = assess(events) if reports is None else reports
-    data = encode(events)
-    if len(data) > 1_500_000:
-        data = 'gz:' + base64.b64encode(gzip.compress(data.encode(), compresslevel=5, mtime=0)).decode()
+    data = _pack(events)
     return (template.replace("%%LIVE%%", encode(live))
             .replace("%%REFERENCE%%", encode(reference).replace("<", "\\u003c"))
             .replace("%%CHECKS%%", encode(reports).replace("<", "\\u003c"))
@@ -122,17 +141,23 @@ def serve(recorder):
             elif path.path == prefix + "events":
                 if not path.query.isdigit() or len(path.query) > 10:
                     return self.send_error(400)
-                events, done = recorder.snapshot(int(path.query))
-                payload = {"rows": events, "done": done}
+                start = int(path.query)
+                end = start + 8192
                 with recorder._lock:
-                    reports = {job:r for job,r in recorder.reports.items() if r.get("status") != "partial"}
+                    events = recorder.events[start:end]
+                    more = end < len(recorder.events)
+                    payload = {"rows": events, "done": recorder.finished and not more}
+                    if more:
+                        payload["more"] = True
+                    reports = {} if more else {job:r for job,r in recorder.reports.items()
+                                               if r.get("status") != "partial"}
                 if reports:
                     payload["checks"] = reports
                 if recorder.extra or events:
                     payload["extra"] = recorder.extra.copy()
                     payload["elapsed"] = time.monotonic()-recorder.start
                 body, mime = encode(payload), "application/json"
-            elif path.path == prefix + "report.html" and recorder.snapshot(0)[1]:
+            elif path.path == prefix + "report.html" and recorder.finished:
                 body = (recorder.folder / "report.html").read_text(encoding="utf-8")
                 mime = "text/html"
             else:
