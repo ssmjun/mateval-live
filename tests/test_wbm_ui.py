@@ -136,6 +136,32 @@ for(const metric of [...boardMetrics,...publicMetrics.cps,...publicMetrics.md]){
 """
         subprocess.run(["node", "-"], input=code, text=True, check=True, timeout=15)
 
+    def test_comparison_separates_final_energy_from_force_and_missing_results(self):
+        viewer = (STATIC / "viewer.js").read_text(encoding="utf8")
+        code = viewer[:viewer.index("const jobs =")] + r"""
+const assert = require('node:assert/strict');
+assert.equal(forceConverged({protocol:{fmax:.05}},.05),false);
+assert.equal(forceConverged({},.05),true);
+for(const [target,hull,key] of [[0,0,'tp'],[.001,0,'fp'],[0,.001,'fn'],[.001,.001,'tn']]){
+  const result={target,hull};
+  const name=n=>n>0?'불안정':'안정';
+  assert.equal(wbmOutcome(result),key);
+  assert.equal(wbmLabels[key],'DFT '+name(target)+' · 모델 '+name(hull));
+  assert.equal(wbmComparison({...result,converged:true}),wbmComparison({...result,converged:false}));
+  assert.ok(wbmComparison(result).includes('DFT 기준은 <b>'+name(target)+'</b>'));
+  assert.ok(wbmComparison(result).includes('모델은 최종적으로 <b>'+name(hull)+'</b>'));
+}
+assert.ok(Number(signed(.001))>0 && Number(signed(-.001))<0);
+assert.match(wbmComparison({target:19.68,hull:-67.2642}),/불안정.*\+19\.68.*모델.*안정.*-67\.26/);
+assert.match(wbmComparison({failure:'MP2020',converged:true}),/보정에 실패/);
+assert.equal(wbmComparison(null),'');
+for(const result of [{failure:'FIRE'},{excluded:true},{target:null},{hull:null},{hull:NaN}]){
+  const text=wbmComparison({target:1,hull:-1,...result});
+  assert.doesNotMatch(text,/예측했습니다|<b>안정|<b>불안정/);
+}
+"""
+        subprocess.run(["node", "-"], input=code, text=True, check=True, timeout=15)
+
     def test_outcomes_and_missing_values(self):
         code = r"""
 const assert = require('node:assert/strict');
@@ -170,6 +196,15 @@ assert.deepEqual(wbmTally(active),
   {done:7,tp:1,tn:1,fp:1,fn:1,correct:2,wrong:2,failed:1,excluded:1,unscored:1});
 const panel = wbmOutcomeLinks(active);
 const summary = wbmSummary(active);
+for(const text of [panel,summary]){
+  assert.match(text,/판정 불일치/);
+  assert.match(text,/판정 일치/);
+  assert.match(text,/DFT 불안정 · 모델 안정/);
+  assert.doesNotMatch(text,/틀린 물질|맞힌 물질/);
+}
+const skipped={task,crystals:[{result:{target:0,hull:null}}]};
+assert.doesNotMatch(wbmOutcomeLinks(skipped),/data-outcome="(tp|tn|fp|fn|correct|wrong)"/);
+assert.match(wbmOutcomeLinks(skipped),/안정성 미평가/);
 for(const [mode,ids] of Object.entries({tp:'a',tn:'b',fp:'c',fn:'d',failed:'e',
     excluded:'f',unscored:'g',correct:'ab',wrong:'cd'})){
   assert.ok(panel.includes('data-outcome="'+mode+'"'));

@@ -218,6 +218,8 @@ button.btn:disabled,.seg button:disabled,.folds button:disabled,#downloadMenu bu
 #paper .sampleRankNote{margin:8px 0 12px;font-size:11px}
 .rankMeta{display:flex;align-items:center;flex-wrap:wrap;gap:5px 13px;margin-top:7px}
 .rankMeta small{font-size:12px;color:var(--ink)}
+.wbmBasis{font-size:13px;word-break:keep-all;line-height:1.6;margin:8px 0 12px;color:var(--ink)}
+.outcomeSummary button[data-outcome] > span{text-wrap:balance}
 .outcomeSummary{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
 .outcomeGroup{background:#eef9f6;border-radius:14px;padding:9px 13px 11px}
 .outcomeGroup.wrong{background:#fff5ed}

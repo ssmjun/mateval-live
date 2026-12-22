@@ -22,7 +22,7 @@
 .wbmSegments .miss{--wbmColor:#9e4015;--wbmTint:#fff5ec}
 .wbmSegments button:hover,.wbmSegments button[aria-pressed="true"]{border-color:currentColor}
 .wbmSegments button[aria-pressed="true"]{box-shadow:inset 0 0 0 1px currentColor}
-.wbmSegments span{font-size:13px;font-weight:650}
+.wbmSegments span{word-break:keep-all;text-wrap:balance;font-size:13px;font-weight:650}
 .wbmSegments b{font-size:25px;font-weight:670;letter-spacing:-.04em}
 .wbmOutcomes+[class],.wbmOutcomes+details{margin-top:14px}
 #mxWarning{margin:0 16px 16px;padding:11px 14px;font-size:12px;line-height:1.7;background:#fff3e9;border-radius:9px;color:#9b451c;overflow-wrap:anywhere}
@@ -46,7 +46,7 @@
 .mxPager{padding:13px 22px;border-top:1px solid var(--line)}
 .mxPager .flex{gap:15px;font-size:13px}
 #crystalFinal{margin-bottom:16px}
-#crystalNote{min-height:0;margin:0 0 16px}
+#crystalNote{min-height:0;margin:0 0 16px;word-break:keep-all;line-height:1.75;color:var(--ink);border-left:3px solid var(--green);padding:8px 14px;background:var(--tint);border-radius:0 8px 8px 0}
 #crystalNote .pill{margin-right:7px}
 #crystalFinal .discoNums{grid-template-columns:repeat(auto-fit,minmax(145px,1fr))}
 #crystalFinal b{font-size:16px}

@@ -230,15 +230,17 @@ function fields(){
   $('addSDK').hidden=!(m.preset&&(!studio||!m.installed));
   $('sdkCmd').textContent=m.preset?'python -m pip install -e ".[all,'+m.preset+']"':'';
   const official=d.wbm_scope!=='preview',full=d.wbm_scope==='full';
-  const unsupported=m.preset&&($('wbmScope').value==='preview'||!['mace_mpa','mattersim_5m'].includes(m.id))||f?.name==='chgnet-r2scan.safetensors';
-  const customWeights=m.id==='chgnet_probe'&&f&&f.name!=='chgnet-0.3.0.safetensors'&&!unsupported;
+  const unsupported=m.preset&&($('wbmScope').value==='preview'||!['mace_mpa','mattersim_5m'].includes(m.id))||
+    m.id==='chgnet_probe'&&f?.name==='chgnet-r2scan.safetensors';
+  // The calculator determines energy compatibility for uploaded weights and registered modules.
+  const conditional=!m.preset&&!['chgnet','both'].includes(m.id);
   $('benchWBM').textContent=$('enableWBM').disabled?'지원하지 않음':unsupported?'구조 최적화':
-    customWeights?'구조 최적화, 안정성은 조건부':'결정 안정성 예측과 구조 최적화';
+    conditional?'구조 최적화, 안정성은 조건부':'구조 최적화와 결정 안정성 예측';
   $('discoveryTasks').hidden=!wbm;
-  $('discoveryTasks').textContent=unsupported?
-    '이 설정에서는 5개 과제 중 WBM 구조 최적화 1개만 평가해요.':
-    customWeights?'5개 과제 중 WBM 구조 최적화를 평가해요. 에너지 기준이 맞으면 결정 안정성도 평가해요.':
-    '전체 5개 과제 중 WBM 데이터셋을 쓰는 2개만 평가해요.';
+  $('discoveryTasks').textContent='WBM 초기 구조를 모델로 최적화한 뒤 DFT 구조와 비교해요. '+(unsupported?
+    '5개 과제 중 구조 최적화만 평가해요.':
+    conditional?'에너지 기준이 맞으면 모델과 DFT의 안정성 판정도 비교해요.':
+    '안정성 판정도 DFT와 비교해요. (전체 5개 과제 중 2개)');
   $('scopeHint').textContent=full?'처음 실행하면 WBM 데이터를 다운로드해요.':
     official?'물질 수가 같으면 매번 같은 표본으로 평가해요.':'산화물 예제로 구조가 어떻게 변하는지 확인할 수 있어요.';
   $('rankSource').hidden=!full||unsupported;
@@ -329,7 +331,10 @@ function drawStudio(){
    <p id="discoveryTasks" role="status" hidden></p>
    <details id="pickTasks"><summary><span>Matbench <small id="nChosen"></small></span><span id="selectedNames"></span></summary>
    <div class="line taskTools"><span class="muted">과제마다 공식 5개 폴드를 사용합니다.</span><button id="allTasks" class="jump">전체 선택 / 해제</button></div>
-   <div id="taskSet">${config.tasks.map(k=>`<label><input type="checkbox" value="${esc(k)}"><span>${esc(labels[k.replace(/^matbench_/,'')]||k)}<small>${esc(k.replace(/^matbench_/,''))}</small></span></label>`).join('')}</div>
+   <div id="taskSet">${config.tasks.map(k=>{
+     const t=mbTarget(k),id=k.replace(/^matbench_/,'');
+     return `<label><input type="checkbox" value="${esc(k)}"><span>${esc(t?.label||k)}<small>${esc(t?t.source+' / '+id:id)}</small></span></label>`;
+   }).join('')}</div>
    <p class="muted">처음 실행하면 선택한 과제의 데이터를 다운로드해요.</p></details>
    <div id="pickCrystal"><div class="line"><h3>WBM 평가 범위</h3><select id="wbmScope" aria-label="WBM 평가 범위"><option value="full">전체 (256,963개)</option><option value="sample">일부 직접 지정</option><option value="preview">산화물 예제 (1~96개)</option></select></div>
     <div class="wbmInputs"><label><span>물질 수<span class="fixedTag" id="numberLock" hidden>고정</span></span><input type="number" inputmode="numeric" id="nWBM"><small id="countRange"></small></label>

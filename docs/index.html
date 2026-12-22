@@ -366,6 +366,8 @@ button.btn:disabled,.seg button:disabled,.folds button:disabled,#downloadMenu bu
 #paper .sampleRankNote{margin:8px 0 12px;font-size:11px}
 .rankMeta{display:flex;align-items:center;flex-wrap:wrap;gap:5px 13px;margin-top:7px}
 .rankMeta small{font-size:12px;color:var(--ink)}
+.wbmBasis{font-size:13px;word-break:keep-all;line-height:1.6;margin:8px 0 12px;color:var(--ink)}
+.outcomeSummary button[data-outcome] > span{text-wrap:balance}
 .outcomeSummary{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
 .outcomeGroup{background:#eef9f6;border-radius:14px;padding:9px 13px 11px}
 .outcomeGroup.wrong{background:#fff5ed}
@@ -811,7 +813,7 @@ button.btn:disabled,.seg button:disabled,.folds button:disabled,#downloadMenu bu
 .wbmSegments .miss{--wbmColor:#9e4015;--wbmTint:#fff5ec}
 .wbmSegments button:hover,.wbmSegments button[aria-pressed="true"]{border-color:currentColor}
 .wbmSegments button[aria-pressed="true"]{box-shadow:inset 0 0 0 1px currentColor}
-.wbmSegments span{font-size:13px;font-weight:650}
+.wbmSegments span{word-break:keep-all;text-wrap:balance;font-size:13px;font-weight:650}
 .wbmSegments b{font-size:25px;font-weight:670;letter-spacing:-.04em}
 .wbmOutcomes+[class],.wbmOutcomes+details{margin-top:14px}
 #mxWarning{margin:0 16px 16px;padding:11px 14px;font-size:12px;line-height:1.7;background:#fff3e9;border-radius:9px;color:#9b451c;overflow-wrap:anywhere}
@@ -835,7 +837,7 @@ button.btn:disabled,.seg button:disabled,.folds button:disabled,#downloadMenu bu
 .mxPager{padding:13px 22px;border-top:1px solid var(--line)}
 .mxPager .flex{gap:15px;font-size:13px}
 #crystalFinal{margin-bottom:16px}
-#crystalNote{min-height:0;margin:0 0 16px}
+#crystalNote{min-height:0;margin:0 0 16px;word-break:keep-all;line-height:1.75;color:var(--ink);border-left:3px solid var(--green);padding:8px 14px;background:var(--tint);border-radius:0 8px 8px 0}
 #crystalNote .pill{margin-right:7px}
 #crystalFinal .discoNums{grid-template-columns:repeat(auto-fit,minmax(145px,1fr))}
 #crystalFinal b{font-size:16px}
@@ -1209,6 +1211,50 @@ crystalViewer.color = symbol => {
   ];
 };
 </script>
+<script>// Matbench v0.1. The input column describes the dataset, not a model's featurizer.
+// https://github.com/materialsproject/matbench/blob/main/matbench/matbench_v0.1_dataset_metadata.json
+// https://hackingmaterials.lbl.gov/matminer/dataset_summary.html
+// https://github.com/materialsproject/public-docs/blob/main/methodology/dielectricity.md
+'use strict';
+const mbTargets={
+  dielectric:{label:'굴절률',source:'DFPT',input:'결정 구조',column:'n',unit:'unitless',origin:'Materials Project'},
+  expt_gap:{label:'실험 밴드갭',source:'실험',input:'조성',column:'gap expt',unit:'eV',origin:'Zhuo 외'},
+  expt_is_metal:{label:'금속 여부(실험)',source:'실험',input:'조성',column:'is_metal',unit:'',origin:'Zhuo 외',
+    classes:['비금속','금속'],probability:'금속 확률'},
+  glass:{label:'합금의 완전 비정질 형성 여부',source:'실험',input:'조성',column:'gfa',unit:'',origin:'Landolt–Börnstein',
+    classes:['완전 비정질 아님','완전 비정질'],probability:'완전 비정질 형성 확률'},
+  jdft2d:{label:'2D 소재 박리 에너지',source:'DFT',input:'결정 구조',column:'exfoliation_en',unit:'meV/atom',origin:'JARVIS'},
+  log_gvrh:{label:'VRH 전단 탄성률의 상용로그',source:'DFT',input:'결정 구조',column:'log10(G_VRH)',unit:'log10(GPa)',origin:'Materials Project'},
+  log_kvrh:{label:'VRH 체적 탄성률의 상용로그',source:'DFT',input:'결정 구조',column:'log10(K_VRH)',unit:'log10(GPa)',origin:'Materials Project'},
+  mp_e_form:{label:'원자당 형성 에너지',source:'DFT',input:'결정 구조',column:'e_form',unit:'eV/atom',origin:'Materials Project'},
+  mp_gap:{label:'PBE 밴드갭',source:'DFT',input:'결정 구조',column:'gap pbe',unit:'eV',origin:'Materials Project'},
+  mp_is_metal:{label:'금속 여부(DFT)',source:'DFT',input:'결정 구조',column:'is_metal',unit:'',origin:'Materials Project',
+    classes:['비금속','금속'],probability:'금속 확률'},
+  perovskites:{label:'페로브스카이트 단위 셀당 형성 에너지',source:'DFT',input:'결정 구조',column:'e_form',unit:'eV/unit cell',origin:'Castelli 외'},
+  phonons:{label:'포논 상태밀도의 최고 주파수 피크',source:'DFPT',input:'결정 구조',column:'last phdos peak',unit:'cm^-1',origin:'Petretto 외'},
+  steels:{label:'강철 항복 강도',source:'실험',input:'조성',column:'yield strength',unit:'MPa',origin:'Citrine'}
+};
+function mbTarget(j){
+  const key=typeof j==='string'?j:typeof j?.task==='string'?j.task:j?.task?.task||j?.meta?.task||j?.queued?.task;
+  const name=typeof key==='string'?key.replace(/^matbench_/,''):'';
+  return Object.hasOwn(mbTargets,name)?mbTargets[name]:undefined;
+}
+function mbClass(j,value){
+  if(value!==0&&value!==1&&typeof value!=='boolean')return '—';
+  return (mbTarget(j)?.classes||['음성','양성'])[Number(value)];
+}
+function mbProbability(j){return mbTarget(j)?.probability||'양성 확률'}
+function mbReference(j){
+  const t=mbTarget(j);
+  if(!t)return '기준값';
+  if(t.classes)return t.source+' 분류';
+  return t.source==='실험'?'실험값':t.source+' 계산값';
+}
+function mbUnit(j){
+  const unit=mbTarget(j)?.unit??j?.task?.unit??'';
+  return unit==='unitless'?'무차원':unit==='cm^-1'?'cm⁻¹':unit==='log10(GPa)'?'log₁₀(GPa)':unit;
+}
+</script>
 <script>// All plots, frames and metrics are drawn from the Python runner's events.
 'use strict';
 const $ = id => document.getElementById(id);
@@ -1216,7 +1262,9 @@ const esc = s => String(s ?? '').replace(/[&<>'"]/g, c => ({
   '&':'&amp;', '<':'&lt;', '>':'&gt;', "'":'&#39;', '"':'&quot;'
 }[c]));
 const fixed = (n, places=3) => Number.isFinite(n) ? n.toFixed(places) : '—';
-const signed = n => n == null ? '—' : (n>0?'+':'')+fixed(n,2);
+// Preserve the side of the DFT hull even when rounding would give ±0.00.
+const signed = n => !Number.isFinite(n)?'—':(n>0?'+':'')+
+  (n!==0&&Math.abs(n)<.005?n.toPrecision(2):fixed(n,2));
 const sub = name => esc(name).replace(/\d/g, d=>'₀₁₂₃₄₅₆₇₈₉'[d]);
 const mean = xs => xs.length ? xs.reduce((x,y)=>x+y,0)/xs.length : null;
 const number = x => Number(x).toLocaleString('en-US');
@@ -1241,10 +1289,11 @@ function taskRunLabels(list,modelFor=modelName){
     ?name+' #'+(i+1):name);
 }
 const pill = (s,cls='') => `<em class="pill ${cls}">${esc(s)}</em>`;
-const hullName = h => h==null?'미평가':h<=0?'안정':'불안정';
+const hullName = h => !Number.isFinite(h)?'미평가':h<=0?'안정':'불안정';
+const hullRule = 'ΔE는 DFT 기준면(convex hull)과의 에너지 차이입니다. ΔE ≤ 0이면 안정, ΔE > 0이면 불안정으로 분류합니다.';
 const wbmLabels = {
-  tp:'안정한 물질을 맞힘',tn:'불안정한 물질을 맞힘',
-  fp:'불안정한데 안정으로 예측',fn:'안정한데 불안정으로 예측',
+  tp:'DFT 안정 · 모델 안정',tn:'DFT 불안정 · 모델 불안정',
+  fp:'DFT 불안정 · 모델 안정',fn:'DFT 안정 · 모델 불안정',
   failed:'계산 실패',excluded:'이상치 제외',unscored:'안정성 미평가'
 };
 function wbmOutcome(result){
@@ -1252,6 +1301,15 @@ function wbmOutcome(result){
   if(result?.excluded)return 'excluded';
   if(!Number.isFinite(result?.target)||!Number.isFinite(result?.hull))return 'unscored';
   return result.hull<=0 ? (result.target<=0?'tp':'fp') : (result.target<=0?'fn':'tn');
+}
+function wbmComparison(r){
+  if(!r)return '';
+  const key=wbmOutcome(r);
+  if(key==='failed')return r.converged!=null?'최적화 후 에너지 보정에 실패해 모델의 최종 판정이 없습니다.':'계산이 중단되어 모델의 최종 판정이 없습니다.';
+  if(key==='excluded')return '에너지 이상치로 모델의 최종 판정을 제외했습니다.';
+  if(key==='unscored')return '비교 가능한 ΔE가 없어 안정성을 평가하지 않았습니다.';
+  const same=key==='tp'||key==='tn';
+  return `DFT 기준은 <b>${hullName(r.target)}</b> (${signed(r.target)} meV/atom)${same?'이고':'이지만'}, 모델은 최종적으로 <b>${hullName(r.hull)}</b> (${signed(r.hull)} meV/atom)으로 예측했습니다.`;
 }
 function wbmBadge(result){
   if(!result)return pill(fetching&&!active?.error?'진행 중':'미완료','neutral');
@@ -1322,18 +1380,14 @@ function renderDetail(){
   $('tabs').onchange=()=>choose(+$('tabs').value);
   const model=['both','chgnet','baseline',undefined].includes(meta.model)?t.model:meta.model;
   $('kicker').textContent=[model,disc?wbmScopeText(j):t.task,disc?meta.device?.toUpperCase():'v0.1'].filter(Boolean).join('\u2003');
-  const titles={matbench_expt_gap:'실험 밴드갭 예측',matbench_steels:'강철의 항복 강도 예측',
-    matbench_expt_is_metal:'금속 여부 분류',matbench_glass:'유리 형성 여부 분류',
-    matbench_mp_is_metal:'금속 여부 분류',matbench_jdft2d:'박리 에너지 예측',
-    matbench_mp_e_form:'형성 에너지 예측',matbench_mp_gap:'밴드갭 예측'};
-  $('title').textContent=disc?'결정 구조 최적화':taskName(j);
+  $('title').textContent=disc?'WBM 구조 최적화':taskName(j);
   const elapsed=when(j.raw.at(-1));
   $('clock').textContent=[runStamp(meta.created)?new Date(meta.created).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})+' KST':'',elapsed!=null?'실행 시작 후 '+fixed(elapsed,1)+'초':''].filter(Boolean).join('\u2003');
   const notes=disc?
     (t.scope==='full'||t.scope==='sample'?wbmScopeText(j)+' '+number(t.total)+'개를 FIRE로 최적화합니다. 구조당 최대 '+number(t.steps)+'스텝까지 진행하며 힘 수렴 기준은 '+forceTolerance(t)+'&nbsp;eV/Å입니다. 초기 구조도 평가 횟수에 포함합니다. ':
     'WBM 산화물 96개 중 선택한 개수만큼 순서대로 평가합니다. 처음 세 물질은 서로 다른 예측 결과를 비교할 수 있도록 골랐습니다. 이 예제의 점수는 공식 순위에 사용할 수 없습니다. ')+
-    'DFT 기준선(hull) 대비 에너지가 0&nbsp;meV/atom 이하면 안정으로 판정합니다. 에너지 기준이 없으면 안정성은 평가하지 않습니다.</p><p>원자 크기는 실제 비율과 다릅니다. 선은 같은 셀에서 1.2–2.75&nbsp;Å 떨어진 금속 원자와 산소 원자를 잇습니다. DFT 구조는 별도 셀에 표시합니다.':
-    'Matbench v0.1의 공식 분할에 따라 폴드마다 모델을 새로 학습하고 각 테스트 시료를 한 번씩 예측합니다. 최종 점수는 5개 폴드 점수의 평균입니다. 분류 과제에서는 양성 확률로 ROC AUC를 계산합니다. 테스트 결과를 학습에 다시 사용하지 마세요.';
+    esc(hullRule)+' F1은 DFT와 모델의 안정성 판정을 비교합니다. RMSD AUC는 DFT 최적화 구조와 모델이 얻은 구조의 일치도를 나타냅니다. 힘 수렴은 최종 최대 힘으로 따로 판단합니다.</p><p>원자 크기는 실제 비율과 다릅니다. 선은 같은 셀에서 1.2–2.75&nbsp;Å 떨어진 금속 원자와 산소 원자를 잇습니다. DFT 구조는 별도 셀에 표시합니다.':
+    'Matbench v0.1의 공식 분할에 따라 폴드마다 모델을 새로 학습하고 각 테스트 시료를 한 번씩 예측합니다. 최종 점수는 5개 폴드 점수의 평균입니다. 분류 과제에서는 모델이 예측한 확률로 ROC AUC를 계산합니다. 테스트 결과를 학습에 다시 사용하지 마세요.';
   const credit=disc?'WBM 데이터 출처&emsp;J. Riebesell, Matbench Discovery data (doi.org/10.6084/m9.figshare.22715158.v42). CC BY 4.0 (creativecommons.org/licenses/by/4.0/)':
     'Matbench 데이터 출처&emsp;Dunn et al. (2020), doi.org/10.1038/s41524-020-00406-3'+(t.data_sha256?'<br>Data SHA-256 '+esc(t.data_sha256):'');
   $('provenance').innerHTML=`<p>${notes}</p><p>${credit}</p><p>${esc([meta.python?'Python '+meta.python:'',...Object.entries(meta.versions||{}).map(([a,b])=>a+' '+b)].filter(Boolean).join(', '))}</p>`;
@@ -1409,7 +1463,7 @@ function initCrystal(){
     <input id="slider" type="range" min="0" step="1" aria-label="평가 시점"><button id="next" class="step" title="다음 평가">›</button><span id="stepnum"></span></div>
    </div>
    <div class="card pad">
-    <div class="line"><h2>최적화 경로</h2><div class="seg" id="metrics"><button data-m="hull">Hull 대비</button><button data-m="fmax">최대 힘</button><button data-m="energy">원자당 에너지</button></div></div>
+    <div class="line"><h2>최적화 경로</h2><div class="seg" id="metrics"><button data-m="hull">모델 ΔE</button><button data-m="fmax">최대 힘</button><button data-m="energy">원자당 에너지</button></div></div>
     <div class="stat" id="readout"></div>
     <div class="chart"><canvas id="trace" aria-label="선 그래프를 클릭해 해당 평가로 이동"></canvas></div>
     <div id="insight" class="caption"></div>
@@ -1419,9 +1473,9 @@ function initCrystal(){
   <div id="crystalNote" class="caption" hidden></div>
   <div class="card">
    <div class="section line"><h2>물질별 최종 결과</h2><span class="muted" id="stats"></span>
-    <button type="button" class="jump" data-samples="${ix(active)}">안정성 판정별로 보기 ↗</button>
+    <button type="button" class="jump" data-samples="${ix(active)}">물질별 분석 ↗</button>
    </div>
-   <div class="tablebox" id="crystalTable"><table><thead><tr><th>결정과 WBM ID</th><th>안정성 예측</th><th>평가 횟수</th><th>구조 점수 ↑</th><th>예측 ΔE</th><th>DFT ΔE</th><th>힘 수렴</th></tr></thead><tbody id="materials"></tbody></table></div>
+   <div class="tablebox" id="crystalTable"><table><thead><tr><th>결정과 WBM ID</th><th>안정성 판정 비교</th><th>평가 횟수</th><th>구조 점수 ↑</th><th>DFT ΔE</th><th>모델 ΔE</th><th>최종 힘 수렴</th></tr></thead><tbody id="materials"></tbody></table></div>
    <div class="line mxPager" id="crystalPages" hidden>
     <small id="crystalRange"></small>
     <div class="flex"><button class="btn" id="crystalPrev">이전</button>
@@ -1487,7 +1541,7 @@ function drawCrystalTable(){
     const r=c.result;
     return `<tr tabindex="0" class="pick ${current===k?'chosen':''}" data-i="${k}">
     <td><b>${sub(c.name)}</b><small>${esc(c.id)}</small></td><td>${wbmBadge(r)}</td><td>${number(r?.steps??c.frames.length)}</td><td>${fixed(r?.auc)}</td>
-    <td>${signed(r?.hull)}</td><td>${signed(r?.target)}</td><td>${r?.converged==null?'—':r.converged?'수렴':'미수렴'}</td></tr>`;
+    <td>${signed(r?.target)}</td><td>${r?.failure||r?.excluded?'—':signed(r?.hull)}</td><td>${r?.converged==null?'—':r.converged?'수렴':'미수렴'}</td></tr>`;
   }).join('');
 }
 function drawCrystals(){
@@ -1500,36 +1554,41 @@ function drawCrystals(){
   const completed=wbmTally(j).done;
   progress(completed,j.task.total,
     wbmScopeText(j),`${number(completed)} / ${number(j.task.total)}개`);
-  $('stats').textContent=s?`RMSD AUC\u00a0${fixed(s.auc)}\u2003MAE\u00a0${fixed(s.mae,2)}\u2003F1\u00a0${fixed(s.f1)}\u2003ΔE 단위 meV/atom`:'ΔE 단위  meV/atom';
+  const stats=s?['RMSD AUC '+fixed(s.auc)]:[];
+  if(Number.isFinite(s?.mae))stats.push('MAE '+fixed(s.mae,2));
+  if(Number.isFinite(s?.f1))stats.push('F1 '+fixed(s.f1));
+  if(j.crystals[0]?.result||j.crystals[0]?.energy_convention==='mp2020')stats.push('ΔE 단위 meV/atom');
+  $('stats').textContent=stats.join('\u2003');
   drawCrystalTable();
   const c=material();
   $('crystalGrid').hidden=!c.frames.length;
   $('crystalFinal').hidden=!!c.frames.length;
-  $('crystalNote').hidden=true;
+  const r=c.result;
+  $('crystalNote').hidden=!r;
   $('follow').hidden=!fetching||follow;
+  if(r){
+    const notes=[wbmComparison(r)];
+    if(!r.failure&&Number.isFinite(r.hull)&&!r.excluded){
+      if(c.energy_convention==='mp_raw')notes.push('최종 에너지에 MP2020 보정을 적용했습니다.');
+      else if(Number.isFinite(c.frames.at(-1)?.hull)&&hullName(c.frames.at(-1).hull)!==hullName(r.hull))
+        notes.push('채점 시 형성 에너지를 반올림해 마지막 프레임과 최종 판정이 다릅니다.');
+    }
+    if(r.converged!=null)notes.push('최종 힘 기준 '+(r.converged?'충족':'미충족'));
+    if(!r.failure&&r.rms==null)notes.push('DFT 구조 매칭 실패');
+    $('crystalNote').innerHTML=notes.join('　')+(r.failure?(r.issue?diagnosticCard(r.issue,'계산 실패',r.failure):' '+esc(r.failure)):'');
+  }
   if(!c.frames.length){
-    const r=c.result;
-    const note=r.failure?'계산 실패 ('+r.failure+')':r.excluded?'에너지 이상치로 안정성 평가에서 제외했습니다.':'이 물질은 최종 결과만 저장해 3D 경로를 볼 수 없습니다.';
+    const note='이 물질은 최종 결과만 저장해 3D 경로를 볼 수 없습니다.';
     $('crystalFinal').innerHTML=`<div class="line"><h2>${sub(c.name)} <small>${esc(c.id)}</small></h2>${wbmBadge(r)}</div>
        <div class="discoNums">
          <div><small>DFT ΔE (meV/atom)</small><b>${signed(r.target)} (${hullName(r.target)})</b></div>
-         <div><small>예측 ΔE (meV/atom)</small><b>${signed(r.hull)} (${hullName(r.hull)})</b></div>
-         <div><small>에너지 (eV/atom)</small><b>${fixed(r.energy,4)}</b></div>
+         <div><small>모델 ΔE (meV/atom)</small><b>${r.failure||r.excluded||!Number.isFinite(r.hull)?'—':signed(r.hull)+' ('+hullName(r.hull)+')'}</b></div>
+         <div><small>모델 에너지 (eV/atom)</small><b>${fixed(r.energy,4)}</b></div>
          <div><small>최대 힘 (eV/Å)</small><b>${fixed(r.fmax,4)}</b></div>
          <div><small>구조 점수</small><b>${fixed(r.auc,4)}</b></div>
          <div><small>평가 횟수</small><b>${r.steps==null?'—':number(r.steps)}</b></div>
-       </div>${r.failure&&r.issue?diagnosticCard(r.issue,'계산 실패',r.failure):'<p class="'+(r.failure?'bad':'muted')+'">'+esc(note)+'</p>'}`;
+       </div>${r.failure?'':'<p class="muted">'+note+'</p>'}`;
     return;
-  }
-  const r=c.result;
-  const adjusted=r?.hull!=null&&hullName(c.frames.at(-1).hull)!==hullName(r.hull);
-  if(r&&(r.failure||r.excluded||c.energy_convention==='mp_raw'||adjusted)){
-    $('crystalNote').hidden=false;
-    const details=c.energy_convention==='mp_raw'?'최종 구조에 MP2020 보정을 적용했습니다.':
-      '공식 채점에서는 형성 에너지를 반올림하므로 마지막 프레임과 판정이 다릅니다.';
-    const note=r.failure?r.failure:r.excluded?'에너지 이상치로 안정성 평가에서 제외했습니다.':
-      details+' 예측 ΔE '+signed(r.hull)+', DFT ΔE '+signed(r.target)+' meV/atom';
-    $('crystalNote').innerHTML=r.failure&&r.issue?diagnosticCard(r.issue,'계산 실패',r.failure):wbmBadge(r)+' '+esc(note);
   }
   $('formula').textContent=sub(c.name); $('ident').textContent=c.id;
   $('legend').innerHTML=[...new Set(c.symbols)].map(sym=>`<span><i style="background:${crystalViewer.color(sym)}"></i>${esc(sym)}</span>`).join('')+'<span class="hint">드래그로 회전</span>';
@@ -1555,26 +1614,33 @@ function refreshFrame(){
   const unit={hull:'meV/atom',energy:'eV/atom',fmax:'eV/Å'}[metric];
   const tolerance=forceTolerance(active.task);
   const converged=forceConverged(active.task,f.fmax);
-  const badge=metric==='hull'?pill(hullName(f.hull),f.hull<=0?'':'neutral'):metric==='fmax'?pill(converged?'수렴':'미수렴',converged?'':'neutral'):'';
-  const caption=metric==='hull'&&r?'DFT  '+signed(r.target):'평가 '+Number(f.step)+'회';
+  const badge=metric==='hull'?pill('모델 예측 · '+hullName(f.hull),'neutral'):
+    metric==='fmax'?pill(converged?'힘 기준 충족':'힘 기준 미충족','neutral'):'';
+  const caption=metric==='hull'&&Number.isFinite(r?.target)?'DFT 기준 '+signed(r.target):'모델 평가 '+Number(f.step)+'회';
   $('readout').innerHTML=`<b>${metric==='hull'?signed(f.hull):fixed(f[metric],4)}</b><span>${unit}</span>${badge}<small>${esc(caption)}</small>`;
-  const flip=c.frames.findIndex((a,i,v)=>i>0 && a.hull!=null&&(a.hull<=0)!==(v[i-1].hull<=0));
+  const flip=c.frames.findIndex((a,i,v)=>i>0&&Number.isFinite(a.hull)&&Number.isFinite(v[i-1].hull)&&(a.hull<=0)!==(v[i-1].hull<=0));
   const at=c.frames.findIndex(x=>forceConverged(active.task,x.fmax));
   let note='';
-  if(metric==='hull' && flip>=1){
-    const x=c.frames[flip],y=c.frames[flip-1];
-    note=`<button class="jump" id="jump">${x.step}회차</button>에 예측이 <b>${hullName(y.hull)}에서 ${hullName(x.hull)}으로</b> 바뀌었습니다. ${r?'DFT 판정은 '+hullName(r.target)+'입니다.':''}<br>ΔE가 ${signed(y.hull)}에서 ${signed(x.hull)}&nbsp;meV/atom으로 변했습니다.`;
-  }else if(metric==='hull'){
-    note=`<b>${c.frames.length}회 평가하는 동안 안정성 판정이 바뀌지 않았습니다.</b><br>ΔE가 0 이하면 안정으로 판정합니다. ${r?'DFT 판정은 '+hullName(r.target)+'입니다.':''}`;
+  if(metric==='hull'){
+    if(flip>=1){
+      const x=c.frames[flip],y=c.frames[flip-1];
+      note=`<button class="jump" id="jump">${x.step}회차</button>에 모델 예측이 처음 바뀌었습니다. <b>${hullName(y.hull)} → ${hullName(x.hull)}</b><br>모델 ΔE　${signed(y.hull)} → ${signed(x.hull)} meV/atom`;
+    }else{
+      note=`기록된 ${number(c.frames.length)}회 평가에서 모델은 ${c.frames.length>1?'모두 ':''}<b>${hullName(f.hull)}</b>으로 예측했습니다.<br>DFT 기준면 대비 ΔE ≤ 0이면 안정으로 분류합니다.`;
+    }
   }else if(metric==='fmax'){
-    note=at>=0?`<button id="jump" class="jump">${c.frames[at].step}회차</button>에 최대 힘이 처음으로 수렴 기준(${tolerance}&nbsp;eV/Å)을 충족했습니다.`:
-      `최대 힘이 수렴 기준(${tolerance}&nbsp;eV/Å)을 한 번도 충족하지 못했습니다.`;
+    const limit=`${tolerance}&nbsp;eV/Å ${active.task.protocol?'미만':'이하'}`;
+    note=at>=0?`<button id="jump" class="jump">${c.frames[at].step}회차</button>에 최대 힘이 처음으로 수렴 기준(${limit})을 충족했습니다.`:
+      `기록된 경로에서 최대 힘이 수렴 기준(${limit})을 충족한 적이 없습니다.`;
+    note+='<br>DFT 구조와의 일치도와 안정성 판정은 별도로 비교합니다.';
   }else{
-    const hint=c.energy_convention==='mp_raw'?'안정성은 최종 보정 에너지로만 평가합니다.':
-      f.hull==null?'에너지 기준을 지정하지 않아 안정성은 평가하지 않았습니다.':'각 점을 누르면 그때의 결정 구조를 볼 수 있습니다.';
-    note=`초기 구조 대비 원자당 에너지 변화는 <b>${signed(1000*(f.energy-c.frames[0].energy))}&nbsp;meV</b>입니다. ${hint}`;
+    const hint=c.energy_convention==='mp_raw'?(
+      active.task.scope==='preview'?'산화물 예제에서는 MP2020 보정을 적용하지 않아 안정성을 평가하지 않습니다.':
+      '안정성 평가에는 MP2020 보정을 거친 최종 에너지가 필요합니다.'):
+      f.hull==null?'비교할 에너지 기준이 없어 안정성을 평가하지 않습니다.':'각 점을 누르면 그때의 모델 구조를 볼 수 있습니다.';
+    note=`초기 구조 대비 모델의 에너지 변화는 <b>${signed(1000*(f.energy-c.frames[0].energy))}&nbsp;meV/atom</b>입니다. ${hint}`;
   }
-  if(dft)note='<b>3D 화면은 최종 DFT 구조입니다.</b> 그래프에는 모델의 예측 경로가 표시됩니다. 그래프에서 다른 지점을 선택하면 해당 단계의 예측 구조를 볼 수 있습니다.';
+  if(dft)note='<b>3D 화면은 DFT로 최적화한 구조입니다.</b> 그래프는 모델의 최적화 경로입니다. 점을 선택하면 해당 단계의 모델 구조를 볼 수 있습니다.';
   $('insight').innerHTML=note;
   if($('jump'))$('jump').onclick=()=>seek(metric==='hull'?flip:at);
   drawLine();
@@ -1618,12 +1684,21 @@ function drawLine(){
 
 // Matbench: keep fold scores separate. Display every out-of-fold prediction.
 let visiblePoints=[], nearest=[], showCount=40;
+function mbLegend(j){
+  if(j.task.metric!=='ROC AUC')return '점을 누르면 아래 표에서 해당 시료를 볼 수 있어요.';
+  return `${mbReference(j)} 기준으로 청록색은 ${mbClass(j,1)}(1), 주황색은 ${mbClass(j,0)}(0)입니다.`;
+}
 function initMB(){
-  const cls=active.task.metric==='ROC AUC';
+  const cls=active.task.metric==='ROC AUC',ref=mbReference(active),prob=mbProbability(active);
+  const unit=mbUnit(active),suffix=unit?' ('+unit+')':'';
+  const title=cls?prob+' 분포':ref+'과 예측값';
+  const decision=cls?mbClass(active,1):'';
+  const hint=cls?`ROC AUC는 예측 확률을 그대로 사용합니다. 분류할 때는 ${prob}이 0.5를 초과하면 ‘${decision}’ 판정을 내립니다.`:'';
+
   $('content').innerHTML=`<div class="grid">
     <div class="card pad">
-     <div class="line"><h2>${cls?'양성 확률 분포':'실측값과 예측값'}</h2><select id="selectFold" aria-label="표시할 폴드"></select></div>
-     <div class="chart tall"><canvas id="scatter" aria-label="예측 결과"></canvas></div>
+     <div class="line"><h2>${esc(title)}</h2><select id="selectFold" aria-label="표시할 폴드"></select></div>
+     <div class="chart tall"><canvas id="scatter" aria-label="${esc(title)}" aria-describedby="hover"></canvas></div>
      <div id="hover" class="muted"></div>
     </div>
     <div class="card pad">
@@ -1631,12 +1706,15 @@ function initMB(){
      <div id="measure" class="stat"></div>
      <div class="folds" id="bars"></div>
      <div class="caption" id="mbNote"></div>
+     ${cls?'<p class="muted">'+esc(hint)+'</p>':''}
     </div>
    </div>
    <div class="card">
-    <div class="section line"><h2>오차가 큰 순 <small id="size"></small></h2>
+    <div class="section line"><h2>${cls?'확률 오차가 큰 순':'오차가 큰 순'} <small id="size"></small></h2>
     <input type="search" placeholder="화학식 또는 ID 검색" class="search" id="query" aria-label="화학식 또는 ID 검색"></div>
-    <div class="tablebox"><table><thead><tr><th>시료 ID</th><th>폴드</th><th>${cls?'정답':'실측값'}</th><th>${cls?'양성 확률':'예측값'}</th><th>절대 오차 ↓</th></tr></thead>
+    <div class="tablebox"><table><thead><tr><th>시료 ID</th><th>폴드</th>
+      <th>${esc(ref+suffix)}</th><th>${esc(cls?prob:'예측값'+suffix)}</th>
+      ${cls?'<th>예측 분류</th>':''}<th>${cls?'|분류값 − 확률|':'절대 오차'+esc(suffix)} ↓</th></tr></thead>
     <tbody id="errors"></tbody></table><div style="text-align:center;padding:10px"><button class="btn" id="more">더 보기</button></div></div>
    </div>`;
   $('selectFold').onchange=e=>pickFold(+e.target.value);
@@ -1651,19 +1729,19 @@ function initMB(){
       if(d<min){min=d;best=p}
     }
     if(best){
-      $('hover').textContent=`${best.name} (${best.id})  실측 ${fixed(best.y)}, 예측 ${fixed(best.pred)}`;
+      $('hover').textContent=`${best.name} (${best.id})  ${ref} ${fixed(best.y)}, 예측값 ${fixed(best.pred)}${suffix}`;
       if(e.type==='click'){
         $('query').value=query=best.id;
         fillRows();
       }
-    }else $('hover').textContent=cls?'정답이 1이면 청록색, 0이면 주황색입니다.':'점을 누르면 아래 표에 해당 시료가 표시됩니다.';
+    }else $('hover').textContent=mbLegend(active);
   }
   $('scatter').onpointermove=inspect;$('scatter').onclick=inspect;
   setupPlot('scatter',()=>{if(stageJob===active&&!isDiscovery(active))drawScatter()});
 }
 function pickFold(i){selectedFold=i;query='';showCount=40;$('query').value='';drawMB()}
 function drawMB(){
-  const j=active,t=j.task, cls=t.metric==='ROC AUC', fs=j.folds, s=j.summary;
+  const j=active,t=j.task, cls=t.metric==='ROC AUC', fs=j.folds, s=j.summary, unit=mbUnit(j);
   progress(fs.length,t.total,number(t.n)+'개 시료',`${fs.length} / ${t.total} 폴드`);
   $('selectFold').innerHTML='<option value="0">전체 폴드</option>'+fs.map(f=>`<option value="${+f.fold}">폴드 ${+f.fold}</option>`).join('');
   $('selectFold').value=selectedFold;
@@ -1671,7 +1749,7 @@ function drawMB(){
   const modelScore=s?.score??avg;
   const train=j.trains.at(-1);
   $('foldState').textContent=s?'평가 완료':j.error?'실행 중단':train?.fold>fs.length?'폴드 '+train.fold+' 학습 중':'평가 중';
-  $('measure').innerHTML=`<span>${esc(t.metric)} ${cls?'↑':'↓'}</span><b>${fixed(modelScore,4)}</b><span>${esc(t.unit)}</span><small>${s?'표준편차 ± '+fixed(s.std,4):'완료한 폴드 평균'}</small>`;
+  $('measure').innerHTML=`<span>${esc(t.metric)} ${cls?'↑':'↓'}</span><b>${fixed(modelScore,4)}</b><span>${esc(unit)}</span><small>${s?'표준편차 ± '+fixed(s.std,4):'완료한 폴드 평균'}</small>`;
   const max=cls?1:Math.max(.000001,...fs.map(f=>f.score))*1.05;
   $('bars').innerHTML=Array.from({length:t.total},(_,i)=>{
     const f=fs[i];
@@ -1683,19 +1761,25 @@ function drawMB(){
   const tr=j.trains.find(x=>x.fold===selectedFold);
   const top=[...fs].sort((a,b)=>cls?b.score-a.score:a.score-b.score)[0];
   $('mbNote').innerHTML=focus?
-    `<b>폴드 ${+focus.fold}&emsp;${esc(t.metric)} ${fixed(focus.score,4)} ${esc(t.unit)}</b><br>${tr?'학습 '+number(tr.ntrain)+'개, ':''}테스트 ${number(focus.points.length)}개${cls?', 균형 정확도 '+fixed(focus.balanced_accuracy,4):''}`:
-    `<b>폴드 ${+top.fold}</b>에서 ${esc(t.metric)}가 가장 ${cls?'높았습니다':'낮았습니다'}(${fixed(top.score,4)}${t.unit?'&nbsp;'+esc(t.unit):''}).<br>${cls&&s?'평균 균형 정확도 '+fixed(s.balanced_accuracy,4)+'. ':''}막대를 누르면 해당 폴드의 예측을 볼 수 있습니다.`;
+    `<b>폴드 ${+focus.fold}&emsp;${esc(t.metric)} ${fixed(focus.score,4)} ${esc(unit)}</b><br>${tr?'학습 '+number(tr.ntrain)+'개, ':''}테스트 ${number(focus.points.length)}개${cls?', 균형 정확도 '+fixed(focus.balanced_accuracy,4):''}`:
+    `<b>폴드 ${+top.fold}</b>에서 ${esc(t.metric)}가 가장 ${cls?'높았습니다':'낮았습니다'}(${fixed(top.score,4)}${unit?'&nbsp;'+esc(unit):''}).<br>${cls&&s?'평균 균형 정확도 '+fixed(s.balanced_accuracy,4)+'. ':''}막대를 누르면 해당 폴드의 예측을 볼 수 있습니다.`;
   visiblePoints=(focus?[focus]:fs).flatMap(f=>f.points.map(p=>({...p,fold:f.fold,err:Math.abs(p.y-p.pred)}))).sort((a,b)=>b.err-a.err);
-  $('hover').textContent=cls?'정답이 1이면 청록색, 0이면 주황색입니다.':'점을 누르면 아래 표에 해당 시료가 표시됩니다.';
+  $('hover').textContent=mbLegend(active);
   drawScatter();fillRows();
 }
+function mbDisplayProbability(p){
+  // Rounding near the cutoff must not make a positive prediction appear to be a tie.
+  return p!==0.5&&fixed(p,3)==='0.500'?(p>0.5?'> 0.500':'< 0.500'):fixed(p,3);
+}
 function fillRows(){
+  const cls=active.task.metric==='ROC AUC';
   const q=query.trim().toLowerCase();
   const rows=q?visiblePoints.filter(p=>(p.id+' '+p.name).toLowerCase().includes(q)):visiblePoints;
   $('size').textContent=number(rows.length)+'개';
   $('errors').innerHTML=rows.slice(0,showCount).map(p=>`<tr><td><b>${esc(p.name)}</b><small>${esc(p.id)}</small></td>
-    <td>${+p.fold}</td><td>${fixed(p.y,3)}</td><td>${fixed(p.pred,3)}</td><td><b>${fixed(p.err,3)}</b></td></tr>`).join('')
-    ||'<tr><td colspan="5">일치하는 시료가 없습니다.</td></tr>';
+    <td>${+p.fold}</td><td>${cls?esc(mbClass(active,p.y))+' ('+Number(p.y)+')':fixed(p.y,3)}</td><td>${cls?esc(mbDisplayProbability(p.pred)):fixed(p.pred,3)}</td>
+    ${cls?'<td>'+esc(mbClass(active,p.pred>0.5))+'</td>':''}<td><b>${fixed(p.err,3)}</b></td></tr>`).join('')
+    ||`<tr><td colspan="${cls?6:5}">일치하는 시료가 없습니다.</td></tr>`;
   $('more').hidden=rows.length<=showCount;
 }
 function drawScatter(){
@@ -1707,7 +1791,7 @@ function drawScatter(){
     const bins=Array.from({length:20},()=>[0,0]);
     for(const p of pts)bins[Math.min(19,Math.floor(p.pred*20))][p.y]++;
     const max=Math.max(1,...bins.flat()),w=(R-L)/20;
-    text('개수',L,T-14);text('양성 확률',(R+L)/2,B+34);
+    text('개수',L,T-14);text(mbProbability(active),(R+L)/2,B+34);
     for(let i=0;i<=4;i++){
       const h=B-(B-T)*i/4;
       line(L,h,R,h);text(Math.round(max*i/4),L-8,h,'right');
@@ -1724,7 +1808,8 @@ function drawScatter(){
   if(hi===lo){lo--;hi++}
   const X=v=>L+(R-L)*(v-lo)/(hi-lo),Y=v=>B-(B-T)*(v-lo)/(hi-lo);
   const places=hi-lo>50?0:hi-lo>.1?2:4;
-  text('예측값',L,T-14);text('실측값   '+(active.task.unit?'('+active.task.unit+')':''),(R+L)/2,B+34);
+  const unit=mbUnit(active);
+  text('예측값',L,T-14);text(mbReference(active)+(unit?' ('+unit+')':''),(R+L)/2,B+34);
   for(let i=0;i<=4;i++){
     const v=lo+(hi-lo)*i/4;
     line(L,Y(v),R,Y(v));line(X(v),T,X(v),B);
@@ -1936,14 +2021,14 @@ function runIssues(list,md){
   const size = 30;
   const filters = [
     ['all','전체 시료','같은 시료도 태스크별로 따로 집계합니다'],
-    ['correctMB','분류 정답','Matbench에서 맞힌 시료'],
-    ['wrongMB','분류 오판','Matbench에서 잘못 분류한 시료'],
+    ['correctMB','분류 일치','모델의 분류가 실험 또는 계산 기준과 같은 시료'],
+    ['wrongMB','분류 불일치','모델의 분류가 실험 또는 계산 기준과 다른 시료'],
     ['large','큰 회귀 오차','태스크별 절대 오차 상위 5%'],
     ['unrelaxed','힘 미수렴','최종 최대 힘이 수렴 기준을 충족하지 못한 물질'],
     ['unmatched','구조 매칭 실패','예측 구조와 DFT 구조를 짝짓지 못한 물질']
   ];
   const labels = {...Object.fromEntries(filters.map(([id,title])=>[id,title])),
-    ...wbmLabels,correct:'맞힌 물질',wrong:'틀린 물질'};
+    ...wbmLabels,correct:'판정 일치',wrong:'판정 불일치'};
   const outcomes = ['tp','tn','fp','fn'];
   const wbmFilters = new Set(['correct','wrong', ...Object.keys(wbmLabels)]);
   // Missing or excluded predictions are not genuine TN/FN model decisions.
@@ -1979,14 +2064,15 @@ function runIssues(list,md){
       </button>`;
     };
     const extras=['failed','excluded','unscored'].filter(key=>counts[key]||(here&&mode===key));
-    const notice=compat&&(counts.failed||counts.excluded)?
-      '계산에 실패했거나 이상치가 나온 물질은 아래 네 유형에서 제외합니다. 분류 점수를 계산할 때는 불안정으로 예측한 것으로 봅니다.':
-      counts.unscored&&!(counts.correct+counts.wrong)?
-      '에너지 기준을 확인할 수 없어 구조와 수렴 여부만 표시합니다.':'';
-    return `<section class="wbmOutcomes noprint" aria-label="WBM 안정성 예측">
-      <div class="wbmGroups"><h3>WBM 안정성 예측</h3>${chip('correct')}${chip('wrong')}${extras.map(chip).join('')}</div>
-      ${notice?'<small class="wbmNote">'+notice+'</small>':''}
-      <div class="wbmSegments">${outcomes.map(card).join('')}</div>
+    const showDecisions=counts.correct+counts.wrong>0||(here&&['correct','wrong',...outcomes].includes(mode));
+    const notes=[];
+    if(showDecisions)notes.push(esc(hullRule));
+    if(compat&&(counts.failed||counts.excluded))notes.push('표본·전체 채점에서 누락과 이상치는 분류 점수에만 불안정 예측으로 반영합니다. 판정 일치·불일치 건수에서는 제외합니다.');
+    if(counts.unscored)notes.push('비교 가능한 ΔE가 없는 시료는 안정성을 평가하지 않습니다.');
+    return `<section class="wbmOutcomes noprint" aria-label="WBM 안정성 판정 비교">
+      <div class="wbmGroups"><h3>WBM 안정성 판정 비교</h3>${showDecisions?chip('correct')+chip('wrong'):''}${extras.map(chip).join('')}</div>
+      ${notes.length?'<small class="wbmNote">'+notes.join(' ')+'</small>':''}
+      ${showDecisions?'<div class="wbmSegments">'+outcomes.map(card).join('')+'</div>':''}
     </section>`;
   }
   function usesOfficialEnergy(j){
@@ -2044,7 +2130,7 @@ function runIssues(list,md){
       list.push({
         job, group, unit, point, pos, fold, value, predicted, error, outcome, segment,
         wrong: outcome === 'FP' || outcome === 'FN', large: false,
-        unrelaxed: disc && !result.failure && result.converged===false,
+        unrelaxed: disc && result.converged===false,
         unmatched: disc && !result.failure && result.rms == null
       });
     }
@@ -2088,8 +2174,8 @@ function runIssues(list,md){
           <span id="mxScore"></span>
         </div>
         <div class="roll" id="mxScroll">
-          <table><thead><tr><th>물질과 시료 ID</th><th>진단</th>
-            <th>정답</th><th>예측</th><th title="태스크별로 큰 오차부터 표시">절대 오차 ↓</th><th>태스크와 모델</th><th>태스크 성능</th><th>폴드</th><th></th></tr></thead>
+          <table><thead><tr><th>물질과 시료 ID</th><th>판정과 오차 방향</th>
+            <th id="mxReference">기준값</th><th id="mxPrediction">모델 예측</th><th title="태스크별로 큰 오차부터 표시">절대 오차 ↓</th><th>태스크와 모델</th><th>태스크 성능</th><th>폴드</th><th></th></tr></thead>
           <tbody id="mxResults"></tbody></table>
         </div>
         <div class="line mxPager" id="mxPager"><small id="mxRange"></small>
@@ -2098,9 +2184,9 @@ function runIssues(list,md){
           </div>
         </div>
         <details class="baseNote"><summary>판정 기준</summary>
-          <p id="mxHull">WBM에서는 DFT 기준선(hull) 대비 에너지가 0&nbsp;meV/atom 이하면 안정으로 분류합니다.</p>
+          <p id="mxHull">힘 미수렴은 최종 최대 힘이 기준을 충족하지 못했다는 뜻입니다. 구조 매칭 실패는 DFT 구조와 모델 구조 사이의 원자 대응을 찾지 못한 경우입니다. 두 항목은 안정성 판정과 별도로 집계합니다.</p>
           <p id="mxLarge">태스크마다 절대 오차가 가장 큰 상위 5%를 표시합니다. 기준값과 같은 오차는 포함하고 오차가 0인 시료는 제외합니다.</p>
-          <p id="mxClass">예측 확률이 0.5를 넘으면 양성으로 분류합니다. 오차는 정답과 예측 확률 차이의 절댓값입니다.</p>
+          <p id="mxClass">금속 또는 완전 비정질 형성 확률이 0.5를 초과하면 해당 분류(1)를 부여합니다. 절대 오차는 기준 분류(0 또는 1)와 예측 확률의 차이입니다. ROC AUC에는 확률을 그대로 사용합니다.</p>
         </details>
       </div>`;
     $('mxTask').onchange = $('mxOrder').onchange = () => apply(true);
@@ -2168,11 +2254,14 @@ function runIssues(list,md){
     const counts = {...totals(),all:0,large:0,unrelaxed:0,unmatched:0,correctMB:0,wrongMB:0};
     const kinds = new Set(jobs.map(kind));
     const disc = kinds.has('discovery');
+    const onlyWBM=disc&&kinds.size===1;
+    $('mxReference').textContent=onlyWBM?'DFT ΔE':jobs.length===1?mbReference(jobs[0]):'비교 기준';
+    $('mxPrediction').textContent=onlyWBM?'모델 ΔE':'모델 예측';
     $('mxHull').hidden=!disc;
     $('mxLarge').hidden=!kinds.has('regression');
     $('mxClass').hidden=!kinds.has('classification');
     $('mxScroll').classList.toggle('oneTask',jobs.length===1);
-    $('mxScroll').classList.toggle('wbmOnly',disc&&kinds.size===1);
+    $('mxScroll').classList.toggle('wbmOnly',onlyWBM);
     $('mxScore').innerHTML=jobs.length===1?taskScore(jobs[0]):'';
     const visible = filters.filter(([id])=>id==='all'||(id==='large'?kinds.has('regression'):
       id.endsWith('MB')?kinds.has('classification'):disc));
@@ -2219,7 +2308,8 @@ function runIssues(list,md){
     $('mxCounts').innerHTML=visible.map(([id,title,caption])=>
       `<button type="button" data-mx-filter="${id}" aria-pressed="${mode===id}" title="${caption}">
         <span>${title}</span> <b>${number(counts[id])}</b></button>`).join('');
-    $('mxStability').innerHTML=disc?outcomePanel(counts,jobs.some(usesOfficialEnergy)):'';
+    $('mxStability').innerHTML=disc&&(counts.done||wbmFilters.has(mode))?
+      outcomePanel(counts,jobs.some(usesOfficialEnergy)):'';
     $('mxTotal').textContent = labels[mode]+' '+number(rows.length)+'건';
     $('mxExport').disabled = rows.length===0;
     draw();
@@ -2238,18 +2328,22 @@ function runIssues(list,md){
 
   function diagnosis(r) {
     if (r.group==='regression') {
-      const sign = r.predicted===r.value ? '일치' : r.predicted>r.value ? '과대 예측' : '과소 예측';
-      return pill(sign,r.large?'warn':'neutral')+(r.large?' <small>상위 5%</small>':'');
+      const ref=mbReference(r.job);
+      const sign = r.predicted===r.value ? ref+'과 일치' : ref+(r.predicted>r.value ? '보다 높음' : '보다 낮음');
+      return pill(sign,r.large?'warn':'neutral')+(r.large?' <small>절대 오차 상위 5%</small>':'');
     }
     if (r.group==='classification') {
-      const label = {FP:'음성을 양성으로 예측 (FP)',FN:'양성을 음성으로 예측 (FN)',TP:'양성을 맞힘 (TP)',TN:'음성을 맞힘 (TN)'};
-      return pill(label[r.outcome],r.wrong?'warn':'');
+      if(!r.outcome)return pill('예측 없음','neutral');
+      return pill((r.wrong?'분류 불일치':'분류 일치')+' ('+r.outcome+')',r.wrong?'warn':'');
     }
     const result=r.point.result;
     const items = [wbmBadge(result)];
-    if(result.failure)return items[0]+'<small>'+esc(result.failure)+'</small>';
-    if (r.unrelaxed) items.push(pill('미수렴','warn'));
-    if (r.unmatched) items.push(pill('매칭 실패','warn'));
+    if (r.unrelaxed) items.push(pill('힘 미수렴','warn'));
+    if(result.failure){
+      if(result.converged===true)items.push(pill('힘 수렴','neutral'));
+      return items.join(' ')+'<small>'+esc(result.failure)+'</small>';
+    }
+    if (r.unmatched) items.push(pill('구조 매칭 실패','warn'));
     return items.join(' ')+`<small>구조 점수 ${fixed(result.auc)}&emsp;최대 힘 ${fixed(result.fmax??r.point.frames.at(-1)?.fmax)}&nbsp;eV/Å</small>`;
   }
 
@@ -2258,10 +2352,11 @@ function runIssues(list,md){
     if (!ready(job)) return pill('잠정','blue');
     const values = report.metrics;
     if (isDiscovery(job)) {
+      if(!report.energy_compatible)return 'RMSD AUC '+fixed(values.rmsd_auc,3);
       return 'F1 '+fixed(values.f1,3)+'<small>RMSD AUC '+fixed(values.rmsd_auc,3)+'</small>';
     }
     if (kind(job)==='classification') return 'ROC AUC '+fixed(values.rocauc,4);
-    return 'MAE '+fixed(values.mae,4)+'<small>'+esc(report.unit==='unitless'?'무차원':report.unit)+'</small>';
+    return 'MAE '+fixed(values.mae,4)+'<small>'+esc(mbUnit(job))+'</small>';
   }
 
   function draw() {
@@ -2270,13 +2365,19 @@ function runIssues(list,md){
     const start = page*size, end = Math.min(start+size,rows.length);
     $('mxResults').innerHTML = rows.slice(start,end).map((r,i) => {
       const j=r.job, cls=r.group==='classification', disc=r.group==='discovery';
-      const unit=cls?'양성 확률':r.unit==='unitless'?'무차원':r.unit;
-      const caption=cls?(r.value?'양성':'음성'):disc?hullName(r.value):'';
+      const unit=disc?'meV/atom':esc(mbUnit(j));
+      const ref=disc?'DFT ΔE':mbReference(j);
+      const value=disc?signed(r.value):cls?esc(mbClass(j,r.value)):fixed(r.value,4);
+      const caption=disc?'DFT '+hullName(r.value)+' · '+unit:cls?ref+' ('+Number(r.value)+')':ref+' · '+unit;
+      const prediction=disc?(r.outcome?signed(r.predicted):'—'):
+        cls?(r.outcome?esc(mbClass(j,r.predicted>.5)):'—'):fixed(r.predicted,4);
+      const detail=disc?(r.outcome?'모델 '+hullName(r.predicted)+' · '+unit:''):
+        cls?esc(mbProbability(j)+' '+mbDisplayProbability(r.predicted)):unit;
       return `<tr tabindex="0" class="pick" data-mx-row="${start+i}">
         <td><b>${sub(r.point.name)}</b><small>${esc(r.point.id)}</small></td>
         <td>${diagnosis(r)}</td>
-        <td>${fixed(r.value,cls?0:4)}<small>${caption}</small></td>
-        <td>${fixed(r.predicted,4)}<small>${disc?hullName(r.predicted)+' ':''}${esc(unit)}</small></td>
+        <td>${value}<small>${caption}</small></td>
+        <td>${prediction}<small>${detail}</small></td>
         <td class="${r.large||r.wrong?'bad':''}"><b>${fixed(r.error,4)}</b></td>
         <td>${esc(taskName(j))}<small>#${ix(j)+1} ${esc(j.meta.checkpoint || modelName(j))}</small></td>
         <td>${taskScore(j)}</td>
@@ -2557,15 +2658,17 @@ function fields(){
   $('addSDK').hidden=!(m.preset&&(!studio||!m.installed));
   $('sdkCmd').textContent=m.preset?'python -m pip install -e ".[all,'+m.preset+']"':'';
   const official=d.wbm_scope!=='preview',full=d.wbm_scope==='full';
-  const unsupported=m.preset&&($('wbmScope').value==='preview'||!['mace_mpa','mattersim_5m'].includes(m.id))||f?.name==='chgnet-r2scan.safetensors';
-  const customWeights=m.id==='chgnet_probe'&&f&&f.name!=='chgnet-0.3.0.safetensors'&&!unsupported;
+  const unsupported=m.preset&&($('wbmScope').value==='preview'||!['mace_mpa','mattersim_5m'].includes(m.id))||
+    m.id==='chgnet_probe'&&f?.name==='chgnet-r2scan.safetensors';
+  // The calculator determines energy compatibility for uploaded weights and registered modules.
+  const conditional=!m.preset&&!['chgnet','both'].includes(m.id);
   $('benchWBM').textContent=$('enableWBM').disabled?'지원하지 않음':unsupported?'구조 최적화':
-    customWeights?'구조 최적화, 안정성은 조건부':'결정 안정성 예측과 구조 최적화';
+    conditional?'구조 최적화, 안정성은 조건부':'구조 최적화와 결정 안정성 예측';
   $('discoveryTasks').hidden=!wbm;
-  $('discoveryTasks').textContent=unsupported?
-    '이 설정에서는 5개 과제 중 WBM 구조 최적화 1개만 평가해요.':
-    customWeights?'5개 과제 중 WBM 구조 최적화를 평가해요. 에너지 기준이 맞으면 결정 안정성도 평가해요.':
-    '전체 5개 과제 중 WBM 데이터셋을 쓰는 2개만 평가해요.';
+  $('discoveryTasks').textContent='WBM 초기 구조를 모델로 최적화한 뒤 DFT 구조와 비교해요. '+(unsupported?
+    '5개 과제 중 구조 최적화만 평가해요.':
+    conditional?'에너지 기준이 맞으면 모델과 DFT의 안정성 판정도 비교해요.':
+    '안정성 판정도 DFT와 비교해요. (전체 5개 과제 중 2개)');
   $('scopeHint').textContent=full?'처음 실행하면 WBM 데이터를 다운로드해요.':
     official?'물질 수가 같으면 매번 같은 표본으로 평가해요.':'산화물 예제로 구조가 어떻게 변하는지 확인할 수 있어요.';
   $('rankSource').hidden=!full||unsupported;
@@ -2656,7 +2759,10 @@ function drawStudio(){
    <p id="discoveryTasks" role="status" hidden></p>
    <details id="pickTasks"><summary><span>Matbench <small id="nChosen"></small></span><span id="selectedNames"></span></summary>
    <div class="line taskTools"><span class="muted">과제마다 공식 5개 폴드를 사용합니다.</span><button id="allTasks" class="jump">전체 선택 / 해제</button></div>
-   <div id="taskSet">${config.tasks.map(k=>`<label><input type="checkbox" value="${esc(k)}"><span>${esc(labels[k.replace(/^matbench_/,'')]||k)}<small>${esc(k.replace(/^matbench_/,''))}</small></span></label>`).join('')}</div>
+   <div id="taskSet">${config.tasks.map(k=>{
+     const t=mbTarget(k),id=k.replace(/^matbench_/,'');
+     return `<label><input type="checkbox" value="${esc(k)}"><span>${esc(t?.label||k)}<small>${esc(t?t.source+' / '+id:id)}</small></span></label>`;
+   }).join('')}</div>
    <p class="muted">처음 실행하면 선택한 과제의 데이터를 다운로드해요.</p></details>
    <div id="pickCrystal"><div class="line"><h3>WBM 평가 범위</h3><select id="wbmScope" aria-label="WBM 평가 범위"><option value="full">전체 (256,963개)</option><option value="sample">일부 직접 지정</option><option value="preview">산화물 예제 (1~96개)</option></select></div>
     <div class="wbmInputs"><label><span>물질 수<span class="fixedTag" id="numberLock" hidden>고정</span></span><input type="number" inputmode="numeric" id="nWBM"><small id="countRange"></small></label>
@@ -2923,13 +3029,17 @@ function linkSetup(){
 </script>
 <script>'use strict';
 const phaseLabels={dataset:'공식 데이터 불러오는 중',verified:'시료와 데이터 분할 검증 완료',model:'모델 준비',predict:'테스트 시료 예측',relax:'구조 최적화 준비'};
-const taskInputs={
-  dielectric:'결정 구조 → 굴절률',expt_gap:'화학식 → 실험 밴드갭',expt_is_metal:'화학식 → 실험 금속 여부',
-  glass:'화학식 → 유리 형성 여부',jdft2d:'결정 구조 → 박리 에너지',log_gvrh:'결정 구조 → log₁₀ 전단 탄성률',
-  log_kvrh:'결정 구조 → log₁₀ 체적 탄성률',mp_e_form:'결정 구조 → 원자당 형성 에너지',mp_gap:'결정 구조 → DFT 밴드갭',
-  mp_is_metal:'결정 구조 → DFT 금속 여부',perovskites:'결정 구조 → 단위 셀 형성 에너지',
-  phonons:'결정 구조 → 포논 주파수',steels:'화학식 → 강철 항복 강도',WBM:'초기 구조 → 최종 구조와 안정성'
-};
+function taskInput(j){
+  if(isDiscovery(j))return 'WBM 초기 구조 → 모델 최적화 구조와 DFT 구조 비교';
+  const t=mbTarget(j);
+  if(!t)return taskName(j);
+  return t.input+' → '+t.label+(t.label.includes(t.source)?'':' ('+mbReference(j)+')');
+}
+// Classification scores can include a default class for missing predictions.
+// Only count crystals with a model prediction for direct DFT comparisons.
+function stabilityComparisons(r){
+  return r.status==='complete'&&r.energy_compatible?r.n-(r.metrics?.missing_preds||0):0;
+}
 function weightStamp(j,compact=false){
   const m=j.meta;
   if(!m.checkpoint)return esc(modelName(j));
@@ -2950,13 +3060,13 @@ function phaseCaption(j){
   return '실행 준비 중';
 }
 function taskFlow(j){
-  const d=isDiscovery(j),t=j.task,r=reportOf(j),v=r.metrics;
+  const d=isDiscovery(j),t=j.task,r=reportOf(j),compared=stabilityComparisons(r);
   const g=j.raw.findLast(e=>e.type==='features'),err=j.raw.findLast(e=>e.type==='batch_error');
   const stages=d?[
     ['구조 준비','WBM '+number(t.total||0)+'개',!!t.total],
-    ['구조 최적화',t.protocol?'FIRE 최대 500스텝':'FIRE 구조당 '+(t.steps||0)+'회',j.crystals.length===t.total&&!!j.crystals.at(-1)?.result],
-    ['DFT 비교','구조 일치도와 힘 수렴 여부',!!j.summary],
-    ['검산',ready(j)?(r.energy_compatible?'구조와 안정성':'구조만 평가'):statusNames[r.status],ready(j)]
+    ['구조 최적화와 힘 수렴 확인',t.protocol?'FIRE 최대 500스텝':'FIRE 구조당 '+(t.steps||0)+'회',j.crystals.length===t.total&&!!j.crystals.at(-1)?.result],
+    ['DFT 구조와 비교','구조 일치도 (RMSD AUC)',!!j.summary],
+    ['검산',ready(j)?(compared?'DFT와 안정성 판정 비교 '+number(compared)+'개':r.energy_compatible?'유효한 안정성 예측 없음':'안정성 미평가'):statusNames[r.status],ready(j)]
   ]:[
     ['공식 분할',t.n?number(t.n)+'개 시료':'데이터 확인',!!(g||j.trains.length||j.raw.some(x=>x.stage==='verified'))],
     [g?'고정 특징 추출':'입력 준비',g?g.method+' '+number(g.done)+'개':(j.task.model==='ExtraTrees'?'원소 비율':'모델별 전처리'),g?g.done===g.n:!!j.trains.length],
@@ -2967,7 +3077,7 @@ function taskFlow(j){
   const text=stages.map(([label,info,ok],i)=>`<div class="${ok?'past':i===cur?r.status==='running'?'doing':r.status==='queued'?'':'fault':''}"><span>${ok?'✓':i+1}</span><div><b>${esc(label)}</b><small>${esc(info)}</small></div></div>`).join('');
   const failed=['failed','invalid','partial','skipped'].includes(r.status);
   const location=err?'특징 추출에 실패한 시료 '+err.ids.join(', '):d&&j.crystals.length&&!j.crystals.at(-1).result?j.crystals.at(-1).id+' ('+j.crystals.at(-1).frames.length+'회 평가)':!d&&j.trains.length>j.folds.length?'폴드 '+j.trains.at(-1).fold:'';
-  return `<section class="card route"><div class="line"><h3>${esc(taskInputs[slug(j)]||taskName(j))}</h3>
+  return `<section class="card route"><div class="line"><h3>${esc(taskInput(j))}</h3>
    <button class="jump" data-samples="${ix(j)}">물질별 진단 ↗</button></div>
    <div class="trail">${text}</div>
    <div class="stamp">${weightStamp(j,true)}${g?'&emsp;고정된 특징으로 별도 예측기를 학습한 결과입니다.':''}</div>
@@ -2980,11 +3090,12 @@ function runFlow(){
   const bad=rows.filter(j=>['failed','invalid','partial','skipped'].includes(reportOf(j).status));
   const links=rows.map((j,i)=>{
     const r=reportOf(j);
-    return `<button class="unit ${r.status}" data-job="${i}" title="${esc(taskInputs[slug(j)]||taskName(j))}"><span>${i+1}</span> ${esc(isDiscovery(j)?'WBM 구조와 안정성':taskName(j))} <small>${statusNames[r.status]}</small></button>`;
+    const label=isDiscovery(j)?(stabilityComparisons(r)?'WBM 구조와 안정성':'WBM 구조 최적화'):taskName(j);
+    return `<button class="unit ${r.status}" data-job="${i}" title="${esc(taskInput(j))}"><span>${i+1}</span> ${esc(label)} <small>${statusNames[r.status]}</small></button>`;
   }).join('');
   return `<section class="card pathBlock"><div class="line"><div>
     <div class="stamp">${g?weightStamp(g,true):'과제를 선택하면 입력 데이터와 평가 과정, 결과를 볼 수 있습니다.'}</div></div>
-    <button class="btn" data-view="explorer">물질별 오류 찾기 ↗</button></div>
+    <button class="btn" data-view="explorer">물질별 분석 ↗</button></div>
     <div class="pathSteps">${links}</div>
     ${bad.map(j=>'<div class="bad">'+esc(taskName(j)+' ('+(reportOf(j).reason||statusNames[reportOf(j).status])+')')+'</div>').join('')}</section>`;
 }
@@ -3001,13 +3112,13 @@ function diagnosticLink(j){
     }
     j.inspection={n,miss,name};
   }
-  return `<button class="jump bySample" data-samples="${ix(j)}">${cl?'오판 '+number(j.inspection.miss)+'건':sub(j.inspection.name)} ↗</button>`;
+  return `<button class="jump bySample" data-samples="${ix(j)}"${cl?' data-outcome="wrongMB"':''}>${cl?'분류 불일치 '+number(j.inspection.miss)+'건':sub(j.inspection.name)} ↗</button>`;
 }
 function discoveryScope(j){
-  const r=reportOf(j);
+  const r=reportOf(j),compared=stabilityComparisons(r);
   const parts=[
-   ['결정 안정성',r.energy_compatible?'WBM '+number(r.n)+'개':'에너지 기준 미확인'],
-   ['구조 최적화',r.symmetry?'구조와 대칭성':'구조 일치도'],
+   ['결정 안정성',compared?'DFT와 판정 비교 '+number(compared)+'개':r.energy_compatible?'유효한 예측 없음':'에너지 기준 미확인'],
+   ['구조 최적화',r.symmetry?'DFT 구조와 대칭성 비교':'DFT 구조와 일치도 비교'],
    ['포논과 열전도도','미평가'],['분자동역학',extra.md?'속도만 측정':'미평가'],['이원자 분자','미평가']
   ];
   return `<div class="scopeGrid">${parts.map(([a,b])=>'<div>'+a+'<small>'+esc(b)+'</small></div>').join('')}</div>`;
@@ -3018,12 +3129,10 @@ function discoveryScope(j){
 const audits=Object.assign(Object.create(null),JSON.parse($('checks').textContent)||{});
 const extra=JSON.parse($('reference').textContent)||{};
 const labels={
-  expt_gap:'실험 밴드갭',mp_gap:'계산 밴드갭',mp_e_form:'형성 에너지',perovskites:'페로브스카이트 형성 에너지',
-  log_gvrh:'전단 탄성률',log_kvrh:'체적 탄성률',steels:'강철 항복 강도',dielectric:'굴절률',phonons:'포논 주파수',
-  jdft2d:'2D 소재 박리 에너지',expt_is_metal:'금속 여부(실험)',mp_is_metal:'금속 여부(계산)',glass:'유리 형성 여부',
+  ...Object.fromEntries(Object.entries(mbTargets).map(([key,t])=>[key,t.label])),
   WBM:'WBM 구조 최적화'
 };
-const mLabels={r2:'R² ↑',mae:'MAE ↓',rocauc:'ROC AUC ↑',balanced_accuracy:'균형 정확도 ↑',f1:'F1 ↑',accuracy:'정확도 ↑',mape:'MAPE ↓',max_error:'최대 오차 ↓',rmsd_auc:'RMSD AUC ↑',convergence:'수렴률 ↑',precision:'정밀도 ↑',recall:'재현율 ↑',daf:'DAF ↑'};
+const mLabels={r2:'R² ↑',mae:'MAE ↓',rocauc:'ROC AUC ↑',balanced_accuracy:'균형 정확도 ↑',f1:'F1 ↑',accuracy:'정확도 ↑',mape:'MAPE ↓',max_error:'최대 오차 ↓',rmsd_auc:'RMSD AUC ↑',convergence:'힘 수렴률 ↑',precision:'정밀도 ↑',recall:'재현율 ↑',daf:'DAF ↑'};
 let detailFrom='overview', flowInitialized=false;
 const trail=[];
 const backTo={studio:'실험 실행으로',overview:'평가 결과로',explorer:'물질별 분석으로',detail:'상세 보기로',report:'리포트로',time:'실행 시간으로'};
@@ -3034,7 +3143,7 @@ const items=()=>[...jobs.values()];
 const taskID=j=>j.task.task||j.meta.task||j.queued?.task||'';
 const slug=j=>taskID(j).replace(/^matbench_/,'');
 const taskName=j=>labels[slug(j)]||taskID(j);
-const kind=j=>isDiscovery(j)?'discovery':(['expt_is_metal','mp_is_metal','glass'].includes(slug(j))?'classification':'regression');
+const kind=j=>isDiscovery(j)?'discovery':(mbTarget(j)?.classes?'classification':'regression');
 const presetNames={'examples.mace_mpa':'MACE-MPA-0 Medium','examples.mace_mp':'MACE-MP-0b3 Medium',
   'examples.mattersim_1m':'MatterSim v1.0.0 1M','examples.mattersim_5m':'MatterSim v1.0.0 5M'};
 const modelName=j=>presetNames[j.meta.model||j.queued?.model]||(!['baseline','chgnet','both',undefined].includes(j.meta.model)?j.meta.model:j.task.model||j.meta.model||j.queued?.model||'');
@@ -3308,7 +3417,7 @@ function overview(){
   $('timePair').innerHTML=mdStatic();
   $('mbPanel').hidden=!list.length;
   $('mblabel').textContent='v0.1 공식 5개 분할';
-  $('scaleNote').innerHTML='표시된 예상 순위는 해당 날짜에 공개된 같은 과제와 지표의 점수와 내 결과를 합친 비교입니다. 분류 ROC AUC는 확률을 제출한 모델만 포함합니다. 주요 오류에서 최대 절대 오차가 발생한 시료나 분류 오판 건수를 선택하면 물질별 결과가 열립니다. 상대 오차는 <b>1.0이 기준</b>이며 작을수록 좋습니다. 회귀는 MAE ÷ 전체 정답의 평균 절대편차(MAD), 분류는 (1 − 균형 정확도) ÷ 0.5입니다. 행을 누르면 개별 예측과 폴드별 결과가 열립니다.';
+  $('scaleNote').innerHTML='표시된 예상 순위는 해당 날짜에 공개된 같은 과제와 지표의 점수와 내 결과를 합친 비교입니다. 분류 ROC AUC는 확률을 제출한 모델만 포함합니다. 예측 차이에서 최대 절대 오차가 발생한 시료나 분류 불일치 건수를 선택하면 물질별 결과가 열립니다. 상대 오차는 <b>1.0이 기준</b>이며 작을수록 좋습니다. 회귀는 MAE ÷ 전체 기준값의 평균 절대편차(MAD), 분류는 (1 − 균형 정확도) ÷ 0.5입니다. 행을 누르면 개별 예측과 폴드별 결과가 열립니다.';
   drawTable();
   const expanded=new Set([...$('discoPanel').querySelectorAll('[data-scope][open]')].map(el=>el.dataset.scope));
   $('discoPanel').innerHTML=wbms().map(j=>disco(j,false)).join('');
@@ -3329,10 +3438,10 @@ function drawTable(){
   const byModel=unique(list.map(modelName)).length>1;
   const rows=list.map(j=>{
     const a=reportOf(j),cl=kind(j)==='classification',flag=ready(j),key=a.primary;
-    const unit=esc(a.unit==='unitless'?'':a.unit);
+    const unit=esc(mbUnit(j));
     const scale=a.scaled_error;
     const metric=cl?'ROC AUC ↑':'MAE ↓';
-    const name=`<b>${esc(taskName(j))}</b><small>${esc(slug(j))}${byModel?', '+esc(modelName(j)):''}</small>`;
+    const name=`<b>${esc(taskName(j))}</b><small>${esc(slug(j))} · ${mbReference(j)}${byModel?', '+esc(modelName(j)):''}</small>`;
     const mid=flag?`<strong>${fmt(a,key)}</strong> <small>± ${metricVal(key,a.std[key])}</small>`:
        (a.status==='running'&&j.folds.length?'잠정 '+fixed(mean(j.folds.map(x=>x.score)),4):'—');
     return `<tr class="taskRow" data-job="${ix(j)}" tabindex="0">
@@ -3344,13 +3453,13 @@ function drawTable(){
     <td>${flag?`<div class="meter ${scale>1?'weak':''}"><span><i style="width:${100*scale/cap}%"></i><u style="left:${100/cap}%"></u></span><b>${fixed(scale,3)}</b></div>`:'—'}</td>
     <td data-duration="${ix(j)}">${formatTime(duration(j))}</td><td>${diagnosticLink(j)}</td></tr>`;
   }).join('');
-  $('tableMain').innerHTML=`<div class="roll"><table class="mainTable"><thead><tr><th>태스크</th><th>폴드 진행 상황</th><th>시료 수</th><th>주 지표</th><th><span class="desktopMetric">평균 ± 표준편차</span><span class="mobileMetric">주 지표</span></th><th>상대 오차 ↓</th><th>소요 시간</th><th>주요 오류</th></tr></thead><tbody>${rows||'<tr><td colspan="8">해당하는 태스크가 없습니다.</td></tr>'}</tbody></table></div>`;
+  $('tableMain').innerHTML=`<div class="roll"><table class="mainTable"><thead><tr><th>태스크</th><th>폴드 진행 상황</th><th>시료 수</th><th>주 지표</th><th><span class="desktopMetric">평균 ± 표준편차</span><span class="mobileMetric">주 지표</span></th><th>상대 오차 ↓</th><th>소요 시간</th><th>예측 차이</th></tr></thead><tbody>${rows||'<tr><td colspan="8">해당하는 태스크가 없습니다.</td></tr>'}</tbody></table></div>`;
 }
 function scoreTiles(j){
   const a=reportOf(j);
   if(!ready(j))return '';
-  const names=isDiscovery(j)?['rmsd_auc','mae','f1','convergence']:metricKeys(kind(j));
-  return `<div class="tileband">${names.map(k=>`<div><small>${a.scope==='wbm_full'&&k==='f1'?'전체 F1 ↑':mLabels[k]} ${['mae','max_error'].includes(k)?esc(a.unit):''}</small><b>${fmt(a,k)}</b>
+  const names=isDiscovery(j)?(a.energy_compatible?['rmsd_auc','mae','f1','convergence']:['rmsd_auc','convergence']):metricKeys(kind(j));
+  return `<div class="tileband">${names.map(k=>`<div><small>${a.scope==='wbm_full'&&k==='f1'?'전체 F1 ↑':mLabels[k]} ${['mae','max_error'].includes(k)?esc(isDiscovery(j)?a.unit:mbUnit(j)):''}</small><b>${fmt(a,k)}</b>
     ${a.std?.[k]!=null?'<small>± '+metricVal(k,a.std[k])+'</small>':''}${rankBadge(a,k==='f1'?'full_test_set':k)}</div>`).join('')}<div><small>소요 시간</small><b>${formatTime(duration(j))}</b></div></div>`;
 }
 function rankBadge(report,key,label=''){
@@ -3369,10 +3478,14 @@ function wbmHeadline(j,print){
   const label=structure?'구조 일치도 RMSD AUC':part?'표본 F1':'고유 원형 F1';
   const score=structure?v.rmsd_auc:part?v.f1:a.discovery?.unique_prototypes?.F1;
   const value=Number.isFinite(score)?fixed(score,4):'—';
+  const tally=part?v:a.discovery?.unique_prototypes;
+  const noModel=part?tally.tp+tally.fp===0:tally?.TP+tally?.FP===0;
+  const noPair=part?tally.missing_preds===a.n:tally&&tally.missing_preds===tally.TP+tally.FP+tally.TN+tally.FN;
   const context=matched?'같은 물질 '+number(a.n)+'개로 공개 모델 '+number(r.peers)+'개의 예측을 다시 채점했어요.<br>모델마다 최적화 조건은 달라요.':
     ranked?'고유 원형 215,488개, 공개 모델 '+number(r.peers)+'개':
-    structure?'에너지 기준이 달라 안정성은 채점하지 않았어요.':
-    !Number.isFinite(score)?((v.tp+v.fp)===0?'안정으로 예측한 물질이 없어 F1을 표시할 수 없어요.':'안정 물질이 없어 F1을 표시할 수 없어요.'):
+    structure?'DFT와 비교할 에너지 기준을 확인할 수 없어 구조와 힘 수렴만 평가했어요.':
+    noPair?'비교 가능한 모델 예측이 없어 안정성 점수를 계산할 수 없어요.':
+    !Number.isFinite(score)?(noModel?'모델이 안정으로 예측한 시료가 없어 F1을 계산할 수 없어요.':'DFT 기준에서 안정으로 분류된 시료가 없어 F1을 계산할 수 없어요.'):
     part&&c?.ranks?.sample_f1?'같은 물질로 비교할 수 없어 표본 순위는 생략했어요.':
     '공개 모델과 비교할 수 있는 기록이 없어요.';
   return `<div class="wbmHeadline">
@@ -3380,7 +3493,7 @@ function wbmHeadline(j,print){
     ${ranked?`<div><span>${part?'표본 순위':'예상 순위'}</span>
       <div class="wbmRank">${rankText(r)}<small> / ${number(r.total)}</small></div></div>`:''}
     <div><span>${label}</span><div class="wbmValue">${value}</div></div>
-    ${structure?`<div><span>수렴률</span><div class="wbmValue">${fmt(a,'convergence')}</div></div>`:''}
+    ${structure?`<div><span>힘 수렴률</span><div class="wbmValue">${fmt(a,'convergence')}</div></div>`:''}
     </div>
     <p>${context}</p>
     ${ranked?`<div class="rankMeta">${(matched||c.board)&&!print?`<button class="boardOpen" data-board="${ix(j)}">순위표 보기 <span aria-hidden="true">›</span></button>`:''}
@@ -3400,9 +3513,9 @@ function sampleRankNote(a){
 const boardMetrics=[
   {key:'score',label:'F1',hint:'정밀도와 재현율의 조화평균'},
   {key:'mae',label:'MAE',hint:'평균 절대 오차',lower:true},
-  {key:'precision',label:'정밀도',hint:'안정 예측 중 실제로 안정한 비율'},
-  {key:'recall',label:'재현율',hint:'실제 안정 물질을 찾아낸 비율'},
-  {key:'accuracy',label:'정확도',hint:'전체 물질 중 분류를 맞힌 비율'}
+  {key:'precision',label:'정밀도',hint:'모델이 안정으로 예측한 시료 중 DFT 판정도 안정인 비율'},
+  {key:'recall',label:'재현율',hint:'DFT 기준으로 안정인 시료 중 모델도 안정으로 예측한 비율'},
+  {key:'accuracy',label:'정확도',hint:'DFT 판정과 모델의 예측이 일치한 비율'}
 ];
 function orderBoard(rows,{key,lower},reverse){
   const sorted=rows.filter(m=>Number.isFinite(m[key]))
@@ -3607,15 +3720,17 @@ function disco(j,print){
   if(scope==='full'&&a.energy_compatible)labels.unshift('f1');
   const nums=labels.length?`<div class="discoNums">${labels.map(k=>`<div><small>${k==='f1'?'전체 F1 ↑':mLabels[k]}${k==='mae'?' (meV/atom)':''}</small><b>${fmt(a,k)}</b></div>`).join('')}</div>`:'';
   const reference=scope==='full'?`<div class="rankBand">${rankBadge(a,'full_test_set','전체 F1')}${rankBadge(a,'rmsd_auc','RMSD AUC')}</div><p class="rankNote"><a target="_blank" rel="noreferrer" href="https://matbench-discovery.materialsproject.org/?sort=-F1">공식 F1 표 ↗</a>, 고유 원형, 힘 예측 모델, 동점은 공동 순위입니다.</p>`:'';
-  const body=`<div class="wbmBody">${wbmHeadline(j,print)}${print?'':wbmSummary(j)}</div>${sampleRankNote(a)}`;
+  const basis=a.energy_compatible?'<p class="wbmBasis"><b>안정성 판정</b>　DFT와 모델의 최종 에너지를 같은 DFT 기준면과 비교합니다. ΔE ≤ 0이면 안정, ΔE > 0이면 불안정입니다.</p>':'';
+  const body=`${basis}<div class="wbmBody">${wbmHeadline(j,print)}${print?'':wbmSummary(j)}</div>${sampleRankNote(a)}`;
   const goal=wbmProgress(a);
   const detail=`${discoveryScope(j)}${nums}
     ${goal?'<p class="goalLimits">WBM MAE 목표  '+wbmMaeTargets.join(' → ')+' meV/atom 이하</p>':''}
-    <p class="muted">${wbmScopeText(j)}, ${esc(modelName(j))}, ${protocol}, 총 ${number(a.calls)}회 평가, ${formatTime(duration(j))}, 구조 매칭 ${number(v.matched)}개, 수렴 ${number(v.n_converged)}개</p>
+    <p class="muted">${wbmScopeText(j)}, ${esc(modelName(j))}, ${protocol}, 총 ${number(a.calls)}회 평가, ${formatTime(duration(j))}, DFT 구조 매칭 ${number(v.matched)}개, 최종 힘 수렴 ${number(v.n_converged)}개</p>
+    <p class="muted">RMSD AUC는 DFT 최적화 구조와 모델 구조의 일치도를 나타냅니다. 힘 수렴률은 최종 최대 힘이 ${forceTolerance(t)} eV/Å ${standard?'미만':'이하'}인 비율입니다.${a.energy_compatible?' F1은 안정성 분류를, MAE는 DFT와 모델의 ΔE 차이를 평가합니다.':''}</p>
     ${reference}
     ${Object.entries(a.symmetry||{}).map(([key,x])=>'<p class="muted">'+esc(key)+', 공간군 일치 '+metricVal('convergence',x.symmetry_match)+', 유지 '+metricVal('convergence',x.symmetry_preservation)+', 복원 '+metricVal('convergence',x.symmetry_recovery)+'</p>').join('')}
     ${standard&&a.energy_compatible?'<p class="muted">누락값과 이상치는 분류 점수에서 불안정 예측으로 집계하고 회귀 오차와 네 가지 직접 판정에서 제외합니다.</p>':''}`;
-  const counts=print&&a.energy_compatible?' <p>TP '+v.tp+', FP '+v.fp+', FN '+v.fn+', TN '+v.tn+', 누락 '+(v.missing_preds||0)+'</p>':'';
+  const counts=print&&a.energy_compatible?`<p>안정성 채점 집계　DFT 안정 중 모델 안정(TP) ${v.tp}건, 모델 불안정(FN) ${v.fn}건　·　DFT 불안정 중 모델 안정(FP) ${v.fp}건, 모델 불안정(TN) ${v.tn}건　·　누락 ${v.missing_preds||0}건</p>`:'';
   return `<section class="card disco">${title}${body}${goal}${quickRanks(j,print)}${counts}${print?detail:`<details class="scopeNote" data-scope="${ix(j)}"><summary>세부 지표와 평가 기준</summary>${detail}</details>`}</section>`;
 }
 function referenceCard(){
@@ -3741,16 +3856,16 @@ function paper(){
     if(!group.length)return '';
     const rows=group.map(j=>{
       const r=reportOf(j);
-      return `<tr class="pick" data-job="${ix(j)}"><td><b>${esc(taskName(j))}</b><small>${esc(slug(j))}</small></td><td>${number(r.n)}</td><td>${esc(r.unit||'—')}</td>${keys.map(m=>`<td>${fmt(r,m,true)}${rankBadge(r,m)}</td>`).join('')}</tr>`;
+      return `<tr class="pick" data-job="${ix(j)}"><td><b>${esc(taskName(j))}</b><small>${esc(slug(j))} · ${mbReference(j)}</small></td><td>${number(r.n)}</td><td>${esc(mbUnit(j)||'—')}</td>${keys.map(m=>`<td>${fmt(r,m,true)}${rankBadge(r,m)}</td>`).join('')}</tr>`;
     }).join('');
     return `<section class="card reportGroup"><div class="line section"><h2>Matbench ${groupNames[k]}</h2><small>${group.length}개, ${esc(unique(group.map(modelName)).join(' / '))}</small></div>
      <div class="roll"><table><thead><tr><th>태스크</th><th>시료 수</th><th>단위</th>${keys.map(m=>'<th>'+mLabels[m]+'</th>').join('')}</tr></thead><tbody>${rows}</tbody></table></div>
-     <div class="baseNote">${k==='regression'?'MAE와 최대 오차는 과제별 단위로 표시했습니다. MAPE는 |정답| > 10⁻⁵인 시료만 포함한 백분율입니다.':'ROC AUC는 양성 확률을 사용합니다. 나머지 세 지표는 양성 확률이 0.5를 초과할 때 양성으로 판정했습니다.'}</div></section>`;
+     <div class="baseNote">${k==='regression'?'MAE와 최대 오차는 과제별 단위로 표시했습니다. MAPE는 |기준값| > 10⁻⁵인 시료만 포함한 백분율입니다.':'ROC AUC는 예측 확률을 그대로 사용합니다. 나머지 지표에서는 금속 또는 완전 비정질 형성 확률이 0.5를 초과할 때 해당 분류(1)를 부여했습니다.'}</div></section>`;
   }).join('');
   $('paper').innerHTML=`<div class="heading"><div><h1>소재 모델 평가 리포트</h1></div><button id="printReport" class="btn noprint">인쇄 또는 PDF 저장</button></div>
     <div class="card pad paperIntro"><h2>평가 범위</h2>
     <p ${mbs().length?'':'hidden'}>Matbench v0.1에서 ${unique(done.map(taskID)).length}개 과제를 완료했습니다. 총 ${number(done.reduce((s,j)=>s+reportOf(j).n,0))}건의 예측과 ${done.length*5}개 공식 테스트 분할을 확인했습니다. 점수는 각 과제의 5개 폴드 평균 ± 모집단 표준편차입니다.</p>
-    <p>${mbs().length?'Matbench는 시료 ID와 정답을 공식 분할별로 대조한 뒤 예측을 다시 채점합니다. ':''}${wbms().length?'Discovery는 선택한 WBM 범위의 구조와 에너지를 집계합니다. ':''}이 결과는 연구용 로컬 평가이며 공식 리더보드 순위가 아닙니다.</p>
+    <p>${mbs().length?'Matbench는 시료 ID와 기준값을 공식 분할별로 대조한 뒤 예측을 다시 채점합니다. ':''}${wbms().length?'Discovery는 선택한 WBM 범위의 구조와 에너지를 집계합니다. ':''}이 결과는 연구용 로컬 평가이며 공식 리더보드 순위가 아닙니다.</p>
     ${failed.length?'<p class="bad">최종 집계에서 제외한 과제  '+failed.map(j=>esc(taskName(j))+' ('+statusNames[reportOf(j).status]+')').join(', ')+'</p>':''}
     </div>${sections}${wbms().map(j=>disco(j,true)).join('')}
     ${extra.md?`<div class="paperBlock">${mdTables()}${mdStatic()}</div>`:''}
