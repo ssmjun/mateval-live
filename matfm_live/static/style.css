@@ -1,5 +1,6 @@
 :root{--ink:#17293b;--low:#637487;--line:#dfe6ea;--green:#007969;--bright:#22ccab;--tint:#e2f6ef;--orange:#b45224;--bg:#f3f6f8}
 *{box-sizing:border-box}
+dialog{color-scheme:only light;background:#fff;color:var(--ink)}
 body{margin:0;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,"Apple SD Gothic Neo","Noto Sans CJK KR","Malgun Gothic",sans-serif;background:var(--bg);color:var(--ink);font-size:14px;letter-spacing:-.015em;font-variant-numeric:tabular-nums;word-break:keep-all}
 button,select,input{font:inherit;color:inherit}
 button,select,summary{cursor:pointer}

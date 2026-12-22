@@ -1,12 +1,14 @@
-"""Build the offline, same-ID WBM classification masks (requires NumPy).
+"""Build the offline, same-ID WBM classification masks and energy errors (requires NumPy).
 
 Use the checkout from build_discovery_ranks.py and an empty asset directory:
 
     python scripts/build_wbm_decisions.py \
-        ../mbd/site/src/lib/parity/energy-parity-manifest.json ../parity --download
+        ../mbd/site/src/lib/parity/energy-parity-manifest.json ../parity --download --errors-dir matfm_live/data
 
 Omit --download to rebuild from cached release assets. The base file may also
 be supplied separately via --base. Source files are verified before decoding.
+The optional error files share the decision masks' provenance, license and row
+order. Their printed checksums must match matfm_live/subset.py after regeneration.
 """
 import argparse
 import base64
@@ -54,7 +56,42 @@ def micro_ev(values):
     return np.rint(arr * 1_000_000)
 
 
-def build(manifest, assets, base=None, download=False):
+def error_block(key, pred, formation, expected):
+    """Store exact errors as three byte planes. Reserve 0xffffff for missing."""
+    valid = np.isfinite(pred)
+    diff = pred[valid] - formation[valid]
+    mae = round(float(np.abs(diff).mean()) / 1e6, 3)
+    rmse = round(float(np.sqrt(np.mean(diff ** 2))) / 1e6, 3)
+    if (mae, rmse) != (expected["MAE"], expected["RMSE"]) or np.max(np.abs(diff)) > 5e6:
+        raise ValueError(f"Full WBM errors differ for {key}")
+    codes = np.full(TOTAL, 0xffffff, dtype="<u4")
+    if np.all(pred[valid] % 100 == 0):
+        # Four-decimal predictions share the same last two error digits up
+        # to sign. Store signed quotients with a bias, plus one shared DFT
+        # remainder vector. Reconstruction: (code - 50000)*100 - remainder.
+        mode = "delta"
+        codes[valid] = (diff + formation[valid] % 100) / 100 + 50000
+    else:
+        mode = "abs"
+        codes[valid] = np.abs(diff)
+    planes = codes.view(np.uint8).reshape(TOTAL, 4).T[:3]
+    return f"{key} {mode}\n".encode("ascii") + planes.tobytes()
+
+
+def write_errors(directory, formation, blocks):
+    """Write bounded-size reproducible gzip shards, eight models per file."""
+    directory.mkdir(exist_ok=True, parents=True)
+    parts = [(formation % 100).astype(np.uint8).tobytes()]
+    parts.extend(b"".join(blocks[i:i+8]) for i in range(0, len(blocks), 8))
+    for index, part in enumerate(parts):
+        path = directory / f"wbm_errors_{index:02d}.gz"
+        with path.open("wb") as out, gzip.GzipFile(
+                filename="", fileobj=out, mode="wb", mtime=0, compresslevel=6) as gz:
+            gz.write(part)
+        print(path.name, hashlib.sha256(path.read_bytes()).hexdigest())
+
+
+def build(manifest, assets, base=None, download=False, errors_dir=None):
     raw = manifest.read_bytes()
     if hashlib.sha256(raw).hexdigest() != MANIFEST_SHA256:
         raise ValueError("Expected the pinned energy parity manifest")
@@ -75,6 +112,7 @@ def build(manifest, assets, base=None, download=False):
         raise ValueError("Missing reference energies")
     stable = hull <= 0
     models, sources = {}, {}
+    blocks = []
     for peer in peers:
         key = peer["key"]
         entry = meta["model_assets"][key]["parity"]
@@ -95,6 +133,10 @@ def build(manifest, assets, base=None, download=False):
         if any(peer["full_test_set"][k] != v for k, v in counts.items()):
             raise ValueError(f"Full WBM results differ for {key}: {counts}")
         models[key] = pack(positive)
+        if errors_dir is not None:
+            blocks.append(error_block(key, pred, formation, peer["full_test_set"]))
+    if errors_dir is not None:
+        write_errors(errors_dir, formation, blocks)
     return {
         "commit": COMMIT, "as_of": ranks["as_of"],
         "source": MANIFEST, "manifest_sha256": MANIFEST_SHA256,
@@ -116,8 +158,9 @@ if __name__ == "__main__":
     parser.add_argument("--base", type=Path, help="Override location of parity base .json.gz")
     parser.add_argument("--download", action="store_true", help="Fetch missing release files")
     parser.add_argument("--output", type=Path, default=DATA / "wbm_decisions.json.gz")
+    parser.add_argument("--errors-dir", type=Path, help="Also build energy-error shards")
     args = parser.parse_args()
-    payload = build(args.manifest, args.assets, args.base, args.download)
+    payload = build(args.manifest, args.assets, args.base, args.download, args.errors_dir)
     with args.output.open("wb") as out, gzip.GzipFile(
             filename="", fileobj=out, mode="wb", mtime=0) as gz:
         gz.write(json.dumps(payload, separators=(",", ":"), sort_keys=True).encode())

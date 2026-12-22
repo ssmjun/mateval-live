@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "matfm-live"
-version = "0.5.1"
+version = "0.6.0"
 description = "Run, inspect and replay local Matbench and WBM crystal benchmarks"
 requires-python = ">=3.11"
 readme = "README.md"
@@ -25,4 +25,4 @@ matfm-live = "matfm_live.__main__:main"
 include = ["matfm_live*"]
 
 [tool.setuptools.package-data]
-matfm_live = ["static/*", "data/*.json.gz", "data/*.json"]
+matfm_live = ["static/*", "data/*.gz", "data/*.json"]

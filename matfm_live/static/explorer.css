@@ -1,6 +1,6 @@
 .mxPanel{margin-bottom:16px}
 .mxControls{display:grid;gap:12px;padding:20px 22px;align-items:end;grid-template-columns:minmax(160px,1.3fr) minmax(160px,1fr) minmax(165px,.85fr) auto;background:#fbfcfd;border-bottom:1px solid var(--line)}
-.mxControls label{display:grid;gap:7px;color:#52677b;font-weight:600;font-size:12px;min-width:0}
+.mxControls label{display:grid;gap:7px;color:var(--ink);font-weight:600;font-size:13px;min-width:0}
 .mxControls.oneTask{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
 .mxControls input,.mxControls select,.mxControls .btn{height:39px;color:var(--ink);font-size:13px}
 .mxControls input,.mxControls select{min-width:0;width:100%;max-width:100%;padding:8px 11px;border:1px solid #cfdce4;border-radius:8px;background:white}
@@ -13,25 +13,31 @@
 .wbmOutcomes{margin-top:15px}
 .wbmGroups{margin-bottom:12px}
 .wbmGroups h3{margin-right:8px}
-.wbmChip.correct{color:var(--green)}
-.wbmChip.wrong,.wbmChip.failed{color:var(--orange)}
-.wbmChip.correct[aria-pressed="true"]{background:var(--green);border-color:var(--green)}
-.wbmChip.wrong[aria-pressed="true"],.wbmChip.failed[aria-pressed="true"]{background:#a04419;border-color:#a04419}
-.wbmNote{display:block;margin:0 0 12px}
+.wbmChip.correct{--tone:#006b5b;color:var(--tone)}
+.wbmChip.wrong,.wbmChip.failed{--tone:#9e4015;color:var(--tone)}
+.wbmGroups .wbmChip[aria-pressed="true"]{color:#fff;background:var(--tone,#1d3547);border-color:var(--tone,#1d3547);font-weight:650}
+.wbmNote{display:block;margin:0 0 12px;color:var(--ink);font-size:13px}
 .wbmSegments{display:grid;gap:9px;grid-template-columns:repeat(4,minmax(0,1fr))}
-.wbmSegments button{--wbmColor:#077462;--wbmTint:#eef9f6;text-align:left;display:grid;gap:4px;border-radius:10px;padding:14px 16px;border:1px solid transparent;background:var(--wbmTint);color:var(--wbmColor);align-content:start}
-.wbmSegments .miss{--wbmColor:#a04419;--wbmTint:#fff5ec}
+.wbmSegments button{--wbmColor:#006b5b;--wbmTint:#eef9f6;text-align:left;display:grid;gap:4px;border-radius:10px;padding:14px 16px;border:1px solid transparent;background:var(--wbmTint);color:var(--wbmColor);align-content:start}
+.wbmSegments .miss{--wbmColor:#9e4015;--wbmTint:#fff5ec}
 .wbmSegments button:hover,.wbmSegments button[aria-pressed="true"]{border-color:currentColor}
 .wbmSegments button[aria-pressed="true"]{box-shadow:inset 0 0 0 1px currentColor}
 .wbmSegments span{font-size:13px;font-weight:650}
 .wbmSegments b{font-size:25px;font-weight:670;letter-spacing:-.04em}
-.wbmSegments small{color:#4e6172}
 .wbmOutcomes+[class],.wbmOutcomes+details{margin-top:14px}
 #mxWarning{margin:0 16px 16px;padding:11px 14px;font-size:12px;line-height:1.7;background:#fff3e9;border-radius:9px;color:#9b451c;overflow-wrap:anywhere}
-#mxScroll th,#mxScroll td{padding:12px 14px}
+#mxScroll th,#mxScroll td{padding:12px 14px;color:var(--ink)}
+#mxScroll th{font-weight:600}
+#mxScroll .bad,#mxScroll .warn{color:#9e4015}
+#mxScroll.oneTask :is(td,th):is(:nth-child(6),:nth-child(7)),#mxScroll.wbmOnly :is(td,th):nth-child(8){display:none}
+#mxScore,#mxScore small,.mxPager small,#explorer .baseNote,#explorer .baseNote summary{color:var(--ink);font-size:13px}
+#mxScore small{margin-left:14px}
+#mxScore:empty,.mxPager[hidden]{display:none}
+#explorer .section{flex-wrap:wrap}
+#explorer .baseNote p{margin-top:8px}
 #mxScroll td:first-child,#mxScroll th:first-child{padding-left:22px}
 #mxScroll :is(td,th):is(:nth-child(2),:nth-child(6)){text-align:left}
-#mxScroll td small{display:block;color:#65798f;font-size:11.5px;margin:3px 0 0}
+#mxScroll td small{display:block;color:var(--ink);font-size:12px;margin:3px 0 0}
 #mxScroll td:first-child b,#mxScroll td:nth-child(2) small,#mxScroll td:nth-child(6) small{display:block;overflow-wrap:anywhere;white-space:normal;max-width:216px;min-width:100px}
 #mxScroll tr:focus-visible{outline:2px solid #398675;outline-offset:-2px}
 #mxScroll tr:hover td,#mxScroll tr:focus-visible td{background:#eff8f6}
@@ -62,7 +68,6 @@
   #mxCounts button,.wbmChip{font-size:12px;padding:7px 9px;gap:5px}
   .wbmSegments{gap:7px}
   .wbmSegments button{gap:3px;padding:10px}
-  .wbmSegments small{font-size:10.5px;letter-spacing:-.025em}
   .wbmSegments span{font-size:12px}
   #explorer .section,.mxPager{padding:14px}
   #mxScroll td,#mxScroll th{padding:10px 8px}

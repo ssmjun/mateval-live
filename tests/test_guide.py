@@ -1,5 +1,6 @@
 """Keep the lab's links, quick preview and downloadable report in sync."""
 import re
+import struct
 import unittest
 import zipfile
 from pathlib import Path
@@ -39,8 +40,20 @@ class GuideTest(unittest.TestCase):
         self.assertIn(b"wbm-4-26499", report)
 
     def test_playable_previews(self):
-        for name in ("walkthrough", "relaxation"):
+        for name in ("walkthrough", "relaxation", "results-guide"):
             data = (DOCS / "media" / f"{name}.webp").read_bytes()
             self.assertEqual(data[8:12], b"WEBP")
             self.assertIn(b"ANIM", data[:128])
             self.assertGreater(data.count(b"ANMF"), 10)
+
+    def test_results_walkthrough_and_stills(self):
+        readme = (ROOT / "README.md").read_text(encoding="utf8")
+        self.assertIn("](docs/media/results-guide.webp)", readme)
+        self.assertIn(RAW + "docs/media/MatFM-Results.mp4", readme)
+        self.assertEqual((DOCS / "media" / "MatFM-Results.mp4").read_bytes()[4:8], b"ftyp")
+        for name in ("results", "rank", "materials", "md", "cps"):
+            data = (DOCS / "media" / f"wbm-{name}.png").read_bytes()
+            self.assertEqual(data[1:4], b"PNG")
+            width, height = struct.unpack(">II", data[16:24])
+            self.assertGreaterEqual(width, 1600)
+            self.assertGreaterEqual(height, 500)

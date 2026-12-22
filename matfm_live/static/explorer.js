@@ -42,16 +42,16 @@
       const correct=key==='tp'||key==='tn';
       const target=key==='tp'||key==='fn'?'안정':'불안정';
       const prediction=key==='tp'||key==='fp'?'안정':'불안정';
-      return `<button type="button" ${attr(key)} class="${correct?'hit':'miss'}">
+      return `<button type="button" ${attr(key)} class="${correct?'hit':'miss'}"
+          title="DFT ${target} · 예측 ${prediction} · ${key.toUpperCase()}">
         <span>${wbmLabels[key]}</span><b>${number(counts[key])}</b>
-        <small>DFT ${target} · 예측 ${prediction} · ${key.toUpperCase()}</small>
       </button>`;
     };
     const extras=['failed','excluded','unscored'].filter(key=>counts[key]||(here&&mode===key));
     const notice=compat&&(counts.failed||counts.excluded)?
-      '공식 분류 점수에서는 계산 실패와 이상치를 불안정 예측으로 집계합니다. 아래 네 유형은 모델이 직접 판정한 물질만 포함합니다.':
+      '계산 실패와 이상치는 아래 네 유형에서 제외하고 분류 점수에는 불안정 예측으로 반영합니다.':
       counts.unscored&&!(counts.correct+counts.wrong)?
-      '에너지 기준을 확인할 수 없어 안정성 판정을 생략했습니다. 구조와 수렴 결과는 물질별로 확인할 수 있습니다.':'';
+      '에너지 기준을 확인할 수 없어 구조와 수렴 여부만 표시합니다.':'';
     return `<section class="wbmOutcomes noprint" aria-label="WBM 안정성 예측">
       <div class="wbmGroups"><h3>WBM 안정성 예측</h3>${chip('correct')}${chip('wrong')}${extras.map(chip).join('')}</div>
       ${notice?'<small class="wbmNote">'+notice+'</small>':''}
@@ -154,23 +154,23 @@
       <div class="card mxPanel">
         <div class="line section">
           <h2 id="mxTotal" aria-live="polite"></h2>
-          <span class="muted">각 태스크 안에서 절대 오차가 큰 순서입니다. 행을 누르면 해당 시료로 이동합니다.</span>
+          <span id="mxScore"></span>
         </div>
         <div class="roll" id="mxScroll">
           <table><thead><tr><th>물질 · 시료 ID</th><th>진단</th>
-            <th>정답</th><th>예측</th><th>절대 오차</th><th>태스크 · 모델</th><th>태스크 성능</th><th>폴드</th><th></th></tr></thead>
+            <th>정답</th><th>예측</th><th title="태스크별로 큰 오차부터 표시">절대 오차 ↓</th><th>태스크 · 모델</th><th>태스크 성능</th><th>폴드</th><th></th></tr></thead>
           <tbody id="mxResults"></tbody></table>
         </div>
-        <div class="line mxPager"><small id="mxRange"></small>
+        <div class="line mxPager" id="mxPager"><small id="mxRange"></small>
           <div class="flex"><button class="btn" id="mxPrev">이전</button>
             <span id="mxPage"></span><button class="btn" id="mxNext">다음</button>
           </div>
         </div>
-        <div class="baseNote">같은 화학식이 여러 태스크 또는 구조에 등장할 수 있습니다. 개별 시료는 태스크와 ID로 구분합니다.
-        회귀의 큰 오차는 각 태스크에서 현재까지 모인 절대 오차 상위 5%입니다. 경계 동점은 포함하며 오차 0은 제외합니다.
-        분류에서는 양성 확률이 0.5를 초과하면 양성으로 판정하며, 오차는 정답과 양성 확률의 절대 차이입니다.
-        WBM의 정답과 예측은 DFT hull 대비 에너지입니다. 0 이하가 안정(양성)이며 에너지 기준 미확인 시 판정을 생략합니다.
-        한 시료에서 여러 문제가 동시에 나타날 수 있습니다.</div>
+        <details class="baseNote"><summary>판정 기준</summary>
+          <p id="mxHull">WBM은 DFT hull 대비 에너지가 0 meV/atom 이하이면 안정으로 분류합니다.</p>
+          <p id="mxLarge">큰 회귀 오차는 태스크별 절대 오차 상위 5%입니다. 경계 동점은 포함하고 오차 0은 제외합니다.</p>
+          <p id="mxClass">분류는 예측 확률이 0.5를 초과하면 양성입니다. 오차는 정답과 예측 확률의 절대 차이입니다.</p>
+        </details>
       </div>`;
     $('mxTask').onchange = $('mxOrder').onchange = () => apply(true);
     $('mxFind').oninput = () => {
@@ -236,6 +236,12 @@
     const counts = {...totals(),all:0,large:0,unrelaxed:0,unmatched:0,correctMB:0,wrongMB:0};
     const kinds = new Set(jobs.map(kind));
     const disc = kinds.has('discovery');
+    $('mxHull').hidden=!disc;
+    $('mxLarge').hidden=!kinds.has('regression');
+    $('mxClass').hidden=!kinds.has('classification');
+    $('mxScroll').classList.toggle('oneTask',jobs.length===1);
+    $('mxScroll').classList.toggle('wbmOnly',disc&&kinds.size===1);
+    $('mxScore').innerHTML=jobs.length===1?taskScore(jobs[0]):'';
     const visible = filters.filter(([id])=>id==='all'||(id==='large'?kinds.has('regression'):
       id.endsWith('MB')?kinds.has('classification'):disc));
     if(!visible.some(([id])=>mode===id)&&!(disc&&wbmFilters.has(mode)))mode='all';
@@ -261,7 +267,7 @@
       if (group.length) groups.push(group);
     }
     $('mxWarning').hidden = !warnings.length;
-    $('mxWarning').textContent = '진행 중이거나 중단된 태스크는 채점이 끝난 시료만 잠정 표시합니다. 검증 실패 및 미지원 기록은 제외합니다.  '+warnings.join(' / ');
+    $('mxWarning').textContent = '채점이 끝난 시료만 표시합니다. '+warnings.join(' / ');
     // Round-robin by rank produces a cross-task overview without comparing units.
     rows = [];
     if (groups.length===1) {
@@ -345,6 +351,7 @@
         <td>${r.fold==null?'—':+r.fold}</td><td aria-hidden="true">›</td></tr>`;
     }).join('') || '<tr><td class="mxEmpty" colspan="9">표시할 시료가 없습니다. 검색어나 필터, 태스크 진행 상태를 확인하세요.</td></tr>';
     $('mxPage').textContent = number(page+1)+' / '+number(totalPages);
+    $('mxPager').hidden=totalPages===1;
     $('mxRange').textContent = rows.length ? number(start+1)+'–'+number(end)+' / '+number(rows.length)+'건' : '0건';
     $('mxPrev').disabled = !page;
     $('mxNext').disabled = page+1>=totalPages;

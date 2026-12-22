@@ -44,6 +44,27 @@ class HistoryTest(unittest.TestCase):
         scores.write_text(json.dumps({"discovery": {**saved, "n": 47}}))
         self.assertIsNone(studio.upgraded_html(self.key))
 
+    def test_old_f1_only_table_gains_metrics_even_for_paged_journal(self):
+        old = {"commit": "same", "matched": {"models": [{"score": .8}]}}
+        new = {"commit": "same", "matched": {"models": [{"score": .8, "mae": 31.57}]}}
+        saved = dict(status="complete", n=96, steps=80, metrics={"f1": .8},
+                     scope="wbm_subset", comparison=old)
+        scores = self.folder / "scores.json"
+        original = json.dumps({"discovery": saved})
+        scores.write_text(original)
+        (self.folder / "discovery.jsonl").write_text(
+            '{"type":"frame","job":"discovery"}\n' * 8192 +
+            '{"type":"summary","job":"discovery"}\n')
+        studio = Studio(self.root)
+        with patch("matfm_live.studio.evaluate", return_value={**saved, "comparison": new}):
+            self.assertEqual(studio.events(self.key, 0)["checks"], {})
+            self.assertEqual(studio.events(self.key, 8192)["checks"]["discovery"]["comparison"], new)
+            self.assertIn(b'"mae":31.57', studio.upgraded_html(self.key))
+        self.assertEqual(scores.read_text(), original)
+        old["commit"] = "different"
+        scores.write_text(json.dumps({"discovery": saved}))
+        self.assertIsNone(studio.upgraded_html(self.key))
+
     def test_legacy_metadata_safe_deletion_and_cache(self):
         manifest = dict(suite="auto", task="matbench_steels", steps=80, limit=5,
                         checkpoint="/secret/file.pt", model="/secret/model", token="secret")

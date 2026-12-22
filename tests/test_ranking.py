@@ -85,6 +85,40 @@ class RankingTests(unittest.TestCase):
         tied = compare(report)["ranks"]["unique_prototypes"]
         self.assertEqual((tied["rank"], tied["tied"]), (1, 3))
 
+    def test_unique_prototype_board_uses_model_card_precision_and_units(self):
+        report = full_report()
+        # These deliberately differ from the full-test summary and its meV values.
+        report["metrics"].update(mae=101., rmse=113., missing_preds=19)
+        report["discovery"]["unique_prototypes"].update(
+            F1=.94049, MAE=.01649, RMSE=.06451, Precision=.93452,
+            Recall=.94606, Accuracy=.98131, missing_preds=7)
+        comp = compare(report)
+        board, rank = comp["board"], comp["ranks"]["unique_prototypes"]
+        self.assertEqual(board["current"], dict(score=.94, mae=16, rmse=65, precision=.935,
+                                               recall=.946, accuracy=.981, missing_preds=7))
+        peers = board["models"]
+        self.assertEqual(len(peers), 57)
+        self.assertEqual(board["current"]["score"], rank["score"])
+        self.assertEqual(sum(m["score"] == rank["score"] for m in peers), rank["tied"])
+        self.assertEqual(peers, sorted(peers, key=lambda m: (-m["score"], m["key"])))
+        cards = {m["key"]: m for m in _data("discovery")["models"] if m["has_forces"]}
+        self.assertEqual({m["key"] for m in peers}, cards.keys())
+        for peer in peers:
+            model = cards[peer["key"]]
+            group = model["unique_prototypes"]
+            self.assertEqual(peer, dict(key=model["key"], name=model["name"], score=group["F1"],
+                                        mae=round(1000 * group["MAE"]), rmse=round(1000 * group["RMSE"]),
+                                        precision=group["Precision"], recall=group["Recall"],
+                                        accuracy=group["Accuracy"], missing_preds=group["missing_preds"]))
+
+    def test_board_requires_ranked_full_wbm_unique_prototypes(self):
+        report = full_report()
+        report["discovery"]["unique_prototypes"]["F1"] = None
+        self.assertNotIn("board", compare(report))
+        self.assertNotIn("board", compare(full_report() | {"reference_sha256": "0"*64}))
+        self.assertNotIn("board", compare(oxide_report()))
+        self.assertNotIn("board", compare(matbench("matbench_steels", mae=78.)))
+
     def test_oxide_f1_is_contextual_only(self):
         comparison = compare(oxide_report())
         self.assertTrue(comparison["provisional"])

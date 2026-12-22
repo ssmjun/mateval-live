@@ -43,6 +43,7 @@ def _pack(events):
 
 def page(events, live=False, reports=None, reference=None):
     """Emit a portable, offline HTML document, including untrusted text as data."""
+    from .ranking import public_boards
     template = (STATIC / "index.html").read_text(encoding="utf-8")
     for filename in ("style.css", "crystal.js", "viewer.js", "dashboard.js", "dashboard.css", "explorer.css", "studio.css", "launcher.js", "flow.js", "explorer.js"):
         template = template.replace("%%" + filename + "%%",
@@ -52,6 +53,7 @@ def page(events, live=False, reports=None, reference=None):
     data = _pack(events)
     return (template.replace("%%LIVE%%", encode(live))
             .replace("%%REFERENCE%%", encode(reference).replace("<", "\\u003c"))
+            .replace("%%PUBLIC_BOARDS%%", encode(public_boards()).replace("<", "\\u003c"))
             .replace("%%CHECKS%%", encode(reports).replace("<", "\\u003c"))
             .replace("%%EVENTS%%", data.replace("<", "\\u003c")))
 

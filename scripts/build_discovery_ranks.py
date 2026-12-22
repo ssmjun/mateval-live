@@ -14,8 +14,6 @@ import json
 import math
 from pathlib import Path
 
-import yaml
-
 COMMIT = "d7c6d09395f2267aaf447d645d45e7b22e1b6508"
 COMMITTED_AT = "2026-12-22T13:09:37Z"
 SOURCE = "https://github.com/janosh/matbench-discovery"
@@ -25,7 +23,20 @@ METRICS = ("F1", "DAF", "Precision", "Recall", "Accuracy", "TP", "FP", "TN", "FN
            "MAE", "RMSE", "R2", "missing_preds")
 
 
+def _valid_score(value, upper):
+    return type(value) in (int, float) and 0 <= value <= upper
+
+
+def calculate_cps(f1, rmsd_auc, kappa_srme):
+    """Match DEFAULT_CPS_CONFIG in site/src/lib/combined-scores.svelte.ts."""
+    if not (_valid_score(f1, 1) and _valid_score(rmsd_auc, 1) and _valid_score(kappa_srme, 2)):
+        return None
+    return 0.5 * f1 + 0.1 * rmsd_auc + 0.4 * (1 - kappa_srme / 2)
+
+
 def build(root):
+    import yaml
+
     package = root / "matbench_discovery"
     roster = root / "site/src/lib/parity/energy-parity-manifest.json"
     expected = set(json.loads(roster.read_text(encoding="utf-8"))["model_assets"])
@@ -63,6 +74,13 @@ def build(root):
         if auc is not None and not 0 <= auc <= 1:
             raise ValueError(f"Invalid RMSD AUC for {key}")
         row["rmsd_auc"] = auc
+        phonons = data.get("phonons")
+        kappa = phonons.get("kappa_103") if isinstance(phonons, dict) else None
+        srme = kappa.get("κ_SRME") if isinstance(kappa, dict) else None
+        row["kappa_srme"] = srme if _valid_score(srme, 2) else None
+        # Upstream models.svelte.ts always uses the unique-prototype F1,
+        # including when the user is viewing scores for another cohort.
+        row["cps"] = calculate_cps(row["unique_prototypes"]["F1"], auc, srme)
         cards[key] = row
     if not expected or cards.keys() != expected:
         raise ValueError(f"Unexpected WBM roster: {sorted(expected ^ cards.keys())}")
@@ -70,7 +88,7 @@ def build(root):
     # Check the projected data even for a source archive without .git. A new
     # roster or value requires an explicit source commit + date + digest update.
     digest = hashlib.sha256(json.dumps(models, sort_keys=True).encode()).hexdigest()
-    if digest != "f417aa4a8f5da72044551f5ed4548f33ff770251e58f79c3723245618ab0315a":
+    if digest != "abec46607148d835fb097fece5d5d07bfc5fe4fe0016b394e4826ee150b7cf81":
         raise ValueError(f"Comparison data differ from the pinned snapshot: {digest}")
     return {
         "as_of": COMMITTED_AT[:10],

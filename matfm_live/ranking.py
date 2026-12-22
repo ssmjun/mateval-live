@@ -8,9 +8,21 @@ from pathlib import Path
 from .wbm_data import TOTAL, FULL_REFERENCE_SHA256
 
 
-@lru_cache(maxsize=2)
+@lru_cache(maxsize=3)
 def _data(name):
     return json.loads((Path(__file__).parent / 'data' / (name+'_ranks.json')).read_text(encoding='utf8'))
+
+
+def public_boards():
+    """Separate published cross-task scores from metrics earned in a local WBM run."""
+    data, md = _data('discovery'), _data('md')
+    if any(data[k] != md[k] for k in ('as_of', 'commit')):
+        raise ValueError('Mismatched public ranking snapshots')
+    combined = [dict(key=m['key'], name=m['name'], cps=m['cps'],
+                     score=m['unique_prototypes']['F1'], rmsd_auc=m['rmsd_auc'],
+                     kappa_srme=m['kappa_srme'])
+                for m in data['models'] if m['has_forces'] and m['cps'] is not None]
+    return dict(as_of=data['as_of'], commit=data['commit'], cps=combined, md=md['models'])
 
 
 def _sample_eligible(report):
@@ -45,6 +57,20 @@ def _sample_eligible(report):
             and all_rows.get('F1') == score
             and all(type(x) is int and x >= 0 for x in (failed, excluded, missing))
             and failed + excluded == missing < n and missing <= tn + fn)
+
+
+def _board_row(scores, digits):
+    """Use the model cards' rounding in eV/atom before conversion to meV/atom."""
+    def value(key):
+        x = scores.get(key)
+        if type(x) not in (int, float) or not math.isfinite(x):
+            return None
+        published = round(float(x), digits)
+        return round(1000 * published) if key in ('MAE', 'RMSE') else published
+
+    return dict(score=value('F1'), mae=value('MAE'), rmse=value('RMSE'),
+                precision=value('Precision'), recall=value('Recall'), accuracy=value('Accuracy'),
+                missing_preds=scores.get('missing_preds'))
 
 
 def compare(report):
@@ -90,6 +116,13 @@ def compare(report):
             for group, scores in report.get('discovery', {}).items():
                 if group in data['sizes']:
                     add(group, scores.get('F1'), (m[group]['F1'] for m in models), data['decimals']['F1'])
+            if 'unique_prototypes' in ranks:
+                digits = data['decimals']['F1']
+                peers = [dict(key=m['key'], name=m['name'], **_board_row(m['unique_prototypes'], digits))
+                         for m in models]
+                peers.sort(key=lambda m: (-m['score'], m['key']))
+                current = _board_row(report['discovery']['unique_prototypes'], digits)
+                context['board'] = dict(models=peers, current=current)
             add('rmsd_auc', report['metrics'].get('rmsd_auc'),
                 (m.get('rmsd_auc') for m in models), data['decimals']['rmsd_auc'])
     if not ranks:

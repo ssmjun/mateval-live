@@ -402,7 +402,7 @@ class Studio:
             self.active = self.process = None
             self._save(run_id)
 
-    def events(self, run_id, after):
+    def events(self, run_id, after, *, all_checks=False):
         with self.lock:
             _check(run_id in self.history)
             rec = self.history[run_id]
@@ -416,19 +416,24 @@ class Studio:
             done = rec["status"] != "running"
             elapsed = rec.get("elapsed", 0) if done else round(time.monotonic()-self.started, 3)
             checks = (_json(run / "scores.json") if done else None) or dict(log.checks)
-            # Older sample runs predate the comparison table. Replay their audited
-            # journal for this view without modifying any saved experiment files.
+            # Older runs have no comparison or only an F1 table. Enrich the
+            # view from its audited journal, preserving the original files.
             upgraded = False
             if done:
                 for key, current in log.checks.items():
                     saved = checks.get(key)
-                    if (current.get("scope") in ("wbm_subset", "wbm_sample")
-                            and isinstance(saved, dict) and not saved.get("comparison")
+                    if not isinstance(saved, dict):
+                        continue
+                    old, new = saved.get("comparison") or {}, current.get("comparison") or {}
+                    if (current.get("scope") in ("wbm_subset", "wbm_sample", "wbm_full")
+                            and saved.get("scope") == current["scope"]
                             and saved.get("status") == current.get("status") == "complete"
-                            and saved.get("metrics") == current.get("metrics")
-                            and saved.get("n") == current.get("n")
-                            and current.get("comparison")):
-                        checks[key] = current
+                            and all(saved.get(k) == current.get(k) for k in
+                                    ("metrics", "n", "steps", "reference_sha256", "discovery"))
+                            and isinstance(old, dict) and new and new != old
+                            and (not old or (old.get("commit") == new.get("commit")
+                                             and (new.get("matched") or new.get("board"))))):
+                        checks[key] = {**saved, "comparison": new}
                         upgraded = True
             extra = dict(md=_json(run / "md-timing.json"), measuring=_json(run / "md-progress.json"))
             if done:
@@ -439,7 +444,7 @@ class Studio:
                 extra["measuring"] = None
             end = after + 8192
             more = len(log.events) > end
-            result = dict(rows=log.events[after:end], checks={} if more else checks,
+            result = dict(rows=log.events[after:end], checks={} if more and not all_checks else checks,
                           more=more, done=done and not more, elapsed=elapsed, upgraded=upgraded,
                           status=rec["status"], extra=extra,
                           report_available=done and (run / "report.html").is_file())
@@ -450,7 +455,7 @@ class Studio:
     def upgraded_html(self, run_id):
         """Rebuild older HTML only when its journal supports the new comparison."""
         with self.lock:
-            events = self.events(run_id, 0)
+            events = self.events(run_id, 0, all_checks=True)
             if not events['upgraded']:
                 return None
             # The API pages events. Use the entire journal for the portable report.

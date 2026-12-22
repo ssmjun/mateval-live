@@ -67,10 +67,22 @@
     <div id="refPanel"></div>
  </div>
  <dialog id="rankDialog" aria-labelledby="rankDialogTitle">
-   <div class="line"><h2 id="rankDialogTitle">표본 순위표</h2><form method="dialog"><button class="btn">닫기</button></form></div>
+   <div class="line"><h2 id="rankDialogTitle">모델 순위</h2><form method="dialog"><button class="btn">닫기</button></form></div>
+   <div id="boardSwitch" role="group" aria-label="비교 분야" class="seg">
+     <button data-group="wbm">WBM</button>
+     <button data-group="cps">종합 · CPS</button>
+     <button data-group="md">MD · CMDS</button>
+   </div>
    <p id="rankCaption"></p>
-   <div class="rankScroll" tabindex="0" aria-label="모델별 순위"><table><thead><tr><th>순위</th><th>모델</th><th>F1</th></tr></thead><tbody id="rankRows"></tbody></table></div>
-   <small>같은 물질의 공개 예측을 다시 채점했습니다. 모델별 최적화 조건은 다를 수 있습니다.</small>
+   <div class="boardTools">
+     <button class="myRank" id="myRank" aria-live="polite" title="내 결과로 이동"></button>
+     <span id="boardStatus"></span>
+     <select id="rankMetric" aria-label="정렬 지표"></select>
+   </div>
+   <div class="rankScroll" tabindex="0" aria-label="모델별 순위">
+     <table aria-labelledby="rankDialogTitle"><thead><tr id="rankHead"></tr></thead><tbody id="rankRows"></tbody></table>
+   </div>
+   <small id="rankFoot"></small>
  </dialog>
  <div id="explorer" hidden></div>
  <button id="resultBack" class="back noprint" data-view="overview" hidden>← 평가 결과</button>
@@ -93,6 +105,7 @@
 <script id="events" type="application/json">%%EVENTS%%</script>
 <script id="checks" type="application/json">%%CHECKS%%</script>
 <script id="reference" type="application/json">%%REFERENCE%%</script>
+<script id="publicBoards" type="application/json">%%PUBLIC_BOARDS%%</script>
 <script>const LIVE=%%LIVE%%;</script>
 <script>%%crystal.js%%</script>
 <script>%%viewer.js%%</script>
