@@ -144,7 +144,6 @@ button.btn:disabled,.seg button:disabled,.folds button:disabled,#downloadMenu bu
 #paper .mdline{border-top:0}
 .launchGrid{display:grid;grid-template-columns:2fr 1fr;align-items:start;gap:18px}
 .launchGrid .card{margin-bottom:16px}
-#pickTasks,#pickCrystal{border-top:1px solid var(--line);padding-top:21px;margin-top:21px}
 #taskSet{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:8px;margin:16px 0}
 #taskSet label{border:1px solid var(--line);padding:10px;display:flex;align-items:center;gap:7px;font-size:13px;border-radius:9px;cursor:pointer}
 #taskSet label:has(:checked){background:#eef9f5;border-color:#80c7b8;color:#066355;font-weight:600}

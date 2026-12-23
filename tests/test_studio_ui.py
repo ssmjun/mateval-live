@@ -14,6 +14,65 @@ def check_js(source):
 
 @unittest.skipUnless(shutil.which("node"), "Node.js is optional")
 class StudioUI(unittest.TestCase):
+    def test_benchmark_settings_belong_to_the_selected_suite(self):
+        launcher = (STATIC / "launcher.js").read_text(encoding="utf8")
+        check_js("const setInterval=()=>{};\n" + launcher + r"""
+const studio=true,extra={},esc=String,number=String,physical=String;
+const parseCheckpointLink=()=>({}),nodes={};
+const $=id=>nodes[id]??={value:'',checked:false,options:[],classList:{toggle(){}},querySelectorAll:()=>[]};
+const config={tasks:['matbench_steels'],models:[
+  {id:'both',label:'Both',suites:['discovery','matbench']},
+  {id:'baseline',label:'ExtraTrees',suites:['matbench']}
+]};
+const task={value:config.tasks[0]};
+$('taskSet').querySelectorAll=selector=>selector.includes(':checked')&&!task.checked?[]:[task];
+const mbTarget=()=>null;
+historySetup=dropSetup=linkSetup=()=>{};
+drawStudio();
+function check(suite,discovery,mb){
+  fields();
+  assert.equal(getPlan().data.suite,suite);
+  assert.equal($('pickCrystal').hidden,!discovery);
+  assert.equal($('pickTasks').hidden,!mb);
+  assert.equal($('launch').disabled,!suite);
+  assert.deepEqual(getPlan().data.tasks,mb?[task.value]:[]);
+}
+check('',false,false);
+assert.equal($('planList').innerHTML,'');
+assert.match($('formHint').textContent,/실행하려면.*평가 범위/);
+assert.equal($('benchWBM').textContent,'5개 과제 지원');
+$('enableWBM').checked=true;
+check('discovery',true,false);
+assert.equal($('formHint').textContent,'');
+assert.equal(getPlan().data.discovery_tasks,'wbm');
+assert.equal(getPlan().data.wbm_scope,'preview');
+assert.equal(getPlan().data.limit,96);
+assert.equal(getPlan().data.steps,80);
+$('wbmScope').value='full';
+$('wbmScope').onchange();
+assert.equal(getPlan().data.limit,256963);
+$('enableMB').checked=$('discoveryAll').checked=$('timeMD').checked=true;
+$('nMD').value=60;
+$('dtMD').value=1;
+check('auto',true,true);
+assert.equal(getPlan().data.discovery_tasks,'all');
+assert.equal($('benchWBM').textContent,'5개 과제 지원');
+assert.equal(getPlan().data.md_steps,60);
+$('enableWBM').checked=false;
+check('matbench',false,true);
+assert.equal(getPlan().data.discovery_tasks,'wbm');
+assert.equal(getPlan().data.md_steps,0);
+assert.equal($('mdValues').hidden,true);
+$('enableMB').checked=false;
+check('',false,false);
+$('enableWBM').checked=true;
+$('model').value='baseline';
+suiteOptions();
+check('',false,false);
+assert.ok($('enableWBM').disabled);
+assert.equal($('benchWBM').textContent,'지원하지 않음');
+""")
+
     def test_public_link_normalization_and_local_history(self):
         diagnostics = (STATIC / "diagnostics.js").read_text(encoding="utf8")
         launcher = (STATIC / "launcher.js").read_text(encoding="utf8")

@@ -178,9 +178,11 @@ function suiteOptions(){
   const m=currentModel();
   $('enableMB').disabled=!m.suites.includes('matbench');
   $('enableWBM').disabled=!m.suites.includes('discovery');
-  $('enableWBM').checked=!$('enableWBM').disabled;
-  $('enableMB').checked=$('enableWBM').disabled&&!$('enableMB').disabled;
-  $('pickTasks').open=$('enableMB').checked;
+  $('suiteHint').hidden=$('enableWBM').disabled||$('enableMB').disabled;
+  // Only the user opts into a benchmark, even for a single-suite model.
+  if($('enableWBM').disabled)$('enableWBM').checked=false;
+  if($('enableMB').disabled)$('enableMB').checked=false;
+  $('benchWBM').textContent=$('enableWBM').disabled?'지원하지 않음':'5개 과제 지원';
   $('benchMB').textContent=$('enableMB').disabled?'지원하지 않음':(m.tasks||config.tasks).length+'개 과제 지원';
   $('modelTag').textContent=benchmarkLabel(m);
   $('selectedModel').textContent=friendly(m);
@@ -198,15 +200,17 @@ function suiteOptions(){
 }
 function getPlan(){
   const m=currentModel(),mb=$('enableMB').checked,wbm=$('enableWBM').checked;
-  const suite=mb&&wbm?'auto':mb?'matbench':'discovery', scope=wbm?$('wbmScope').value:'preview';
+  const suite=mb&&wbm?'auto':mb?'matbench':wbm?'discovery':'', scope=wbm?$('wbmScope').value:'preview';
   const md=wbm&&$('timeMD').checked;
   const data={model:m.id,suite,tasks:mb?selectedTasks():[],device:$('device').value,
     discovery_tasks:wbm&&$('discoveryAll').checked?'all':'wbm',wbm_scope:scope,limit:wbm?(scope==='full'?256963:+$('nWBM').value):1,steps:wbm?(scope==='preview'?+$('nSteps').value:500):1,md_steps:md?+$('nMD').value:0,dt_fs:md?+$('dtMD').value:1};
   if(m.requires_checkpoint)data.checkpoint=$('checkpoint').value;
   const valid=(n,max)=>Number.isInteger(n)&&n>=1&&n<=max;
   let msg='';
-  if(!mb&&!wbm)msg='실행할 벤치마크를 선택하세요.';
-  else if(m.disabled_reason)msg=m.disabled_reason;
+  if(!mb&&!wbm){
+    const action=extra.demo?'예제를 보려면':studio?'실행하려면':'명령을 만들려면';
+    msg=action+' ‘평가 범위’에서 벤치마크를 선택해 주세요.';
+  }else if(m.disabled_reason)msg=m.disabled_reason;
   else if(studio&&m.preset&&!m.installed)msg='서버에 '+(m.preset==='mace'?'MACE':'MatterSim')+' 환경을 연결하세요.';
   else if(m.requires_checkpoint&&!data.checkpoint)msg=lostWeight?'선택한 파일이 변경되었습니다. 다시 선택하세요.':'체크포인트 파일을 선택하세요.';
   else if(mb&&!data.tasks.length)msg='Matbench 과제를 한 개 이상 선택하세요.';
@@ -224,10 +228,8 @@ function fields(){
     f?[(f.size>=1048576?fixed(f.size/1048576,2)+' MiB':fixed(f.size/1024,1)+' KiB'),new Date(f.mtime*1000).toLocaleString('ko-KR')+' 수정',dir?config.checkpoint_root+'/'+dir:'서버에 저장됨'].join('　'):
     (dir?config.checkpoint_root+'/'+dir:'등록된 폴더')+'에 파일을 넣으면 5초 안에 목록에 표시돼요.';
   $('pickTasks').hidden=!mb;$('pickCrystal').hidden=!wbm;$('mdValues').hidden=!md;
-  $('mdLabel').innerHTML=md&&d.md_steps>0&&d.dt_fs>0?`셀당 시뮬레이션 시간 ${physical(d.md_steps*d.dt_fs)} (예열 10스텝 제외)`:'';
+  $('mdLabel').innerHTML=md&&d.md_steps>0&&d.dt_fs>0?`각 셀에서 ${physical(d.md_steps*d.dt_fs)} 동안의 움직임을 계산해요. 처음 10스텝은 예열로 제외해요.`:'';
   $('nChosen').textContent=number(d.tasks.length)+' / '+(m.tasks?.length??config.tasks.length)+'개';
-  const picked=d.tasks.map(k=>labels[k.replace(/^matbench_/,'')]||k);
-  $('selectedNames').textContent=picked.length?(picked.slice(0,2).join(', ')+(picked.length>2?' 외 '+(picked.length-2)+'개':'')):'평가할 과제를 선택하세요';
   $('addSDK').hidden=!(m.preset&&(!studio||!m.installed));
   $('sdkCmd').textContent=m.preset?'python -m pip install -e ".[all,'+m.preset+']"':'';
   const official=d.wbm_scope!=='preview',full=d.wbm_scope==='full';
@@ -236,15 +238,13 @@ function fields(){
   // The calculator determines energy compatibility for uploaded weights and registered modules.
   const conditional=!m.preset&&!['chgnet','both'].includes(m.id);
   const allDiscovery=d.discovery_tasks==='all';
-  $('benchWBM').textContent=$('enableWBM').disabled?'지원하지 않음':allDiscovery?'전체 5개 과제':'WBM 과제 2개';
-  $('discoveryTasks').hidden=!wbm;
-  $('discoveryTasks').textContent='기본으로는 5개 과제 중 WBM 데이터를 쓰는 2개만 실행해요. 전체 과제를 선택하면 5개를 모두 실행해요.';
   const hint=[];
   if(unsupported)hint.push('이 모델은 에너지 기준이 달라 WBM에서 구조 최적화만 평가해요.');
   else if(conditional&&m.id!=='chgnet_probe')hint.push('에너지 기준이 맞는 모델에서 결정 안정성도 평가해요.');
-  if(allDiscovery)hint.push(extra.demo?'저장된 예제 결과를 보여 드려요.':official?'추가 과제 3개는 전체 기준 데이터를 받아 계산하므로 시간이 오래 걸려요.':'추가 과제 3개도 작은 예제로 실행해요.');
+  if(allDiscovery&&!extra.demo)hint.push(official?'추가 과제 3개는 전체 기준 데이터를 받아 계산하므로 시간이 오래 걸려요.':'추가 과제 3개도 작은 예제로 실행해요.');
   $('discHint').textContent=hint.join(' ');
   $('discHint').hidden=!hint.length;
+  $('scopeHint').hidden=!!extra.demo;
   $('scopeHint').textContent=full?'처음 실행하면 WBM 데이터를 다운로드해요.':
     official?'물질 수가 같으면 매번 같은 표본으로 평가해요.':'산화물 예제로 구조가 어떻게 변하는지 확인할 수 있어요.';
   $('rankSource').hidden=!full||unsupported;
@@ -265,10 +265,11 @@ function fields(){
   if(wbm)plan.push([scopeNames[d.wbm_scope],number(d.limit)+'개, 구조당 '+(official?'최대 500스텝':number(d.steps)+'회')]);
   if(allDiscovery)plan.push(['Discovery 추가 과제',official?'포논과 열전도도, 분자동역학, 이원자 분자':'MgO 열전도도, 구리 분자동역학, 이원자 분자 3종']);
   if(mb)plan.push(['Matbench v0.1',number(d.tasks.length)+'개 과제, '+number(d.tasks.length*5)+'개 폴드']);
-  if(md)plan.push(['별도 MD 속도 측정','10원자와 80원자 셀에서 각각 '+number(d.md_steps)+'스텝']);
-  plan.push(['결과 확인 및 저장','점수와 실행 기록, 리포트']);
+  if(md)plan.push(['MD 계산 속도 측정','10원자 셀과 80원자 셀에서 각각 '+number(d.md_steps)+'스텝']);
+  if(wbm||mb)plan.push(extra.demo?['저장된 예제 열기','선택한 모델이나 평가 범위가 예제와 다를 수 있어요.']:['결과 확인 및 저장','점수와 실행 기록, 리포트']);
   $('planList').innerHTML=plan.map(([a,b],i)=>`<li><span>${i+1}</span><div><b>${esc(a)}</b><small>${esc(b)}</small></div></li>`).join('');
   $('formHint').textContent=msg;
+  $('formHint').classList.toggle('awaitingSuite',!mb&&!wbm);
   const running=!!config.runs?.some(r=>r.status==='running');
   $('launch').disabled=!!msg||busyLaunch||importing||running;
   if(studio)syncImportControls();
@@ -287,7 +288,7 @@ function fields(){
 function setupScope(){
   const v=$('wbmScope').value,all=v==='full',preview=v==='preview';
   const limit=all?256963:preview?96:256962;
-  $('nWBM').value=all?256963:preview?3:96;
+  $('nWBM').value=all?256963:96;
   $('nWBM').max=limit;$('nWBM').min=all?256963:1;$('nWBM').readOnly=all;
   $('nSteps').value=preview?80:500;$('nSteps').readOnly=!preview;
   $('numberLock').hidden=!all;$('stepLock').hidden=preview;
@@ -305,7 +306,7 @@ function drawStudio(){
       section('Discovery 전용',rest.filter(m=>m.suites.length===1&&m.suites.includes('discovery')))+
       section('등록한 모델',rest.filter(m=>m.suites.length!==1));
   $('studio').innerHTML=`<div class="heading studioHead"><div><h1>${studio?'새 실험':'실행 설정'}</h1>
-     <p class="muted">${extra.demo?'저장된 CHGNet 예제를 볼 수 있어요. 실제 계산이나 다운로드는 하지 않아요.':studio?'모델과 평가할 벤치마크를 선택하세요.':'설정을 고르면 서버에서 실행할 명령을 만들 수 있어요.'}</p></div>
+     ${extra.demo?'<p class="muted">데모에서는 새로 계산하지 않고 저장된 예제를 열어요.</p>':studio?'':'<p class="muted">설정을 고르면 서버에서 실행할 명령을 만들 수 있어요.</p>'}</div>
      ${studio?'<button class="btn" id="historyJump">↺ 이전 실행 보기 <b id="runsTotal"></b></button>':''}</div>
    <div class="launchGrid"><div>
    <section class="card pad setupCard">
@@ -331,19 +332,15 @@ function drawStudio(){
    <div id="addSDK" hidden><code id="sdkCmd" class="setup"></code><small>MACE와 MatterSim을 함께 쓸 때는 각각 별도 가상환경에 설치하세요. 준비 후 Studio를 다시 시작하세요.</small></div>
    </section>
    <section class="card pad setupCard">
-   <div class="line"><h2>평가 범위</h2><small>중복 선택 가능</small></div>
-   <div id="chooseSuites"><label><input id="enableWBM" type="checkbox"><span>Matbench Discovery<small id="benchWBM"></small></span></label>
-   <label><input id="enableMB" type="checkbox"><span>Matbench<small id="benchMB"></small></span></label></div>
-   <p id="discoveryTasks" role="status" hidden></p>
-   <details id="pickTasks"><summary><span>Matbench <small id="nChosen"></small></span><span id="selectedNames"></span></summary>
-   <div class="line taskTools"><span class="muted">과제마다 공식 5개 폴드를 사용합니다.</span><button id="allTasks" class="jump">전체 선택 / 해제</button></div>
-   <div id="taskSet">${config.tasks.map(k=>{
-     const t=mbTarget(k),id=k.replace(/^matbench_/,'');
-     return `<label><input type="checkbox" value="${esc(k)}"><span>${esc(t?.label||k)}<small>${esc(t?t.source+' / '+id:id)}</small></span></label>`;
-   }).join('')}</div>
-   <p class="muted">처음 실행하면 선택한 과제의 데이터를 다운로드해요.</p></details>
-   <div id="pickCrystal">
-    <fieldset class="discSelect"><legend>Discovery 과제 선택</legend><div>
+   <div class="line"><h2>평가 범위</h2><small id="suiteHint">두 벤치마크를 함께 선택할 수 있어요.</small></div>
+   <div id="chooseSuites">
+   <section class="suiteCard">
+    <label class="suiteToggle"><input id="enableWBM" type="checkbox" autocomplete="off" aria-controls="pickCrystal">
+     <span><span id="discoveryTitle">Matbench Discovery</span><small id="benchWBM"></small></span></label>
+    <div class="suiteOptions" id="pickCrystal" role="group" aria-labelledby="discoveryTitle" hidden>
+    <fieldset class="discSelect" aria-describedby="discoveryTasks"><legend>Discovery 과제 선택</legend>
+    <p id="discoveryTasks">기본으로는 5개 과제 중 WBM 데이터를 쓰는 2개만 실행해요. 전체 과제를 선택하면 5개를 모두 실행해요.</p>
+    <div>
       <label><input type="radio" id="discoveryWBM" name="discoverySet" checked><span>WBM만 (기본 2개)<small>결정 안정성과 구조 최적화</small></span></label>
       <label><input type="radio" id="discoveryAll" name="discoverySet"><span>전체 과제 (5개)<small>WBM 2개에 이원자 분자, 분자동역학, 포논과 열전도도 추가</small></span></label>
     </div><p id="discHint" hidden></p></fieldset>
@@ -353,8 +350,25 @@ function drawStudio(){
     <div id="presets"></div>
     <p class="muted" id="scopeHint"></p>
     <p class="rankNote" id="rankSource" hidden><a href="https://matbench-discovery.materialsproject.org/?sort=-F1" target="_blank" rel="noopener noreferrer">공식 F1 표 ↗</a> (고유 원형 215,488개, 힘 예측 모델)</p>
-    <label class="flex"><input type="checkbox" id="timeMD"> MD 속도도 측정하기 <small>10원자와 80원자</small></label>
-    <div id="mdValues"><div class="inputs"><label>셀별 MD 스텝<input type="number" id="nMD" value="60" min="1"></label><label>Δt<input type="number" min="0.001" step="any" value="1" id="dtMD">fs</label></div><div class="muted" id="mdLabel"></div></div>
+    <div class="mdOption">
+     <label><input type="checkbox" id="timeMD" aria-controls="mdValues" aria-describedby="mdHelp">분자동역학(MD) 계산 속도 측정</label>
+     <p id="mdHelp">모델이 원자의 움직임을 한 스텝 계산하는 데 실제로 걸린 시간을 재요. 원자 10개가 든 Yb₂CrSbO₆ 기본 셀과 이를 2×2×2로 반복한 80원자 셀을 비교해요.</p>
+     <div id="mdValues" hidden><div class="inputs"><label>셀별 MD 스텝<input type="number" id="nMD" value="60" min="1"></label><label>시간 간격 Δt<input type="number" min="0.001" step="any" value="1" id="dtMD">fs</label></div><div class="muted" id="mdLabel"></div></div>
+    </div>
+    </div>
+   </section>
+   <section class="suiteCard">
+    <label class="suiteToggle"><input id="enableMB" type="checkbox" autocomplete="off" aria-controls="pickTasks">
+     <span><span id="matbenchTitle">Matbench</span><small id="benchMB"></small></span></label>
+    <div class="suiteOptions" id="pickTasks" role="group" aria-labelledby="matbenchTitle" hidden>
+     <div class="line"><h3>Matbench 과제 선택 <small id="nChosen"></small></h3><button id="allTasks" class="jump">전체 선택 / 해제</button></div>
+     <p class="muted">과제마다 공식 5개 폴드를 사용해요.${extra.demo?'':' 처음 실행하면 선택한 과제의 데이터를 다운로드해요.'}</p>
+     <div id="taskSet">${config.tasks.map(k=>{
+       const t=mbTarget(k),id=k.replace(/^matbench_/,'');
+       return `<label><input type="checkbox" value="${esc(k)}"><span>${esc(t?.label||k)}<small>${esc(t?t.source+' / '+id:id)}</small></span></label>`;
+     }).join('')}</div>
+    </div>
+   </section>
    </div></section>
    <details class="quickHelp"><summary>${studio?'내 체크포인트 연결하기':'서버에서 시작하기'}</summary>
     <p>설치 후 모델 계열별로 한 번만 로더를 등록하세요. 같은 폴더에 추가한 파일은 5초마다 확인합니다.</p>
@@ -367,7 +381,7 @@ function drawStudio(){
     <div>${studio?'실행 요약':'설정 미리보기'}<span id="planDevice"></span></div><strong id="planModel"></strong></div>
    <div class="pad"><ol id="planList"></ol>
    ${studio?'':'<code class="setup" id="commandText"></code>'}
-   <div id="formHint" role="status"></div><div id="launchError" role="alert" class="bad"></div><button id="launch" class="btn primary"></button></div></section>
+   <div id="formHint" role="status"></div><div id="launchError" role="alert" class="bad"></div><button id="launch" class="btn primary" aria-describedby="formHint" disabled></button></div></section>
    ${studio?`<section class="card pad recent" id="recentRuns" tabindex="-1"><div class="line"><h2>이전 실행</h2><button class="jump" id="reload">새로고침</button></div><div id="myRuns"></div></section>
       <dialog id="removeDialog"><h2>실행 기록을 삭제할까요?</h2><p id="removeName"></p>
         <p>${extra.demo?'예제 목록에서만 사라집니다. 새로고침하면 복원됩니다.':'선택한 실행의 리포트와 결과 파일이 서버에서 삭제됩니다. 체크포인트는 유지됩니다. 이 작업은 되돌릴 수 없습니다.'}</p>
@@ -382,14 +396,16 @@ function drawStudio(){
     if(!select.hidden)select.focus();
   };
   $('model').onchange=()=>{suiteOptions();$('launchError').textContent='';if(!$('model').hidden)$('changeModel').click()};
-  $('enableMB').onchange=()=>{$('pickTasks').open=$('enableMB').checked;fields()};
+  $('enableWBM').onchange=$('enableMB').onchange=fields;
   $('wbmScope').onchange=()=>{setupScope();fields()};
   $('presets').onclick=e=>{if(e.target.dataset.count){$('nWBM').value=e.target.dataset.count;fields()}};
+  $('wbmScope').value='preview';
   setupScope();
   $('studio').oninput=ev=>{
     if(ev.target.id==='model')return;
     if(ev.target.id==='checkpoint')lostWeight=false;
-    $('launchError').textContent='';fields();
+    $('launchError').textContent='';
+    if(ev.target.id!=='enableMB'&&ev.target.id!=='enableWBM')fields();
   };
   $('allTasks').onclick=()=>{
     const boxes=[...$('taskSet').querySelectorAll('input:not(:disabled)')];

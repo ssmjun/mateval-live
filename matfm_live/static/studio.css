@@ -17,21 +17,16 @@
 #weights small,#planList small,#taskSet label small,.trail small,.scopeGrid small,#addSDK small{display:block;margin:5px 0 0;font-size:12px;line-height:1.48;color:var(--low)}
 #weights select{margin:7px 0 2px}#fileCount{color:#127462;font-size:12px}
 #studio #weightMeta{font-size:11px;color:#6b7f8c}
-#studio #pickCrystal,#studio #pickTasks{border-top:1px solid var(--line);margin:18px 0 0;padding-top:18px}
-#pickTasks summary{display:flex;align-items:center;font-size:14px;font-weight:650;gap:8px}
-#pickTasks summary:after,#flowPanel summary:after{content:"";width:7px;height:7px;flex-shrink:0;border:solid var(--green);border-width:0 1.6px 1.6px 0;transform:rotate(45deg);margin:0 4px 4px 5px}
-#pickTasks[open] summary:after,#flowPanel[open] summary:after{transform:rotate(225deg);margin-bottom:0}
-#pickTasks summary:hover,#flowPanel summary:hover{color:var(--green)}
-#selectedNames{margin-left:auto;max-width:60%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#087768;font-size:13px;font-weight:550}
-#nChosen,#pickCrystal h3 small{font-weight:500;color:var(--low);margin-left:6px;font-size:12px}
-.taskTools{margin-top:17px}#studio #taskSet{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0}
+#flowPanel summary:after,.suiteToggle:after{content:"";width:7px;height:7px;flex-shrink:0;border:solid var(--green);border-width:0 1.6px 1.6px 0;transform:rotate(45deg);margin:0 4px 4px 5px}
+#flowPanel[open] summary:after,.suiteToggle:has(:checked):after{transform:rotate(225deg);margin-bottom:0}
+#flowPanel summary:hover{color:var(--green)}
+#nChosen{font-weight:500;color:var(--low);margin-left:6px;font-size:12px;white-space:nowrap}
+#studio #taskSet{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0}
 #studio #taskSet label{gap:5px;min-height:52px;padding:8px;font-size:12px;overflow-wrap:anywhere}
 #taskSet label small{font-size:11px;margin-top:1px;color:var(--field-muted,#41586c)}
 #studio #pickCrystal .inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:13px 0 0}
-#studio .inputs label{display:flex;gap:9px;font-size:13px;color:var(--ink);align-items:center;white-space:nowrap}
+#studio .inputs label{display:flex;gap:9px;min-width:0;font-size:13px;color:var(--ink);align-items:center;white-space:nowrap}
 #studio .inputs input{width:100%;min-width:0;flex:1;padding:9px 10px}
-#pickCrystal .flex{margin-top:15px;gap:6px;font-size:13px;font-weight:550}
-#pickCrystal .flex small{font-weight:400;margin-left:3px;color:var(--field-muted,#41586c)}
 #mdLabel{margin-top:10px}#studio #scopeHint{font-size:12px}
 .planCover{position:relative;overflow:hidden;isolation:isolate;background:linear-gradient(115deg,#112c40,#105251);color:#c0e8de;padding:23px 26px;font-size:13px;font-weight:550}
 .planCover svg{position:absolute;z-index:-1;right:-20px;top:-2px;height:125px;opacity:.36}
@@ -47,6 +42,7 @@
 #planList small,.stamp,#myRuns p,#myRuns b{overflow-wrap:anywhere;word-break:normal}
 #planList small{margin-top:3px}#launchError:empty,#formHint:empty{display:none}
 #formHint{margin-top:12px;font-size:13px;color:#8c561a}
+#formHint.awaitingSuite{margin-top:0;color:var(--low)}
 #myRuns{max-height:254px;overflow:auto}#myRuns p{font-size:13px;color:#486076;margin-top:6px}
 #myRuns small{display:block;margin:6px 0}
 .quickHelp{padding:1px 4px;color:#52677b;font-size:13px}
@@ -134,8 +130,6 @@
   #studio select,#studio .selectGrid select{font-size:13px;padding:10px 6px}
   #studio .setupCard p{font-size:12px}
   #studio #suite{font-size:12px;max-width:64%}
-  #selectedNames{max-width:45%;font-size:12px}
-  #pickTasks summary{gap:4px}
   #studio #taskSet label{font-size:11.5px}
   #studio .pad{padding:16px}
   .scopeGrid,.trail b,.trail small{font-size:11px}
@@ -182,17 +176,27 @@
 #dropZone:enabled:hover,#dropZone:enabled.drag{background:#e1f6ed;border-color:#158875}
 #dropZone:disabled u{text-decoration:none}
 #dropStatus:not(:empty){font-size:12px;margin-top:9px}
-#chooseSuites,.wbmInputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:15px}
-#chooseSuites label{display:flex;align-items:center;gap:9px;font-size:14px;font-weight:600;border:1px solid #dbe3e7;border-radius:10px;padding:12px;cursor:pointer}
-#chooseSuites small,.wbmInputs small{display:block;font-size:11px;font-weight:400;margin-top:4px;color:var(--field-muted,#41586c);line-height:1.5}
-#chooseSuites label:has(:checked){border-color:#12816d;background:#edf9f5;color:#096b59}
-#chooseSuites label:has(:checked) small{color:#125b50;font-size:12px;font-weight:550}
-#studio #discoveryTasks{color:var(--ink);font-size:13px;line-height:1.6}
-#chooseSuites label:has(:disabled),#taskSet label:has(:disabled){
-  cursor:not-allowed;color:var(--locked-ink);background:var(--field-disabled);border:1px dashed var(--locked-edge)
-}
-#chooseSuites label:has(:disabled) small,#taskSet label:has(:disabled) small{color:inherit}
-#chooseSuites input{width:16px;height:16px;flex-shrink:0}
+#chooseSuites,.wbmInputs{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:15px}
+.suiteCard{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.suiteCard:has(.suiteToggle input:checked),.suiteCard:has(.suiteToggle:hover input:enabled){border-color:var(--green)}
+.suiteToggle{display:flex;align-items:center;gap:9px;font-size:14px;font-weight:650;padding:13px 15px;cursor:pointer}
+.suiteToggle:after{margin-left:auto;border-color:currentColor}
+.suiteToggle small,.wbmInputs small{display:block;font-size:12px;font-weight:400;margin-top:4px;color:var(--field-muted,#41586c);line-height:1.5}
+.suiteToggle:has(:checked){background:var(--tint);color:var(--green)}
+.suiteToggle:has(:checked) small{color:inherit;font-weight:550}
+.suiteCard:has(.suiteToggle input:disabled){border:1px dashed var(--locked-edge)}
+.suiteToggle:has(:disabled),#taskSet label:has(:disabled){cursor:not-allowed;color:var(--locked-ink);background:var(--field-disabled)}
+.suiteToggle:has(:disabled):after{display:none}
+#taskSet label:has(:disabled){border:1px dashed var(--locked-edge)}
+.suiteToggle:has(:disabled) small,#taskSet label:has(:disabled) small{color:inherit}
+#chooseSuites input[type=checkbox]{flex-shrink:0}
+.suiteOptions{border-top:1px solid var(--line);padding:16px}
+.suiteOptions .line{flex-wrap:wrap}
+#studio #discoveryTasks{margin:0 0 12px;color:var(--ink)}
+.mdOption{border-top:1px solid var(--line);margin-top:16px;padding-top:14px}
+.mdOption>label{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;cursor:pointer}
+#studio #mdHelp{margin:6px 0 0 26px;font-size:12px;color:var(--low)}
+.wbmInputs{grid-template-columns:repeat(2,minmax(0,1fr))}
 .wbmInputs label{font-size:13px;color:var(--ink);font-weight:550}
 .fixedTag,#views button:disabled{
   position:relative;display:inline-flex;align-items:center;gap:4px;vertical-align:middle;white-space:nowrap;
@@ -233,7 +237,13 @@
 .rankBand{display:flex;gap:22px;flex-wrap:wrap;margin:13px 0 5px}
 .rankNote{color:#627689;font-size:12px;line-height:1.6;margin-top:7px}
 #studio #wbmScope{max-width:56%;font-size:13px;padding:7px}
-@media(max-width:620px){#chooseSuites label{padding:9px 7px;gap:5px;font-size:12px}.studioHead #historyJump{font-size:12px}.wbmInputs small{font-size:10px}.wbmInputs{gap:8px}.modelBox>b{display:block;font-size:17px}.studioHead{gap:10px;flex-wrap:wrap}#studio .launchGrid>aside{position:static}}
+@media(max-width:560px){
+  .suiteToggle,.suiteOptions{padding:12px}
+  #studio #wbmScope{width:100%;max-width:none}
+  #studio #pickCrystal .inputs{grid-template-columns:minmax(0,1fr)}
+  #studio #mdHelp{margin-left:0}
+}
+@media(max-width:620px){.studioHead #historyJump{font-size:12px}.wbmInputs small{font-size:10px}.wbmInputs{gap:8px}.modelBox>b{display:block;font-size:17px}.studioHead{gap:10px;flex-wrap:wrap}#studio .launchGrid>aside{position:static}}
 
 /* Only show help when there is something the researcher can act on. */
 .helpCard{font-size:13px;line-height:1.65;color:var(--ink);background:#fff7ef;border:1px solid #f1ddc9;border-radius:12px;padding:15px 18px;overflow-wrap:anywhere}

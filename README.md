@@ -4,7 +4,9 @@ Matbench와 Matbench Discovery에서 소재 모델을 직접 평가하고 진행
 
 **[설치 없이 보기 · HTML 데모 내려받기 (ZIP)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Live-Preview.zip)**
 
-압축을 풀고 `MatEval-Live-Preview.html`을 여세요. **물질별 분석 → 판정 불일치**를 누르면 산화물 96개 중 DFT와 모델의 판정이 다른 4개만 남아요.
+압축을 풀고 `MatEval-Live-Preview.html`을 여세요. **실험 실행 → 평가 범위**에서 **Matbench Discovery**만 켜고 **예제 결과 열기**를 누르세요.
+
+**물질별 분석 → 판정 불일치**를 누르면 산화물 96개 중 DFT와 모델의 판정이 다른 4개만 남아요.
 
 ![산화물 96개의 MAE를 50, 30, 20 meV/atom과 비교하고 DFT와 모델의 판정이 다른 물질을 찾는 29초 영상](docs/media/results-mae-a464ae7bdd.webp)
 
@@ -46,11 +48,10 @@ conda activate matfm-live && python start.py
 
 ### 산화물 3개로 시작해 보세요
 
-1. **실험 실행**에서 **CHGNet 0.3.0**과 **CPU**를 고르세요.
-2. **Matbench Discovery**를 켜고 **Discovery 과제 선택**에서 <strong>WBM만 (기본 2개)</strong>를 고르세요.
-3. **WBM 평가 범위**를 <strong>전체 (256,963개)</strong>에서 **산화물 예제**로 바꾸세요.
-4. **물질 수**는 빠르게 확인할 때 3개, 실행 중 **예상 MAE**까지 볼 때 96개로 정하세요.
-5. **실행 요약**에서 물질 수를 확인하고 **평가 시작**을 누르세요.
+1. **실험 실행**에서 모델이 **CHGNet 0.3.0**, 장치가 **CPU**인지 확인하세요.
+2. **평가 범위**에서 **Matbench Discovery**를 켜세요. **Discovery 과제 선택**은 <strong>WBM만 (기본 2개)</strong>로 두세요.
+3. **산화물 예제**에서 **물질 수**를 3개로 줄이세요. 실행 중 **예상 MAE**까지 보려면 기본값인 96개로 두세요.
+4. **실행 요약**에서 물질 수를 확인하고 **평가 시작**을 누르세요.
 
 ## 실시간 예측과 결과 분석
 

@@ -1,7 +1,9 @@
 """Keep the lab's links, quick preview and downloadable report in sync."""
 from hashlib import sha256
 import re
+import shutil
 import struct
+import subprocess
 import unittest
 import zipfile
 from pathlib import Path
@@ -57,6 +59,68 @@ class GuideTest(unittest.TestCase):
         for path in (ROOT / "README.md", DOCS / "example.md"):
             body = path.read_text(encoding="utf8")
             self.assertIn(RAW + "docs/media/" + filename, body)
+
+    @unittest.skipUnless(shutil.which("node"), "Node.js is optional")
+    def test_downloaded_demo_waits_for_benchmark_selection(self):
+        with zipfile.ZipFile(DOCS / "media" / "MatEval-Live-Preview.zip") as archive:
+            html = archive.read("MatEval-Live-Preview.html")
+        script = r"""
+const assert=require('node:assert/strict'),vm=require('node:vm');
+const html=require('node:fs').readFileSync(0,'utf8'),nodes={};
+function el(id){
+  // Model controls are created by drawStudio only after config loads.
+  if(id==='model'&&!nodes.studio?.innerHTML)return null;
+  return nodes[id]??={id,value:'',checked:false,disabled:false,children:[],options:[],dataset:{},
+    classList:{toggle(){},add(){},remove(){}},style:{setProperty(){}},setAttribute(){},removeAttribute(){},
+    addEventListener(){},replaceChildren(...a){this.children=a},querySelector(){return el('stub')},
+    querySelectorAll(){return []},getContext(){return null}};
+}
+const document={getElementById:el,addEventListener(){},querySelectorAll(){return []}};
+const ctx=vm.createContext({document,console,URL,URLSearchParams,atob,Blob,Response,DecompressionStream,
+  performance,setTimeout(){},setInterval(){},clearInterval(){},clearTimeout(){},scrollTo(){},requestAnimationFrame(){},
+  Option:class{constructor(text,value){this.value=value}}});
+ctx.window=ctx;
+const run=code=>vm.runInContext(code,ctx);
+(async()=>{
+  for(const [,id,data] of html.matchAll(/<script id="(\w+)" type="application\/json">(.*?)<\/script>/gs))
+    el(id).textContent=data;
+  for(const [,script] of html.matchAll(/<script>(.*?)<\/script>/gs))await run(script);
+  assert.equal(run('view'),'studio');
+  assert.equal(run('runID'),'');
+  assert.equal(el('studio').hidden,false);
+  assert.equal(el('home').hidden,true);
+  assert.equal(run('items().length'),0);
+  for(const id of ['enableWBM','enableMB']){
+    assert.equal(el(id).checked,false);
+    assert.equal(el(id).disabled,false);
+  }
+  assert.equal(el('launch').disabled,true);
+  assert.equal(el('pickCrystal').hidden,true);
+  assert.equal(el('pickTasks').hidden,true);
+
+  // Capture the real load promise so assertions run after the offline data has been decoded.
+  const poll=ctx.poll;
+  let pending;
+  ctx.poll=n=>pending=poll(n);
+  el('enableWBM').checked=true;
+  el('enableWBM').onchange({target:el('enableWBM')});
+  assert.equal(el('wbmScope').value,'preview');
+  assert.equal(+el('nWBM').value,96);
+  assert.equal(el('pickCrystal').hidden,false);
+  assert.equal(el('launch').disabled,false);
+  await el('launch').onclick();
+  await pending;
+  assert.equal(el('home').hidden,false);
+  assert.equal(run('reportOf(wbms()[0]).n'),96);
+  assert.ok(run('ready(wbms()[0])'));
+
+  assert.ok(el('exampleMenu').children.some(option=>option.value==='matbench'));
+  el('exampleMenu').value='matbench';el('exampleMenu').onchange();
+  await pending;
+  assert.ok(run('mbs().length>0 && mbs().every(ready)'));
+})().catch(e=>{console.error(e);process.exitCode=1});
+"""
+        subprocess.run(["node", "-e", script], input=html, check=True, timeout=20)
 
     def test_guide_urls_track_media_content(self):
         # Reusing the URL of a cached animation can leave obsolete copy visible.

@@ -19,7 +19,7 @@ nav button,.overline,.overline span,.scopeGrid small,.openStructure,.outcomeSumm
 .mainTable td:nth-child(4) small,.mainTable td:first-child small,.reportGroup td:first-child small,
 #mxScroll td:last-child,.rankBadge small,.rankNote,.quickHelp,.stamp,.stamp code,.unit small,
 #myRuns p,.trail small,#weights small,#planList small,#nChosen,#addSDK small,#taskSet label small,
-#pickCrystal .flex small,#pickCrystal h3 small,#chooseSuites small{color:var(--low)}
+.suiteToggle small{color:var(--low)}
 #studio .setupCard p,#studio .wbmInputs small,#studio #scopeHint,#studio #weightMeta,
 #studio #dropZone small,#flowPanel>summary,.outcomeSummary button[data-outcome],
 .rankScroll td,.rankScroll th,.recentLink button:last-child{color:var(--ink)}
@@ -30,12 +30,12 @@ nav button,.overline,.overline span,.scopeGrid small,.openStructure,.outcomeSumm
 .wbmChip[aria-pressed="true"]{background:#c8dfef;color:#102438;border-color:#c8dfef}
 .btn.primary{background:var(--green);color:#082924}
 .btn.primary:not(:disabled):hover{background:#9df6df}
-#home .disco>.scopeNote,#chooseSuites label,.unit,.recentLink,.rankScroll,.rankScroll td,.rankScroll th,
+#home .disco>.scopeNote,.unit,.recentLink,.rankScroll,.rankScroll td,.rankScroll th,
 #planList li:not(:last-child):before,.wbmGoal>div+div,.tileband>div{border-color:var(--line)}
-#chooseSuites label:has(:checked:enabled),#taskSet label:has(:checked:enabled),.running,
+#taskSet label:has(:checked:enabled),.running,
 #dropZone,#dropZone:enabled.drag,#dropZone:enabled:hover,.myRank{color:var(--green);background:var(--tint);border-color:#52ae9e}
 #dropZone:enabled:hover,#dropZone:enabled.drag,.myRank:hover{background:#185048}
-#chooseSuites label:has(:checked) small,#importBox .btn,#fileCount,#selectedNames,#importStatus:not(:empty),
+#importBox .btn,#fileCount,#importStatus:not(:empty),
 .recentLink button:first-child,.unit.complete small,.sampleRankNote a,.helpLinks a,.rankBadge,
 .outcomeSummary .correct button:first-child,.outcomeSummary .correct button:first-child b{color:var(--green)}
 .btn:not(.primary):not(#removeRun):enabled:hover,#mxCounts button:not([aria-pressed="true"]):hover,.wbmChip:hover,

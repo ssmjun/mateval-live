@@ -234,7 +234,7 @@ function render(){
     resize?.disconnect();resize=null;stageJob=null;
     $('clock').textContent=fetching?'실시간으로 갱신 중':'표시된 범위의 평가 기록';
   }
-  if(view==='studio'){updateStudio();$('clock').textContent=studio?'실행 결과는 서버의 출력 폴더에 자동 저장됩니다.':'오프라인 리포트 설정';return}
+  if(view==='studio'){updateStudio();$('clock').textContent=extra.demo?'저장된 예제만 표시합니다.':studio?'실행 결과는 서버의 출력 폴더에 자동 저장됩니다.':'오프라인 리포트 설정';return}
   if(view==='overview')overview();
   else if(view==='explorer')renderExplorer();
   else if(view==='detail'){
@@ -925,8 +925,9 @@ function openRun(id){
 async function start(){
   try{
     if(studio){
-      fetching=false;loading=false;$('studioTab').hidden=false;
-      await getConfig();showView('studio');return;
+      fetching=false;$('studioTab').hidden=false;
+      showView('studio');
+      await getConfig();loading=false;render();return;
     }
     if(LIVE){poll(0);return}
     let data=$('events').textContent;
