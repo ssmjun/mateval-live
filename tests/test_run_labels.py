@@ -74,5 +74,5 @@ assert.match(nodes.myRuns.innerHTML,/<b>20261222_18h26m KST<[/]b>/);
 assert.ok(nodes.myRuns.innerHTML.includes('&lt;model&gt;'));
 assert.ok(nodes.myRuns.innerHTML.includes('data-run="'+legacy.id+'"'));
 """
-        subprocess.run(["node", "-e", script], env={**os.environ, "TZ": "America/Los_Angeles"},
+        subprocess.run(["node", "-e", (STATIC / "locale.js").read_text(encoding="utf8") + script], env={**os.environ, "TZ": "America/Los_Angeles"},
                        check=True)

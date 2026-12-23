@@ -27,27 +27,28 @@ try{
     <path d="M16 2 30 10 30 24 16 32 2 24 2 10Z" stroke="#0d766a" stroke-width="2.5" stroke-linejoin="round"/>
     <path d="M2 10 16 18 30 10 M16 18V32" stroke="#0d766a" stroke-width="2.5"/><path d="M16 7 24 11.5 16 16 8 11.5Z" fill="#46caae"/>
     </svg>MatEval <b>Live</b></div>
-    <nav id="views" aria-label="보기 선택">
-      <button data-view="studio" id="studioTab" hidden>실험 실행</button>
-      <button data-view="overview" class="active">평가 결과</button>
-      <button data-view="explorer">물질별 분석</button>
+    <nav id="views" aria-label="보기 선택" data-en-label="Views">
+      <button data-view="studio" id="studioTab" hidden data-en="Run experiment">실험 실행</button>
+      <button data-view="overview" class="active" data-en="Results">평가 결과</button>
+      <button data-view="explorer" data-en="Materials">물질별 분석</button>
     </nav>
-    <div class="tools"><span id="state">기록 불러오는 중</span>
-      <button class="btn primary" id="exportToggle" aria-expanded="false">내보내기 <span aria-hidden="true">⌄</span></button>
-      <button type="button" id="themeSwitch" role="switch" aria-label="다크 모드" aria-checked="false" title="다크 모드">
+    <div class="tools"><span id="state" data-en="Loading">기록 불러오는 중</span>
+      <button class="btn primary" id="exportToggle" aria-expanded="false" data-en="Export">내보내기 <span aria-hidden="true">⌄</span></button>
+      <button type="button" id="languageSwitch" lang="en" aria-label="Switch to English">English</button>
+      <button type="button" id="themeSwitch" role="switch" aria-label="다크 모드" data-en-label="Dark mode" aria-checked="false" title="다크 모드" data-en-title="Dark mode">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M21 13a9 9 0 1 1-10-10 7.5 7.5 0 0 0 10 10Z"/></svg>
-        <b>다크 모드</b><i aria-hidden="true"></i>
+        <b data-en="Dark mode">다크 모드</b><i aria-hidden="true"></i>
       </button>
       <div id="downloadMenu" hidden>
-        <button data-view="report">리포트 미리보기</button>
-        <button id="print">인쇄 또는 PDF 저장</button>
-        <button id="csv">태스크 및 폴드별 점수 CSV</button>
-        <button id="json">평가 결과 JSON</button>
-        <button id="dlHtml" hidden>전체 HTML 리포트</button>
-        <button id="dlRef" hidden>참고 모델 카드 JSON</button>
-        <button id="dlTiming">실행 시간 CSV</button>
-        <button id="dlRows" hidden>현재 태스크 예측 CSV</button>
-        <button id="save" hidden>현재 태스크 기록 JSONL</button>
+        <button data-view="report" data-en="Preview report">리포트 미리보기</button>
+        <button id="print" data-en="Print or save PDF">인쇄 또는 PDF 저장</button>
+        <button id="csv" data-en="Task and fold scores (CSV)">태스크 및 폴드별 점수 CSV</button>
+        <button id="json" data-en="Results (JSON)">평가 결과 JSON</button>
+        <button id="dlHtml" hidden data-en="Full HTML report">전체 HTML 리포트</button>
+        <button id="dlRef" hidden data-en="Reference model card (JSON)">참고 모델 카드 JSON</button>
+        <button id="dlTiming" data-en="Runtime (CSV)">실행 시간 CSV</button>
+        <button id="dlRows" hidden data-en="Predictions for this task (CSV)">현재 태스크 예측 CSV</button>
+        <button id="save" hidden data-en="Log for this task (JSONL)">현재 태스크 기록 JSONL</button>
       </div>
     </div>
   </div>
@@ -55,74 +56,74 @@ try{
 <main class="shell">
  <button id="viewBack" class="btn back noprint" type="button" hidden></button>
  <div id="message" hidden></div>
- <div id="loading" class="card hold" style="margin-top:28px">평가 기록을 불러오는 중입니다.</div>
+ <div id="loading" class="card hold" style="margin-top:28px" data-en="Loading evaluation records…">평가 기록을 불러오는 중입니다.</div>
  <div id="studio" hidden></div>
  <div id="home" hidden>
     <div class="heading resultHead">
-      <div><h1>평가 결과</h1><div id="runInfo" class="muted"></div></div>
-      <div class="actions"><button class="btn" id="analysisToggle" aria-expanded="false" aria-controls="analysisPanel" hidden>결과 분석</button>
-      <button class="btn" data-view="time"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="M10 5v5l3 2"/></svg>실행 시간</button>
-      <button class="btn" data-view="report"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 2h8l4 4v12H4z M11 2v5h5 M7 10h6 M7 14h6"/></svg>리포트</button></div>
+      <div><h1 data-en="Results">평가 결과</h1><div id="runInfo" class="muted"></div></div>
+      <div class="actions"><button class="btn" id="analysisToggle" aria-expanded="false" aria-controls="analysisPanel" hidden data-en="Results analysis">결과 분석</button>
+      <button class="btn" data-view="time" data-en="Runtime"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="M10 5v5l3 2"/></svg>실행 시간</button>
+      <button class="btn" data-view="report" data-en="Report"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 2h8l4 4v12H4z M11 2v5h5 M7 10h6 M7 14h6"/></svg>리포트</button></div>
     </div>
     <div id="monitor"></div>
     <details id="forecastPanel" class="noprint" hidden>
       <summary id="forecastLine"></summary>
       <p id="forecastNote"></p>
       <form id="forecastForm" class="goalForm">
-        <label>목표 MAE (meV/atom 이하)<input name="mae" type="number" min="0" step="any" placeholder="미설정"></label>
-        <button class="btn" type="submit">적용</button>
+        <label data-en="Target MAE (max, meV/atom)">목표 MAE (meV/atom 이하)<input name="mae" type="number" min="0" step="any" placeholder="미설정" data-en-placeholder="Not set"></label>
+        <button class="btn" type="submit" data-en="Apply">적용</button>
       </form>
     </details>
     <div id="runIssues" role="status"></div>
-    <section id="analysisPanel" aria-label="결과 분석" class="card noprint" hidden>
+    <section id="analysisPanel" aria-label="결과 분석" data-en-label="Results analysis" class="card noprint" hidden>
       <div class="analysisTools">
-        <div class="seg" role="group" aria-label="분석 항목" id="analysisModes">
-          <button data-mode="weak">취약점</button>
-          <button data-mode="pair">모델 비교</button>
-          <button data-mode="goals">목표 설정</button>
+        <div class="seg" role="group" aria-label="분석 항목" data-en-label="Analysis tabs" id="analysisModes">
+          <button data-mode="weak" data-en="Weak spots">취약점</button>
+          <button data-mode="pair" data-en="Model comparison">모델 비교</button>
+          <button data-mode="goals" data-en="Goals">목표 설정</button>
         </div>
-        <select id="analysisTask" aria-label="분석 과제"></select>
+        <select id="analysisTask" aria-label="분석 과제" data-en-label="Task to analyze"></select>
       </div>
       <div id="analysisBody"></div>
     </section>
     <div id="highlights"></div><div id="timePair"></div>
-    <details id="flowPanel"><summary>평가 흐름 <small id="flowCount"></small></summary><div id="flow"></div></details>
+    <details id="flowPanel"><summary data-en="Evaluation steps">평가 흐름 <small id="flowCount"></small></summary><div id="flow"></div></details>
     <div id="discoPanel"></div>
     <section id="mbPanel" class="card">
       <div class="measure-head line">
        <div class="flex"><h2>Matbench</h2> <span id="mblabel" class="muted"></span></div>
        <div class="flex controls">
-        <div id="filter" class="seg"><button data-kind="all" class="active">전체</button><button data-kind="regression">회귀</button><button data-kind="classification">분류</button></div>
-        <select id="sort" aria-label="성능표 정렬"><option value="default">기본 순서</option><option value="worst">상대 오차 큰 순</option><option value="best">상대 오차 작은 순</option><option value="n">표본 많은 순</option></select>
+        <div id="filter" class="seg"><button data-kind="all" class="active" data-en="All">전체</button><button data-kind="regression" data-en="Regression">회귀</button><button data-kind="classification" data-en="Classification">분류</button></div>
+        <select id="sort" aria-label="성능표 정렬" data-en-label="Sort results"><option value="default" data-en="Default order">기본 순서</option><option value="worst" data-en="Highest relative error">상대 오차 큰 순</option><option value="best" data-en="Lowest relative error">상대 오차 작은 순</option><option value="n" data-en="Most samples">표본 많은 순</option></select>
        </div>
       </div>
       <div id="tableMain"></div>
-      <details class="baseNote"><summary>점수 읽는 법</summary><p id="scaleNote"></p></details>
+      <details class="baseNote"><summary data-en="How to read the scores">점수 읽는 법</summary><p id="scaleNote"></p></details>
     </section>
     <div id="refPanel"></div>
  </div>
  <dialog id="pairDialog" aria-labelledby="pairTitle">
-   <div class="line"><h2 id="pairTitle"></h2><form method="dialog"><button class="btn">닫기</button></form></div>
+   <div class="line"><h2 id="pairTitle"></h2><form method="dialog"><button class="btn" data-en="Close">닫기</button></form></div>
    <div class="pairFrames">
-     <div>기준 모델<canvas id="baselineFrame" aria-label="기준 모델의 마지막 기록 구조"></canvas></div>
-     <div>현재 모델<canvas id="currentFrame" aria-label="현재 모델의 마지막 기록 구조"></canvas></div>
+     <div data-en="Baseline model">기준 모델<canvas id="baselineFrame" aria-label="기준 모델의 마지막 기록 구조" data-en-label="Last recorded structure for the baseline"></canvas></div>
+     <div data-en="Current model">현재 모델<canvas id="currentFrame" aria-label="현재 모델의 마지막 기록 구조" data-en-label="Last recorded structure for the current model"></canvas></div>
    </div>
-   <p class="muted">마지막으로 저장된 구조입니다. 드래그해서 회전하고 두 번 눌러 원래 방향으로 돌아갈 수 있어요.</p>
+   <p class="muted" data-en="Last saved structures. Drag to rotate and double-click to reset the view.">마지막으로 저장된 구조입니다. 드래그해서 회전하고 두 번 눌러 원래 방향으로 돌아갈 수 있어요.</p>
  </dialog>
  <dialog id="rankDialog" aria-labelledby="rankDialogTitle">
-   <div class="line"><h2 id="rankDialogTitle">모델 순위</h2><form method="dialog"><button class="btn">닫기</button></form></div>
-   <div id="boardSwitch" role="group" aria-label="비교 분야" class="seg">
+   <div class="line"><h2 id="rankDialogTitle" data-en="Model rankings">모델 순위</h2><form method="dialog"><button class="btn" data-en="Close">닫기</button></form></div>
+   <div id="boardSwitch" role="group" aria-label="비교 분야" data-en-label="Ranking category" class="seg">
      <button data-group="wbm">WBM</button>
-     <button data-group="cps">종합 (CPS)</button>
+     <button data-group="cps" data-en="Overall (CPS)">종합 (CPS)</button>
      <button data-group="md">MD (CMDS)</button>
    </div>
    <p id="rankCaption"></p>
    <div class="boardTools">
-     <button class="myRank" id="myRank" aria-live="polite" title="내 결과로 이동"></button>
+     <button class="myRank" id="myRank" aria-live="polite" title="내 결과로 이동" data-en-title="Go to my result"></button>
      <span id="boardStatus"></span>
-     <select id="rankMetric" aria-label="정렬 지표"></select>
+     <select id="rankMetric" aria-label="정렬 지표" data-en-label="Sort by metric"></select>
    </div>
-   <div class="rankScroll" tabindex="0" aria-label="모델별 순위">
+   <div class="rankScroll" tabindex="0" aria-label="모델별 순위" data-en-label="Model rankings">
      <table aria-labelledby="rankDialogTitle"><thead><tr id="rankHead"></tr></thead><tbody id="rankRows"></tbody></table>
    </div>
    <small id="rankFoot"></small>
@@ -131,24 +132,25 @@ try{
  <div id="speed" hidden></div>
  <div id="paper" hidden></div>
  <div id="detail" hidden>
- <div class="detailnav"><button class="btn back" type="button" id="back"></button><select id="tabs" aria-label="태스크 선택"></select>
- <button class="btn" id="points">예측 CSV ↓</button></div>
+ <div class="detailnav"><button class="btn back" type="button" id="back"></button><select id="tabs" aria-label="태스크 선택" data-en-label="Select a task"></select>
+ <button class="btn" id="points" data-en="Predictions (CSV) ↓">예측 CSV ↓</button></div>
  <div class="heading">
-    <div><div class="kicker" id="kicker"></div><h1 id="title">실행 준비 중</h1></div>
-    <div class="progress"><button class="jump" id="follow" hidden>실시간 경로 보기</button><div><span id="scope"></span><b id="count"></b></div><div class="track"><div id="progressbar"></div></div></div>
+    <div><div class="kicker" id="kicker"></div><h1 id="title" data-en="Preparing run">실행 준비 중</h1></div>
+    <div class="progress"><button class="jump" id="follow" hidden data-en="Follow live trajectory">실시간 경로 보기</button><div><span id="scope"></span><b id="count"></b></div><div class="track"><div id="progressbar"></div></div></div>
  </div>
  <div id="summaryMetrics"></div><div id="taskFlow"></div>
  <section id="content" aria-live="off"></section>
- <details id="history"><summary>진행 기록</summary><div id="log"></div></details>
- <details id="details"><summary>실행 환경과 평가 기준</summary><div id="provenance"></div></details>
+ <details id="history"><summary data-en="Run log">진행 기록</summary><div id="log"></div></details>
+ <details id="details"><summary data-en="Environment and evaluation protocol">실행 환경과 평가 기준</summary><div id="provenance"></div></details>
  </div>
- <footer><span>MatEval Live &nbsp; / &nbsp; 연구용 평가 도구</span><span id="clock"></span></footer>
+ <footer><span>MatEval Live &nbsp; / &nbsp; <span data-en="For research use">연구용 평가 도구</span></span><span id="clock"></span></footer>
 </main>
 <script id="events" type="application/json">%%EVENTS%%</script>
 <script id="checks" type="application/json">%%CHECKS%%</script>
 <script id="reference" type="application/json">%%REFERENCE%%</script>
 <script id="publicBoards" type="application/json">%%PUBLIC_BOARDS%%</script>
-<script>const LIVE=%%LIVE%%;</script>
+<script>%%locale.js%%</script>
+<script>const LIVE=%%LIVE%%;bindLanguage(document);</script>
 <script>%%crystal.js%%</script>
 <script>%%targets.js%%</script>
 <script>%%viewer.js%%</script>
@@ -161,5 +163,6 @@ try{
 <script>%%weakness.js%%</script>
 <script>%%analysis.js%%</script>
 <script>%%dashboard.js%%</script>
+<script>%%language-switch.js%%</script>
 </body>
 </html>

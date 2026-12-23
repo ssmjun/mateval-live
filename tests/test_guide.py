@@ -61,7 +61,7 @@ class GuideTest(unittest.TestCase):
             self.assertIn(RAW + "docs/media/" + filename, body)
 
     @unittest.skipUnless(shutil.which("node"), "Node.js is optional")
-    def test_downloaded_demo_waits_for_benchmark_selection(self):
+    def test_demo_language_switch_preserves_selection_and_results(self):
         with zipfile.ZipFile(DOCS / "media" / "MatEval-Live-Preview.zip") as archive:
             html = archive.read("MatEval-Live-Preview.html")
         script = r"""
@@ -72,13 +72,15 @@ function el(id){
   if(id==='model'&&!nodes.studio?.innerHTML)return null;
   return nodes[id]??={id,value:'',checked:false,disabled:false,children:[],options:[],dataset:{},
     classList:{toggle(){},add(){},remove(){}},style:{setProperty(){}},setAttribute(){},removeAttribute(){},
-    addEventListener(){},replaceChildren(...a){this.children=a},querySelector(){return el('stub')},
+    addEventListener(){},replaceChildren(...a){this.children=this.options=a},querySelector(){return el('stub')},
     querySelectorAll(){return []},getContext(){return null}};
 }
-const document={getElementById:el,addEventListener(){},querySelectorAll(){return []}};
+const document={documentElement:{},getElementById:el,addEventListener(){},querySelectorAll(){return []}};
+const storage=new Map();
 const ctx=vm.createContext({document,console,URL,URLSearchParams,atob,Blob,Response,DecompressionStream,
+  localStorage:{getItem:key=>storage.get(key),setItem:(key,value)=>storage.set(key,value)},
   performance,setTimeout(){},setInterval(){},clearInterval(){},clearTimeout(){},scrollTo(){},requestAnimationFrame(){},
-  Option:class{constructor(text,value){this.value=value}}});
+  Option:class{constructor(text,value){this.textContent=text;this.value=value}}});
 ctx.window=ctx;
 const run=code=>vm.runInContext(code,ctx);
 (async()=>{
@@ -97,6 +99,16 @@ const run=code=>vm.runInContext(code,ctx);
   assert.equal(el('launch').disabled,true);
   assert.equal(el('pickCrystal').hidden,true);
   assert.equal(el('pickTasks').hidden,true);
+  const toggle=()=>el('languageSwitch').onclick();
+  assert.equal(document.documentElement.lang,'ko');
+  assert.equal(el('languageSwitch').textContent,'English');
+  toggle();
+  assert.equal(document.documentElement.lang,'en');
+  assert.equal(storage.get('mateval.language'),'en');
+  assert.equal(el('languageSwitch').textContent,'한국어');
+  assert.equal(el('benchWBM').textContent,'5 tasks supported');
+  assert.match(el('formHint').textContent,/Select a benchmark/);
+  assert.equal(el('launch').disabled,true);
 
   // Capture the real load promise so assertions run after the offline data has been decoded.
   const poll=ctx.poll;
@@ -108,16 +120,41 @@ const run=code=>vm.runInContext(code,ctx);
   assert.equal(+el('nWBM').value,96);
   assert.equal(el('pickCrystal').hidden,false);
   assert.equal(el('launch').disabled,false);
+  el('nWBM').value='12';
+  const payload=run('JSON.stringify(getPlan().data)');
+  toggle();
+  assert.equal(run('JSON.stringify(getPlan().data)'),payload);
+  assert.equal(el('benchWBM').textContent,'5개 과제 지원');
+  assert.equal(run('runID'),'');
+  el('nWBM').value='96';
+  toggle();
+  assert.match(el('launch').textContent,/Open example results/);
   await el('launch').onclick();
   await pending;
   assert.equal(el('home').hidden,false);
   assert.equal(run('reportOf(wbms()[0]).n'),96);
   assert.ok(run('ready(wbms()[0])'));
+  const id=run('runID'),scores=run('JSON.stringify(reportOf(wbms()[0]).metrics)');
+  assert.match(el('exampleMenu').children.find(o=>o.value===id).textContent,/96 WBM oxides/);
+  assert.doesNotMatch(el('discoPanel').innerHTML,/[가-힣]/);
+  ctx.localStorage.setItem=()=>{throw Error('Storage denied')};
+  toggle();
+  assert.equal(run('view'),'overview');
+  assert.equal(run('runID'),id);
+  assert.equal(run('JSON.stringify(reportOf(wbms()[0]).metrics)'),scores);
+  assert.match(el('discoPanel').innerHTML,/[가-힣]/);
 
   assert.ok(el('exampleMenu').children.some(option=>option.value==='matbench'));
   el('exampleMenu').value='matbench';el('exampleMenu').onchange();
   await pending;
   assert.ok(run('mbs().length>0 && mbs().every(ready)'));
+  toggle();
+  assert.match(el('tableMain').innerHTML,/Steel yield strength/);
+  assert.doesNotMatch(el('tableMain').innerHTML,/[가-힣]/);
+  el('exampleMenu').value='extras';el('exampleMenu').onchange();
+  await pending;
+  assert.match(el('discoPanel').innerHTML,/DynaMat/);
+  assert.doesNotMatch(el('discoPanel').innerHTML,/[가-힣]/);
 })().catch(e=>{console.error(e);process.exitCode=1});
 """
         subprocess.run(["node", "-e", script], input=html, check=True, timeout=20)

@@ -68,7 +68,7 @@ for(const invalid of [{energy_compatible:false},{task:'matbench_mp_e_form'},{kin
   {metrics:{mae:10,missing_preds:256963}},{metrics:{mae:10,missing_preds:-1}}])
   assert.equal(result(10,invalid),'');
 """
-        subprocess.run(["node", "-"], input=code, text=True, check=True, timeout=15)
+        subprocess.run(["node", "-"], input=(STATIC / "locale.js").read_text(encoding="utf8") + code, text=True, check=True, timeout=15)
 
     def test_wbm_coverage_and_visible_sample_comparison(self):
         viewer = (STATIC / "viewer.js").read_text(encoding="utf8")
@@ -113,7 +113,7 @@ for(const changes of [{scope:'wbm_full',n:256963},{metrics:{f1:null}},
   {energy_compatible:false},{comparison:null},{comparison:{ranks:{}}}])
   assert.equal(sampleRankNote({...sample,...changes}),'');
 """
-        subprocess.run(["node", "-"], input=code, text=True, check=True, timeout=15)
+        subprocess.run(["node", "-"], input=(STATIC / "locale.js").read_text(encoding="utf8") + code, text=True, check=True, timeout=15)
 
     def test_metric_sort_rank_ties_and_missing_values(self):
         script = (STATIC / "dashboard.js").read_text(encoding="utf8")
@@ -135,7 +135,7 @@ for(const metric of [...boardMetrics,...publicMetrics.cps,...publicMetrics.md]){
   }
 }
 """
-        subprocess.run(["node", "-"], input=code, text=True, check=True, timeout=15)
+        subprocess.run(["node", "-"], input=(STATIC / "locale.js").read_text(encoding="utf8") + code, text=True, check=True, timeout=15)
 
     def test_comparison_separates_final_energy_from_force_and_missing_results(self):
         viewer = (STATIC / "viewer.js").read_text(encoding="utf8")
@@ -162,7 +162,7 @@ for(const result of [{failure:'FIRE'},{excluded:true},{target:null},{hull:null},
   assert.doesNotMatch(text,/예측했습니다|<b>안정|<b>불안정/);
 }
 """
-        subprocess.run(["node", "-"], input=code, text=True, check=True, timeout=15)
+        subprocess.run(["node", "-"], input=(STATIC / "locale.js").read_text(encoding="utf8") + code, text=True, check=True, timeout=15)
 
     def test_outcomes_and_missing_values(self):
         code = r"""
@@ -230,4 +230,4 @@ assert.equal($('mxResults').innerHTML.split('data-mx-row').length-1,30);
 assert.equal($('mxNext').disabled,false);
 assert.equal($('mxPager').hidden,false);
 """
-        subprocess.run(["node", "-"], input=code, text=True, check=True, timeout=15)
+        subprocess.run(["node", "-"], input=(STATIC / "locale.js").read_text(encoding="utf8") + code, text=True, check=True, timeout=15)

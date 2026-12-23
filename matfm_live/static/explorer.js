@@ -3,16 +3,19 @@
 (() => {
   'use strict';
   const size = 30;
-  const filters = [
-    ['all','전체 시료','같은 시료도 태스크별로 따로 집계합니다'],
-    ['correctMB','분류 일치','모델의 분류가 실험 또는 계산 기준과 같은 시료'],
-    ['wrongMB','분류 불일치','모델의 분류가 실험 또는 계산 기준과 다른 시료'],
-    ['large','큰 회귀 오차','태스크별 절대 오차 상위 5%'],
-    ['unrelaxed','힘 미수렴','최종 최대 힘이 수렴 기준을 충족하지 못한 물질'],
-    ['unmatched','구조 매칭 실패','예측 구조와 DFT 구조를 짝짓지 못한 물질']
-  ];
-  const labels = {...Object.fromEntries(filters.map(([id,title])=>[id,title])),
-    ...wbmLabels,correct:'판정 일치',wrong:'판정 불일치'};
+  let filters, labels, mountedEnglish;
+  onLanguageChange(() => {
+    filters = [
+      ['all',tr('전체 시료','All samples'),tr('같은 시료도 태스크별로 따로 집계합니다','Samples count separately for each task.')],
+      ['correctMB',tr('분류 일치','Correct class'),tr('모델의 분류가 실험 또는 계산 기준과 같은 시료','The model matches the measured or calculated class.')],
+      ['wrongMB',tr('분류 불일치','Wrong class'),tr('모델의 분류가 실험 또는 계산 기준과 다른 시료','The model disagrees with the measured or calculated class.')],
+      ['large',tr('큰 회귀 오차','Large regression errors'),tr('태스크별 절대 오차 상위 5%','Top 5% by absolute error within each task')],
+      ['unrelaxed',tr('힘 미수렴','Forces unconverged'),tr('최종 최대 힘이 수렴 기준을 충족하지 못한 물질','The final maximum force does not meet the convergence criterion.')],
+      ['unmatched',tr('구조 매칭 실패','Structure match failed'),tr('예측 구조와 DFT 구조를 짝짓지 못한 물질','No atom mapping between the predicted and DFT structures.')]
+    ];
+    labels = {...Object.fromEntries(filters.map(([id,title])=>[id,title])),
+      ...wbmLabels,correct:tr('판정 일치','Decision match'),wrong:tr('판정 불일치','Decision mismatch')};
+  });
   const outcomes = ['tp','tn','fp','fn'];
   const wbmFilters = new Set(['correct','wrong', ...Object.keys(wbmLabels)]);
   // Missing or excluded predictions are not genuine TN/FN model decisions.
@@ -49,10 +52,10 @@
     const showDecisions=counts.correct+counts.wrong>0||(here&&['correct','wrong',...outcomes].includes(mode));
     const notes=[];
     if(showDecisions)notes.push(esc(hullRule));
-    if(compat&&(counts.failed||counts.excluded))notes.push('표본 및 전체 채점에서 누락과 이상치는 분류 점수에만 불안정 예측으로 반영합니다. 판정 일치 및 불일치 건수에서는 제외합니다.');
-    if(counts.unscored)notes.push('비교 가능한 ΔE가 없는 시료는 안정성을 평가하지 않습니다.');
-    return `<section class="wbmOutcomes noprint" aria-label="WBM 안정성 판정 비교">
-      <div class="wbmGroups"><h3>WBM 안정성 판정 비교</h3>${showDecisions?chip('correct')+chip('wrong'):''}${extras.map(chip).join('')}</div>
+    if(compat&&(counts.failed||counts.excluded))notes.push(tr('표본 및 전체 채점에서 누락과 이상치는 분류 점수에만 불안정 예측으로 반영합니다. 판정 일치 및 불일치 건수에서는 제외합니다.','In sample and full runs, missing predictions and outliers count as unstable for classification scores only. Match and mismatch counts exclude them.'));
+    if(counts.unscored)notes.push(tr('비교 가능한 ΔE가 없는 시료는 안정성을 평가하지 않습니다.','Stability requires comparable ΔE values.'));
+    return `<section class="wbmOutcomes noprint" aria-label="${tr('WBM 안정성 판정 비교','WBM stability decisions')}">
+      <div class="wbmGroups"><h3>${tr('WBM 안정성 판정 비교','WBM stability decisions')}</h3>${showDecisions?chip('correct')+chip('wrong'):''}${extras.map(chip).join('')}</div>
       ${notes.length?'<small class="wbmNote">'+notes.join(' ')+'</small>':''}
       ${showDecisions?'<div class="wbmSegments">'+outcomes.map(card).join('')+'</div>':''}
     </section>`;
@@ -72,7 +75,7 @@
     return `<div class="outcomeSummary">
       ${decisions?group('wrong','fp','fn')+group('correct','tp','tn'):''}
       ${extras.length?'<div class="outcomeExtras">'+extras.map(k=>link(k)).join('')+'</div>':''}
-      ${!decisions&&counts.unscored?'<button class="btn" data-samples="'+ix(j)+'">물질별 구조 보기 ›</button>':''}
+      ${!decisions&&counts.unscored?'<button class="btn" data-samples="'+ix(j)+'">'+tr('물질별 구조 보기','View structures')+' ›</button>':''}
     </div>`;
   };
   window.wbmOutcomeLinks = j => {
@@ -86,6 +89,7 @@
     clearTimeout(searchTimer);
     cache = new WeakMap();
     previousOptions = signature = null;
+    mountedEnglish = undefined;
     page = 0;
     mode = 'all';
     rows = [];
@@ -134,15 +138,16 @@
   }
 
   function mount() {
+    mountedEnglish = isEnglish();
     $('explorer').innerHTML = `
-      <div class="heading"><div><h1>물질별 분석</h1></div>
-      <button class="btn" id="mxExport">필터 결과 CSV ↓</button></div>
+      <div class="heading"><div><h1>${tr('물질별 분석','Materials')}</h1></div>
+      <button class="btn" id="mxExport">${tr('필터 결과 CSV','Filtered CSV')} ↓</button></div>
       <div class="card mxPanel">
         <div class="mxControls" id="mxControls">
-          <label>태스크와 모델<select id="mxTask"></select></label>
-          <label>화학식 또는 시료 ID<input type="search" id="mxFind" class="search" placeholder="예) Fe2O3, wbm-4-26499"></label>
-          <label id="mxOrderLabel">표시 순서<select id="mxOrder"><option value="alternate">태스크별로 번갈아 보기</option><option value="group">태스크별로 모아 보기</option></select></label>
-          <button class="btn" id="mxClear">초기화</button>
+          <label>${tr('태스크와 모델','Task and model')}<select id="mxTask"></select></label>
+          <label>${tr('화학식 또는 시료 ID','Formula or sample ID')}<input type="search" id="mxFind" class="search" placeholder="${tr('예) Fe2O3, wbm-4-26499','e.g. Fe2O3, wbm-4-26499')}"></label>
+          <label id="mxOrderLabel">${tr('표시 순서','Display order')}<select id="mxOrder"><option value="alternate">${tr('태스크별로 번갈아 보기','Alternate tasks')}</option><option value="group">${tr('태스크별로 모아 보기','Group by task')}</option></select></label>
+          <button class="btn" id="mxClear">${tr('초기화','Reset')}</button>
         </div>
         <div id="mxFilters">
           <div id="mxCounts"></div>
@@ -156,19 +161,19 @@
           <span id="mxScore"></span>
         </div>
         <div class="roll" id="mxScroll">
-          <table><thead><tr><th>물질과 시료 ID</th><th>판정과 오차 방향</th>
-            <th id="mxReference">기준값</th><th id="mxPrediction">모델 예측</th><th title="태스크별로 큰 오차부터 표시">절대 오차 ↓</th><th>태스크와 모델</th><th>태스크 성능</th><th>폴드</th><th></th></tr></thead>
+          <table><thead><tr><th>${tr('물질과 시료 ID','Material and ID')}</th><th>${tr('판정과 오차 방향','Decision and error direction')}</th>
+            <th id="mxReference">${tr('기준값','Reference')}</th><th id="mxPrediction">${tr('모델 예측','Prediction')}</th><th title="${tr('태스크별로 큰 오차부터 표시','Largest errors first within each task')}">${tr('절대 오차 ↓','Absolute error ↓')}</th><th>${tr('태스크와 모델','Task and model')}</th><th>${tr('태스크 성능','Task score')}</th><th>${tr('폴드','Fold')}</th><th></th></tr></thead>
           <tbody id="mxResults"></tbody></table>
         </div>
         <div class="line mxPager" id="mxPager"><small id="mxRange"></small>
-          <div class="flex"><button class="btn" id="mxPrev">이전</button>
-            <span id="mxPage"></span><button class="btn" id="mxNext">다음</button>
+          <div class="flex"><button class="btn" id="mxPrev">${tr('이전','Previous')}</button>
+            <span id="mxPage"></span><button class="btn" id="mxNext">${tr('다음','Next')}</button>
           </div>
         </div>
-        <details class="baseNote"><summary>판정 기준</summary>
-          <p id="mxHull">힘 미수렴은 최종 최대 힘이 기준을 충족하지 못했다는 뜻입니다. 구조 매칭 실패는 DFT 구조와 모델 구조 사이의 원자 대응을 찾지 못한 경우입니다. 두 항목은 안정성 판정과 별도로 집계합니다.</p>
-          <p id="mxLarge">태스크마다 절대 오차가 가장 큰 상위 5%를 표시합니다. 기준값과 같은 오차는 포함하고 오차가 0인 시료는 제외합니다.</p>
-          <p id="mxClass">금속 또는 완전 비정질 형성 확률이 0.5를 초과하면 해당 분류(1)를 부여합니다. 절대 오차는 기준 분류(0 또는 1)와 예측 확률의 차이입니다. ROC AUC에는 확률을 그대로 사용합니다.</p>
+        <details class="baseNote"><summary>${tr('판정 기준','How to read the results')}</summary>
+          <p id="mxHull">${tr('힘 미수렴은 최종 최대 힘이 기준을 충족하지 못했다는 뜻입니다. 구조 매칭 실패는 DFT 구조와 모델 구조 사이의 원자 대응을 찾지 못한 경우입니다. 두 항목은 안정성 판정과 별도로 집계합니다.','Forces are unconverged when the final maximum force misses the threshold. Structure matching fails when no atom mapping between the DFT and model structures is found. Both counts are independent of stability.')}</p>
+          <p id="mxLarge">${tr('태스크마다 절대 오차가 가장 큰 상위 5%를 표시합니다. 기준값과 같은 오차는 포함하고 오차가 0인 시료는 제외합니다.','Large errors are the top 5% by absolute error within each task. Ties at the cutoff are included. Zero errors are excluded.')}</p>
+          <p id="mxClass">${tr('금속 또는 완전 비정질 형성 확률이 0.5를 초과하면 해당 분류(1)를 부여합니다. 절대 오차는 기준 분류(0 또는 1)와 예측 확률의 차이입니다. ROC AUC에는 확률을 그대로 사용합니다.','A probability above 0.5 predicts class 1 (metal or fully amorphous). Absolute error is the distance between the reference class (0 or 1) and the predicted probability. ROC AUC uses the original probabilities.')}</p>
         </details>
       </div>`;
     $('mxTask').onchange = $('mxOrder').onchange = () => apply(true);
@@ -197,8 +202,8 @@
       };
     }
     $('mxResults').onclick = event => {
-      const tr = event.target.closest('[data-mx-row]');
-      if (tr) drill(rows[+tr.dataset.mxRow]);
+      const row = event.target.closest('[data-mx-row]');
+      if (row) drill(rows[+row.dataset.mxRow]);
     };
     $('mxResults').onkeydown = event => {
       if (event.key === 'Enter') event.target.closest('[data-mx-row]')?.click();
@@ -206,7 +211,22 @@
   }
 
   function render() {
-    if (!$('mxTask')) mount();
+    // Rebuild the localized controls once per switch. Keep the data index,
+    // search, ordering, filters and current page across remounts.
+    let saved;
+    if (mountedEnglish !== isEnglish()) {
+      if (mountedEnglish !== undefined) {
+        saved = {task:$('mxTask').value, query:$('mxFind').value, order:$('mxOrder').value,
+          scroll:$('mxScroll').scrollLeft, notes:$('explorer').querySelector('details').open};
+      }
+      mount();
+      signature = previousOptions = null;
+      if (saved) {
+        $('mxFind').value = saved.query;
+        $('mxOrder').value = saved.order;
+        $('explorer').querySelector('details').open = saved.notes;
+      }
+    }
     const jobs = items();
     const state = JSON.stringify(jobs.map(j => [
       j.key, taskID(j), modelName(j), j.meta.checkpoint, j.meta.created, reportOf(j).status, j.folds.length,
@@ -217,12 +237,13 @@
     const menu = taskRunLabels(jobs,j=>j.meta.checkpoint||modelName(j))
       .map((label,i)=>`<option value="${i}">${esc(label)}</option>`).join('');
     if (menu !== previousOptions) {
-      const selected = $('mxTask').value;
-      $('mxTask').innerHTML = '<option value="">전체 태스크</option>'+menu;
+      const selected = saved?.task ?? $('mxTask').value;
+      $('mxTask').innerHTML = '<option value="">'+tr('전체 태스크','All tasks')+'</option>'+menu;
       $('mxTask').value = selected;
       previousOptions = menu;
     }
     apply(false);
+    if (saved) $('mxScroll').scrollLeft = saved.scroll;
   }
 
   function apply(resetPage) {
@@ -237,8 +258,8 @@
     const kinds = new Set(jobs.map(kind));
     const disc = kinds.has('discovery');
     const onlyWBM=disc&&kinds.size===1;
-    $('mxReference').textContent=onlyWBM?'DFT ΔE':jobs.length===1?mbReference(jobs[0]):'비교 기준';
-    $('mxPrediction').textContent=onlyWBM?'모델 ΔE':'모델 예측';
+    $('mxReference').textContent=onlyWBM?'DFT ΔE':jobs.length===1?mbReference(jobs[0]):tr('비교 기준','Reference');
+    $('mxPrediction').textContent=onlyWBM?tr('모델 ΔE','Model ΔE'):tr('모델 예측','Prediction');
     $('mxHull').hidden=!disc;
     $('mxLarge').hidden=!kinds.has('regression');
     $('mxClass').hidden=!kinds.has('classification');
@@ -270,7 +291,7 @@
       if (group.length) groups.push(group);
     }
     $('mxWarning').hidden = !warnings.length;
-    $('mxWarning').textContent = '채점이 끝난 시료만 표시합니다. '+warnings.join(' / ');
+    $('mxWarning').textContent = tr('채점이 끝난 시료만 표시합니다. ','Only scored samples are shown. ')+warnings.join(' / ');
     // Round-robin by rank produces a cross-task overview without comparing units.
     rows = [];
     if (groups.length===1) {
@@ -292,7 +313,7 @@
         <span>${title}</span> <b>${number(counts[id])}</b></button>`).join('');
     $('mxStability').innerHTML=disc&&(counts.done||wbmFilters.has(mode))?
       outcomePanel(counts,jobs.some(usesOfficialEnergy)):'';
-    $('mxTotal').textContent = labels[mode]+' '+number(rows.length)+'건';
+    $('mxTotal').textContent = labels[mode]+' '+number(rows.length)+tr('건','');
     $('mxExport').disabled = rows.length===0;
     draw();
   }
@@ -311,27 +332,28 @@
   function diagnosis(r) {
     if (r.group==='regression') {
       const ref=mbReference(r.job);
-      const sign = r.predicted===r.value ? ref+'과 일치' : ref+(r.predicted>r.value ? '보다 높음' : '보다 낮음');
-      return pill(sign,r.large?'warn':'neutral')+(r.large?' <small>절대 오차 상위 5%</small>':'');
+      const sign = tr(r.predicted===r.value ? ref+'과 일치' : ref+(r.predicted>r.value ? '보다 높음' : '보다 낮음'),
+        r.predicted===r.value ? 'Matches reference' : r.predicted>r.value ? 'Overprediction' : 'Underprediction');
+      return pill(sign,r.large?'warn':'neutral')+(r.large?' <small>'+tr('절대 오차 상위 5%','Top 5% by absolute error')+'</small>':'');
     }
     if (r.group==='classification') {
-      if(!r.outcome)return pill('예측 없음','neutral');
-      return pill((r.wrong?'분류 불일치':'분류 일치')+' ('+r.outcome+')',r.wrong?'warn':'');
+      if(!r.outcome)return pill(tr('예측 없음','No prediction'),'neutral');
+      return pill((r.wrong?tr('분류 불일치','Wrong class'):tr('분류 일치','Correct class'))+' ('+r.outcome+')',r.wrong?'warn':'');
     }
     const result=r.point.result;
     const items = [wbmBadge(result)];
-    if (r.unrelaxed) items.push(pill('힘 미수렴','warn'));
+    if (r.unrelaxed) items.push(pill(tr('힘 미수렴','Forces unconverged'),'warn'));
     if(result.failure){
-      if(result.converged===true)items.push(pill('힘 수렴','neutral'));
-      return items.join(' ')+'<small>'+esc(result.failure)+'</small>';
+      if(result.converged===true)items.push(pill(tr('힘 수렴','Forces converged'),'neutral'));
+      return items.join(' ')+'<small>'+esc(serverMessage(result.failure))+'</small>';
     }
-    if (r.unmatched) items.push(pill('구조 매칭 실패','warn'));
-    return items.join(' ')+`<small>구조 점수 ${fixed(result.auc)}&emsp;최대 힘 ${fixed(result.fmax??r.point.frames.at(-1)?.fmax)}&nbsp;eV/Å</small>`;
+    if (r.unmatched) items.push(pill(tr('구조 매칭 실패','Structure match failed'),'warn'));
+    return items.join(' ')+`<small>${tr('구조 점수 ','Structure score ')}${fixed(result.auc)}&emsp;${tr('최대 힘','Max. force')} ${fixed(result.fmax??r.point.frames.at(-1)?.fmax)}&nbsp;eV/Å</small>`;
   }
 
   function taskScore(job) {
     const report = reportOf(job);
-    if (!ready(job)) return pill('잠정','blue');
+    if (!ready(job)) return pill(tr('잠정','Provisional'),'blue');
     const values = report.metrics;
     if (isDiscovery(job)) {
       if(!report.energy_compatible)return 'RMSD AUC '+fixed(values.rmsd_auc,3);
@@ -351,10 +373,10 @@
       const unit=disc?'':esc(mbUnit(j));
       const ref=disc?'':mbReference(j);
       const value=disc?energy(r.value):cls?esc(mbClass(j,r.value)):fixed(r.value,4);
-      const caption=disc?'DFT 판단: '+hullName(r.value):cls?ref+' ('+Number(r.value)+')':ref+', '+unit;
+      const caption=disc?tr('DFT 판단: ','DFT: ')+hullName(r.value):cls?ref+' ('+Number(r.value)+')':ref+', '+unit;
       const prediction=disc?(r.outcome?energy(r.predicted):'—'):
         cls?(r.outcome?esc(mbClass(j,r.predicted>.5)):'—'):fixed(r.predicted,4);
-      const detail=disc?(r.outcome?'모델 판단: '+hullName(r.predicted):''):
+      const detail=disc?(r.outcome?tr('모델 판단: ','Model: ')+hullName(r.predicted):''):
         cls?esc(mbProbability(j)+' '+mbDisplayProbability(r.predicted)):unit;
       return `<tr tabindex="0" class="pick" data-mx-row="${start+i}">
         <td><b>${sub(r.point.name)}</b><small>${esc(r.point.id)}</small></td>
@@ -365,10 +387,10 @@
         <td>${esc(taskName(j))}<small>#${ix(j)+1} ${esc(j.meta.checkpoint || modelName(j))}</small></td>
         <td>${taskScore(j)}</td>
         <td>${r.fold==null?'—':+r.fold}</td><td aria-hidden="true">›</td></tr>`;
-    }).join('') || '<tr><td class="mxEmpty" colspan="9">조건에 맞는 시료가 없습니다. 검색어와 필터, 평가 진행 상태를 확인하세요.</td></tr>';
+    }).join('') || '<tr><td class="mxEmpty" colspan="9">'+tr('조건에 맞는 시료가 없습니다. 검색어와 필터, 평가 진행 상태를 확인하세요.','No matching samples. Check the search, filters and run status.')+'</td></tr>';
     $('mxPage').textContent = number(page+1)+' / '+number(totalPages);
     $('mxPager').hidden=totalPages===1;
-    $('mxRange').textContent = rows.length ? number(start+1)+'–'+number(end)+' / '+number(rows.length)+'건' : '0건';
+    $('mxRange').textContent = rows.length ? number(start+1)+'–'+number(end)+' / '+number(rows.length)+tr('건','') : tr('0건','0');
     $('mxPrev').disabled = !page;
     $('mxNext').disabled = page+1>=totalPages;
   }

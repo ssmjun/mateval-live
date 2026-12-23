@@ -80,4 +80,4 @@ assert.equal(mbDisplayProbability(0.5),'0.500');
 """
         registry = {name: [unit, name in CLASSIFICATION] for name, (unit, _, _) in TASKS.items()}
         code = targets + "\n" + detail + "\nconst registry=" + json.dumps(registry) + ";\n" + checks
-        subprocess.run(["node", "-"], input=code, text=True, timeout=15, check=True)
+        subprocess.run(["node", "-"], input=(STATIC / "locale.js").read_text(encoding="utf8") + code, text=True, timeout=15, check=True)

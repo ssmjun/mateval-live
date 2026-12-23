@@ -46,7 +46,7 @@ def page(events, live=False, reports=None, reference=None):
     from .ranking import public_boards
     template = (STATIC / "index.html").read_text(encoding="utf-8")
     for filename in ("mbviz.css", "discovery.css", "discovery.js", "style.css", "dark.css",
-                     "crystal.js", "targets.js", "viewer.js", "diagnostics.js", "dashboard.js",
+                     "locale.js", "language-switch.js", "crystal.js", "targets.js", "viewer.js", "diagnostics.js", "dashboard.js",
                      "dashboard.css", "explorer.css", "studio.css", "launcher.js", "flow.js",
                      "explorer.js", "analysis.css", "forecast.js", "weakness.js", "analysis.js"):
         template = template.replace("%%" + filename + "%%",

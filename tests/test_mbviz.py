@@ -41,5 +41,5 @@ assert.deepEqual(grouped.bins,[1,0,0,0,1,1,1,2,0,0,0,1,1]);
 assert.equal(mbGroups([{pred:5,y:5}],false).bins[6],1);
 assert.equal(mbGroups([],false).limit,0);
 """
-        subprocess.run(["node", "-"], input=(STATIC / "targets.js").read_text(encoding="utf8")
+        subprocess.run(["node", "-"], input=(STATIC / "locale.js").read_text(encoding="utf8") + (STATIC / "targets.js").read_text(encoding="utf8")
                        + "\n" + detail + "\n" + checks, text=True, timeout=15, check=True)

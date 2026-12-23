@@ -24,7 +24,7 @@ function append(j,hull,fields={},energy_convention='mp2020'){
           {job,id,type:'result',target:0,hull,converged:true,...fields}]);
 }
 """ + case
-        subprocess.run(["node", "-"], input=code, text=True, check=True, timeout=12)
+        subprocess.run(["node", "-"], input=(STATIC / "locale.js").read_text(encoding="utf8") + code, text=True, check=True, timeout=12)
 
     def test_empirical_scenarios_and_target(self):
         self.check_js(r"""

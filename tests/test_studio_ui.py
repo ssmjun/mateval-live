@@ -8,12 +8,36 @@ STATIC = Path(__file__).resolve().parents[1] / "matfm_live" / "static"
 
 
 def check_js(source):
-    subprocess.run(["node", "-"], input="const assert=require('node:assert/strict');\n"+source,
+    subprocess.run(["node", "-"], input=(STATIC / "locale.js").read_text(encoding="utf8") + "const assert=require('node:assert/strict');\n"+source,
                    text=True, check=True, cwd=STATIC.parents[1])
 
 
 @unittest.skipUnless(shutil.which("node"), "Node.js is optional")
 class StudioUI(unittest.TestCase):
+    def test_language_preference_and_static_controls(self):
+        check_js(r"""
+const label={nodeType:3,data:'평가 결과 '},icon={nodeType:1};
+const nav={childNodes:[icon,label],dataset:{en:'Results',enLabel:'Results tab'},
+  hasAttribute:k=>k==='data-en',getAttribute:k=>'결과 탭',setAttribute(k,v){this[k]=v}};
+bindLanguage({querySelectorAll:()=>[nav]});
+assert.equal(label.data,'평가 결과 ');
+setLanguage('en');
+assert.equal(label.data,'Results ');
+assert.equal(nav['aria-label'],'Results tab');
+assert.equal(nav.childNodes[0],icon);
+assert.equal(serverMessage('연구실 모델'), '연구실 모델');
+assert.equal(serverMessage('기록 검증 실패, WBM ID 불일치'), 'Log verification failed. WBM ID mismatch');
+setLanguage('ko');
+assert.equal(label.data,'평가 결과 ');
+assert.equal(nav['aria-label'],'결과 탭');
+""")
+        locale = (STATIC / "locale.js").read_text(encoding="utf8")
+        for getter, expected in (("return 'en'", "en"), ("return 'invalid'", "ko"),
+                                 ("throw Error('denied')", "ko")):
+            script = ("globalThis.localStorage={getItem(){" + getter + "}};\n" + locale +
+                      f"\nrequire('node:assert/strict').equal(language,'{expected}')")
+            subprocess.run(["node", "-"], input=script, text=True, check=True, timeout=10)
+
     def test_benchmark_settings_belong_to_the_selected_suite(self):
         launcher = (STATIC / "launcher.js").read_text(encoding="utf8")
         check_js("const setInterval=()=>{};\n" + launcher + r"""
@@ -24,7 +48,7 @@ const config={tasks:['matbench_steels'],models:[
   {id:'both',label:'Both',suites:['discovery','matbench']},
   {id:'baseline',label:'ExtraTrees',suites:['matbench']}
 ]};
-const task={value:config.tasks[0]};
+const task={value:config.tasks[0],nextElementSibling:{}};
 $('taskSet').querySelectorAll=selector=>selector.includes(':checked')&&!task.checked?[]:[task];
 const mbTarget=()=>null;
 historySetup=dropSetup=linkSetup=()=>{};
@@ -58,6 +82,14 @@ check('auto',true,true);
 assert.equal(getPlan().data.discovery_tasks,'all');
 assert.equal($('benchWBM').textContent,'5개 과제 지원');
 assert.equal(getPlan().data.md_steps,60);
+const before=JSON.stringify(getPlan().data);
+setLanguage('en');
+assert.equal($('benchWBM').textContent,'5 tasks supported');
+assert.equal($('launch').textContent,'Evaluate all 256,963 materials →');
+assert.match($('planList').innerHTML,/Measure MD speed/);
+assert.equal(JSON.stringify(getPlan().data),before);
+setLanguage('ko');
+assert.equal(JSON.stringify(getPlan().data),before);
 $('enableWBM').checked=false;
 check('matbench',false,true);
 assert.equal(getPlan().data.discovery_tasks,'wbm');

@@ -1,5 +1,7 @@
 # MatEval Live
 
+[Read the English version →](https://github.com/ssmjun/matfm-live/tree/english)
+
 Matbench와 Matbench Discovery에서 소재 모델을 직접 평가하고 진행 상황을 실시간으로 확인하세요. 평가가 끝나면 체크포인트를 바꿨을 때 어떤 물질의 안정성 판정이 달라졌는지 비교할 수 있어요.
 
 **[설치 없이 보기 · HTML 데모 내려받기 (ZIP)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Live-Preview.zip)**
@@ -14,7 +16,7 @@ Matbench와 Matbench Discovery에서 소재 모델을 직접 평가하고 진행
 
 데모와 첫 실험에서는 머신러닝 기반 원자 간 퍼텐셜(MLIP)의 예로 **CHGNet 0.3.0**을 사용하며, Studio에서는 다른 MLIP나 직접 학습한 모델의 체크포인트로도 평가할 수 있어요.
 
-HTML 데모는 저장된 결과를 보여 줘요. 직접 평가하려면 Studio를 실행하세요.
+HTML 데모에서는 저장된 결과를 보고, Studio에서는 직접 평가할 수 있어요. 두 화면 모두 오른쪽 위 **English** 버튼으로 언어를 바꿀 수 있어요.
 
 ### Studio 열기
 

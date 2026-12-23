@@ -1,14 +1,18 @@
 // Descriptive slices of one audited task. Keep only group totals and three examples,
 // even when a full WBM run contains hundreds of thousands of structures.
 'use strict';
-const weaknessCache = new WeakMap();
+const weaknessByLanguage = {ko:new WeakMap(),en:new WeakMap()};
 function weaknessAnalysis(j) {
   if (!ready(j)) return null;
+  const weaknessCache = weaknessByLanguage[tr('ko','en')];
   if (weaknessCache.has(j)) return weaknessCache.get(j);
   const wbm = isDiscovery(j), cls = !wbm && !!mbTarget(j)?.classes;
   const unit = wbm ? 'meV/atom' : mbUnit(j);
   const groups = new Map(), elements = new Map(), structures = new Map(), folds = new Map();
   const first = [];
+  const overall = tr('전체','All samples');
+  const converged = tr('힘 수렴','Forces converged'), unconverged = tr('힘 미수렴','Forces unconverged');
+  const inside = tr('경계 안','Near boundary'), outside = tr('경계 밖','Away from boundary');
   let skipped = 0;
 
   function record(point, fold, error, wrong) {
@@ -19,22 +23,22 @@ function weaknessAnalysis(j) {
       g.sum += error;
       if (wrong) g.misses++;
     }
-    add(groups, '전체');
+    add(groups, overall);
     if (wbm) {
       const r = point.result;
-      if (typeof r.converged === 'boolean') add(groups, r.converged ? '힘 수렴' : '힘 미수렴');
-      add(groups, Math.abs(r.target) <= 20 ? '경계 안' : '경계 밖');
+      if (typeof r.converged === 'boolean') add(groups, r.converged ? converged : unconverged);
+      add(groups, Math.abs(r.target) <= 20 ? inside : outside);
       // WBM stores [initial, DFT, predicted, operation change] at symprec 1e-2 first.
       const sg = r.symmetry?.[0]?.[1];
-      if (Number.isInteger(sg) && sg >= 1 && sg <= 230) add(structures, 'DFT 공간군 '+sg);
+      if (Number.isInteger(sg) && sg >= 1 && sg <= 230) add(structures, tr('DFT 공간군 ','DFT space group ')+sg);
     } else {
-      add(folds, fold+'번 폴드');
+      add(folds, tr(fold+'번 폴드','Fold '+fold));
     }
     // Full runs omit atom arrays beyond the captured trajectories.
     const atoms = Array.isArray(point.symbols) && point.symbols.length
       ? point.symbols : String(point.name || '').match(/[A-Z][a-z]?/g);
     if (atoms) for (const symbol of new Set(atoms)) {
-      if (/^[A-Z][a-z]?$/.test(symbol)) add(elements, symbol+' 포함');
+      if (/^[A-Z][a-z]?$/.test(symbol)) add(elements, tr(symbol+' 포함','Contains '+symbol));
     }
     if (point.id == null || (cls ? !wrong : error === 0)) return;
     // Prioritize disagreements, then the largest absolute errors.
@@ -57,20 +61,20 @@ function weaknessAnalysis(j) {
       record(p, f.fold, Math.abs(p.pred-p.y), cls && (p.pred > .5) !== !!p.y);
     }
   }
-  const all = groups.get('전체');
+  const all = groups.get(overall);
   if (!all) {
-    const result = {summary:'비교 가능한 예측이 없어요.', html:''};
+    const result = {summary:tr('비교 가능한 예측이 없어요.','No comparable predictions.'), html:''};
     weaknessCache.set(j,result);
     return result;
   }
   const rows = [all], score = g => (cls ? g.misses : g.sum) / g.n;
   const fmt = v => v > 0 && v < .01 ? v.toPrecision(2) : fixed(v,2);
-  const metric = g => cls ? '오분류율 '+fixed(score(g)*100,1)+'%' : 'MAE '+fmt(score(g))+' '+unit;
+  const metric = g => cls ? tr('오분류율 ','Misclassification rate ')+fixed(score(g)*100,1)+'%' : 'MAE '+fmt(score(g))+' '+unit;
   function pair(a,b) {
     if (groups.get(a)?.n >= 5 && groups.get(b)?.n >= 5) rows.push(groups.get(a), groups.get(b));
   }
-  pair('힘 수렴','힘 미수렴');
-  pair('경계 안','경계 밖');
+  pair(converged,unconverged);
+  pair(inside,outside);
   for (const map of [folds, elements, structures]) {
     let peak = all;
     for (const g of map.values()) {
@@ -79,30 +83,33 @@ function weaknessAnalysis(j) {
     if (metric(peak) !== metric(all)) rows.push(peak);
   }
   const worst = rows.reduce((a,b) => score(a) >= score(b) || metric(a) === metric(b) ? a : b);
-  const near = groups.get('경계 안');
+  const near = groups.get(inside);
   const summary = rows.includes(near) && all.misses >= 2 && near.misses === all.misses
-    ? '판정이 다른 '+number(all.misses)+'개 모두 안정성 경계 안에 있어요.'
-    : worst.label+' '+number(worst.n)+'개 · '+metric(worst);
+    ? tr('판정이 다른 '+number(all.misses)+'개 모두 안정성 경계 안에 있어요.',
+        'All '+number(all.misses)+' mismatches are near the stability boundary.')
+    : worst.label+tr(' '+number(worst.n)+'개',' ('+number(worst.n)+')')+' · '+metric(worst);
   const notes = [];
-  if (skipped) notes.push('비교할 수 없는 예측 '+number(skipped)+'개는 제외했어요.');
-  if (!wbm) notes.push('전체 값은 모든 폴드의 시료를 합쳐 계산했어요.');
-  if (rows.includes(near)) notes.push('경계 안은 DFT |ΔE| ≤ 20 meV/atom입니다.');
-  notes.push('집단과 나머지 시료가 각각 5개 이상일 때 비교해요.');
+  if (skipped) notes.push(tr('비교할 수 없는 예측 '+number(skipped)+'개는 제외했어요.','Predictions excluded from comparison: '+number(skipped)+'.'));
+  if (!wbm) notes.push(tr('전체 값은 모든 폴드의 시료를 합쳐 계산했어요.','Overall metrics pool samples from all folds.'));
+  if (rows.includes(near)) notes.push(tr('경계 안은 DFT |ΔE| ≤ 20 meV/atom입니다.','Near the boundary means DFT |ΔE| ≤ 20 meV/atom.'));
+  notes.push(tr('집단과 나머지 시료가 각각 5개 이상일 때 비교해요.','Comparisons require at least five samples both inside and outside each group.'));
   if (rows.some(g => elements.has(g.label) || structures.has(g.label) || folds.has(g.label)))
-    notes.push((wbm ? '원소·공간군' : '원소·폴드')+'별로 전체보다 '+(cls ? '오분류율이' : 'MAE가')+' 높은 집단 중 최댓값만 보여요.');
+    notes.push(tr((wbm ? '원소·공간군' : '원소·폴드')+'별로 전체보다 '+(cls ? '오분류율이' : 'MAE가')+' 높은 집단 중 최댓값만 보여요.',
+      'For each grouping by element or '+(wbm ? 'space group' : 'fold')+', only the highest '+
+      (cls ? 'misclassification rate' : 'MAE')+' above the overall average is shown.'));
   const links = first.map(x => {
     const fold = x.fold == null ? '' : ' data-fold="'+esc(x.fold)+'"';
-    const reason = x.wrong ? '불일치' : '오차 '+fmt(x.error);
+    const reason = x.wrong ? tr('불일치','Mismatch') : tr('오차 ','Error ')+fmt(x.error);
     return `<button type="button" class="jump" data-inspect="${esc(x.id)}"${fold}>${esc(x.id)} (${reason})</button>`;
   });
-  const html = `<div class="roll"><table aria-label="집단별 예측 오차">
-    <thead><tr><th>집단</th><th>시료 수</th>${cls ? '' : '<th>MAE ('+esc(unit)+')</th>'}
-    ${wbm || cls ? '<th>판정 불일치</th>' : ''}</tr></thead>
+  const html = `<div class="roll"><table aria-label="${tr('집단별 예측 오차','Prediction error by group')}">
+    <thead><tr><th>${tr('집단','Group')}</th><th>${tr('시료 수','Samples')}</th>${cls ? '' : '<th>MAE ('+esc(unit)+')</th>'}
+    ${wbm || cls ? '<th>'+tr('판정 불일치','Decision mismatch')+'</th>' : ''}</tr></thead>
     <tbody>${rows.map(g => `<tr><td>${esc(g.label)}</td><td>${number(g.n)}</td>
       ${cls ? '' : '<td>'+fmt(score(g))+'</td>'}
-      ${wbm || cls ? '<td>'+number(g.misses)+'개 ('+fixed(100*g.misses/g.n,1)+'%)</td>' : ''}</tr>`).join('')}</tbody>
+      ${wbm || cls ? '<td>'+number(g.misses)+tr('개 (',' (')+fixed(100*g.misses/g.n,1)+'%)</td>' : ''}</tr>`).join('')}</tbody>
     </table></div><p class="muted">${notes.join(' ')}</p>
-    ${links.length ? '<p>먼저 확인할 시료　'+links.join(' · ')+'</p>' : ''}`;
+    ${links.length ? '<p>'+tr('먼저 확인할 시료','Samples to inspect')+'　'+links.join(' · ')+'</p>' : ''}`;
   const result = {summary,html};
   weaknessCache.set(j, result);
   return result;

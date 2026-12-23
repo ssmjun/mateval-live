@@ -6,6 +6,7 @@ const analysisPanel=(()=>{
   const picker=$('analysisTask'),modes=$('analysisModes'),live=$('forecastPanel');
   const prefs=new Map();
   let job,mode='weak',status='',revision=0,pair=null,forecastJob;
+  let renderedEnglish, comparisonRequest;
   const currentTask=()=>taskID(job);
   const goalsFor=task=>{
     if(!prefs.has(task)){
@@ -25,9 +26,9 @@ const analysisPanel=(()=>{
   };
   const canCompare=()=>studio&&!extra.demo&&!fetching&&status==='complete';
   const definitions=j=>isDiscovery(j)?
-    [['mae','MAE (meV/atom 이하)'],['f1','F1 (이상)',1],['convergence','힘 수렴률 (% 이상)',100]]:
-    kind(j)==='classification'?[['rocauc','ROC AUC (이상)',1],['f1','F1 (이상)',1]]:
-      [['mae','MAE ('+mbUnit(j)+' 이하)']];
+    [['mae',tr('MAE (meV/atom 이하)','Maximum MAE (meV/atom)')],['f1',tr('F1 (이상)','Minimum F1'),1],['convergence',tr('힘 수렴률 (% 이상)','Minimum force convergence (%)'),100]]:
+    kind(j)==='classification'?[['rocauc',tr('ROC AUC (이상)','Minimum ROC AUC'),1],['f1',tr('F1 (이상)','Minimum F1'),1]]:
+      [['mae',tr('MAE ('+mbUnit(j)+' 이하)','Maximum MAE ('+mbUnit(j)+')')]];
 
   function renderGoals(){
     const task=currentTask(),goals=goalsFor(task),metrics=reportOf(job).metrics;
@@ -35,14 +36,14 @@ const analysisPanel=(()=>{
       const goal=goals[k],raw=metrics[k],value=k==='convergence'?raw*100:raw;
       const valid=Number.isFinite(goal)&&goal>=0&&(max==null||goal<=max);
       const ok=k==='mae'?value<=goal:value>=goal;
-      const result=!Number.isFinite(raw)?'미평가':metricVal(k,raw)+
-        (valid?' '+pill(ok?'달성':'미달',ok?'':'warn'):'');
+      const result=!Number.isFinite(raw)?tr('미평가','Not evaluated'):metricVal(k,raw)+
+        (valid?' '+pill(ok?tr('달성','Met'):tr('미달','Missed'),ok?'':'warn'):'');
       return `<label>${esc(label)}<input type="number" step="any" min="0" ${max?'max="'+max+'"':''}
-        name="${k}" value="${valid?goal:''}" placeholder="미설정"><span>${result}</span></label>`;
+        name="${k}" value="${valid?goal:''}" placeholder="${tr('미설정','Not set')}"><span>${result}</span></label>`;
     });
     body.innerHTML=`<form class="goalForm" id="saveGoals">${controls.join('')}
-      <button class="btn primary" type="submit">저장</button></form>
-      <p class="muted">빈칸으로 저장하면 해당 목표가 해제돼요. 목표는 이 브라우저의 같은 주소에서 과제별로 적용돼요.</p>
+      <button class="btn primary" type="submit">${tr('저장','Save')}</button></form>
+      <p class="muted">${tr('빈칸으로 저장하면 해당 목표가 해제돼요. 목표는 이 브라우저의 같은 주소에서 과제별로 적용돼요.','To clear a goal, leave it blank and save. Goals apply per task in this browser at this address.')}</p>
       <p role="status" id="goalStatus"></p>`;
     $('saveGoals').onsubmit=e=>{
       e.preventDefault();
@@ -53,7 +54,7 @@ const analysisPanel=(()=>{
       }
       const stored=save(task);
       renderGoals();
-      $('goalStatus').textContent=stored?'목표를 저장했어요.':'이 화면에서만 적용했어요. 브라우저 저장소를 사용할 수 없습니다.';
+      $('goalStatus').textContent=stored?tr('목표를 저장했어요.','Goals saved.'):tr('이 화면에서만 적용했어요. 브라우저 저장소를 사용할 수 없습니다.','Goals apply to this page only. Browser storage is unavailable.');
       if(isDiscovery(job))overview();
     };
   }
@@ -69,7 +70,7 @@ const analysisPanel=(()=>{
     }
     $('forecastLine').textContent=[data.summary,data.warning].filter(Boolean).join(' · ');
     $('forecastLine').classList.toggle('hasWarning',!!data.warning);
-    $('forecastNote').textContent=data.detail||'최종 점수는 평가가 끝난 뒤 확인하세요.';
+    $('forecastNote').textContent=data.detail||tr('최종 점수는 평가가 끝난 뒤 확인하세요.','Final scores will appear when the run ends.');
     $('forecastForm').hidden=!data.detail;
   }
   $('forecastForm').onsubmit=e=>{
@@ -92,16 +93,16 @@ const analysisPanel=(()=>{
 
   function scoreTable(metrics,unit){
     const rows=Object.entries(metrics).map(([k,{baseline,current,delta}])=>{
-      const label=({elapsed_s:'시간 (초) ↓',rmse:'RMSE ↓'})[k]||mLabels[k]||k;
+      const label=({elapsed_s:tr('시간 (초) ↓','Runtime (s) ↓'),rmse:'RMSE ↓'})[k]||mLabels[k]||k;
       const suffix=(k==='mae'||k==='rmse')&&unit?' ('+esc(unit)+')':'';
       const better=delta!==0&&(lower(k)?delta<0:delta>0);
       const text=k==='convergence'?fixed(delta*100,2)+'%p':metricVal(k,delta);
       const diff=delta!==0&&parseFloat(text)===0?
         (k==='convergence'?(100*delta).toExponential(2)+'%p':delta.toExponential(2)):text;
       return `<tr><td>${esc(label)}${suffix}</td><td>${metricVal(k,baseline)}</td><td>${metricVal(k,current)}</td>
-        <td class="${delta===0?'':better?'gain':'loss'}">${delta>0?'+':''}${diff} ${delta===0?'동일':better?'개선':'악화'}</td></tr>`;
+        <td class="${delta===0?'':better?'gain':'loss'}">${delta>0?'+':''}${diff} ${delta===0?tr('동일','Unchanged'):better?tr('개선','Improved'):tr('악화','Worse')}</td></tr>`;
     });
-    return `<div class="roll"><table aria-label="모델별 지표 비교"><thead><tr><th>지표</th><th>기준</th><th>현재</th><th>변화</th>
+    return `<div class="roll"><table aria-label="${tr('모델별 지표 비교','Model comparison')}"><thead><tr><th>${tr('지표','Metric')}</th><th>${tr('기준','Baseline')}</th><th>${tr('현재','Current')}</th><th>${tr('변화','Change')}</th>
       </tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
   }
   function showPublic(board,model){
@@ -114,8 +115,8 @@ const analysisPanel=(()=>{
         metrics[key==='score'?'f1':key]={baseline,current,delta:current-baseline};
       }
     }
-    return `<p class="muted">${esc(board.caption)} · ${esc(board.date)} 기준. 공개 모델의 최적화 조건은 다를 수 있어요. 집계 점수만 비교합니다.</p>`+
-      (Object.keys(metrics).length?scoreTable(metrics,'meV/atom'):'공통 지표가 없습니다.');
+    return `<p class="muted">${esc(board.caption)} · ${esc(board.date)}${tr(' 기준. 공개 모델의 최적화 조건은 다를 수 있어요. 집계 점수만 비교합니다.','. Public models may use different relaxation settings. Only aggregate scores are compared.')}</p>`+
+      (Object.keys(metrics).length?scoreTable(metrics,'meV/atom'):tr('공통 지표가 없습니다.','No shared metrics.'));
   }
 
   function framePair(id){
@@ -127,7 +128,7 @@ const analysisPanel=(()=>{
     const frames=framePair(id);
     if(!frames)return;
     const dialog=$('pairDialog');
-    $('pairTitle').textContent=id+' · 최종 구조';
+    $('pairTitle').textContent=id+tr(' · 최종 구조',' · Final structures');
     dialog.showModal();
     const viewers=['baselineFrame','currentFrame'].map((name,i)=>{
       const v=crystalViewer($(name));v.draw(frames[i]);return v;
@@ -135,31 +136,31 @@ const analysisPanel=(()=>{
     dialog.onclose=()=>viewers.forEach(v=>v.destroy());
   }
   function changes(data){
-    const labels={regressed:'새로 틀린 시료',fixed:'새로 맞힌 시료',worsened:'오차 증가',improved:'오차 감소'};
+    const labels={regressed:tr('새로 틀린 시료','Newly incorrect'),fixed:tr('새로 맞힌 시료','Newly correct'),worsened:tr('오차 증가','Larger error'),improved:tr('오차 감소','Smaller error')};
     const cls=kind(job)==='classification';
     const format=x=>isDiscovery(job)?signed(x):fixed(x,4);
     const cases=Object.keys(labels).filter(k=>data[k]).map(k=>{
       const rows=data.examples[k].map(row=>{
         const id=esc(row.id);
         const inspect=`<button class="jump" data-inspect="${id}" data-fold="${esc(row.fold)}">${id}</button>`;
-        const structure=isDiscovery(job)&&framePair(row.id)?` <button class="jump" data-pair="${id}">구조 비교</button>`:'';
+        const structure=isDiscovery(job)&&framePair(row.id)?` <button class="jump" data-pair="${id}">${tr('구조 비교','Compare structures')}</button>`:'';
         return `<tr><td>${inspect}${structure}</td><td>${format(row.target)}</td><td>${format(row.baseline)}</td><td>${format(row.current)}</td></tr>`;
       });
-      return `<details><summary>${labels[k]} ${number(data[k])}개</summary>
-        <div class="roll"><table><thead><tr><th>시료</th><th>${isDiscovery(job)?'DFT':'정답'}</th><th>기준</th><th>현재</th></tr></thead>
+      return `<details><summary>${labels[k]} ${number(data[k])}${tr('개','')}</summary>
+        <div class="roll"><table><thead><tr><th>${tr('시료','Sample')}</th><th>${isDiscovery(job)?'DFT':tr('정답','Reference')}</th><th>${tr('기준','Baseline')}</th><th>${tr('현재','Current')}</th></tr></thead>
         <tbody>${rows.join('')}</tbody></table></div></details>`;
     });
     return cases.length?`<div class="analysisCases">${cases.join('')}</div>
-      <p class="muted">절대 오차 변화가 큰 순서로 각 5개까지 표시해요. ${cls?'분류 예측은 양성 확률입니다.':'단위는 '+esc(data.unit)+'입니다.'}
-      시료를 누르면 현재 실행의 상세 결과가 열립니다.</p>`:'<p>유효한 시료의 판정과 절대 오차에 변화가 없어요.</p>';
+      <p class="muted">${tr('절대 오차 변화가 큰 순서로 각 5개까지 표시해요.','Each group shows up to five samples with the largest changes in absolute error.')} ${cls?tr('분류 예측은 양성 확률입니다.','Classification predictions are positive-class probabilities.'):tr('단위는 '+esc(data.unit)+'입니다.','Unit: '+esc(data.unit)+'.')}
+      ${tr('시료를 누르면 현재 실행의 상세 결과가 열립니다.','Click a sample for details from the current run.')}</p>`:'<p>'+tr('유효한 시료의 판정과 절대 오차에 변화가 없어요.','No changes in decisions or absolute errors for valid samples.')+'</p>';
   }
 
-  function renderComparison(){
+  function renderComparison(restore){
     const task=currentTask(),board=boardFor(job),goals=goalsFor(task);
     const options=new Map(),pub=new Map(),local=canCompare();
     if(local){
-      options.set('previous','직전 실행 · 같은 평가 조건');
-      options.set('best','이전 최고 기록 · '+(kind(job)==='classification'?'ROC AUC':'MAE'));
+      options.set('previous',tr('직전 실행 · 같은 평가 조건','Previous run · Same conditions'));
+      options.set('best',tr('이전 최고 기록 · ','Previous best · ')+(kind(job)==='classification'?'ROC AUC':'MAE'));
       for(const r of config.runs){
         if(r.status!=='complete'||r.id===runID)continue;
         if(isDiscovery(job)?r.suite==='matbench':r.suite==='discovery'||r.tasks?.length&&!r.tasks.includes(task))continue;
@@ -168,25 +169,25 @@ const analysisPanel=(()=>{
     }
     for(const row of board?.rows||[])if(!row.current){
       const id='public:'+(row.key||row.name);
-      pub.set(id,row);options.set(id,'공개 · '+row.name);
+      pub.set(id,row);options.set(id,tr('공개 · ','Public · ')+row.name);
     }
     if(!options.size){
-      body.textContent='같은 조건의 완료 기록이 두 개 있으면 Studio에서 비교할 수 있어요.';
+      body.textContent=tr('같은 조건의 완료 기록이 두 개 있으면 Studio에서 비교할 수 있어요.','Complete two runs under the same conditions to compare them in Studio.');
       return;
     }
     const pin=goals.pin;
-    body.innerHTML=`<div class="analysisTools"><label>비교 기준
+    body.innerHTML=`<div class="analysisTools"><label>${tr('비교 기준','Baseline')}
       <select id="baselineChoice">${Array.from(options,([id,label])=>option(id,label)).join('')}</select></label>
-      <button class="btn" id="pinChoice" hidden>기준 고정</button>
-      ${local?'<button class="jump" id="pinCurrent">현재 실행을 기준으로 고정</button>':''}
-      <button class="jump" id="unpinChoice" ${pin?'':'hidden'}>고정 해제</button></div>
+      <button class="btn" id="pinChoice" hidden>${tr('기준 고정','Pin baseline')}</button>
+      ${local?'<button class="jump" id="pinCurrent">'+tr('현재 실행을 기준으로 고정','Pin current run as baseline')+'</button>':''}
+      <button class="jump" id="unpinChoice" ${pin?'':'hidden'}>${tr('고정 해제','Unpin')}</button></div>
       <div id="pairReport" role="status"></div>`;
     const select=$('baselineChoice'),report=$('pairReport'),pinButton=$('pinChoice');
     const setPin=id=>{
       goals.pin=id;
       const stored=save(task);
       $('unpinChoice').hidden=false;
-      if(!stored)$('unpinChoice').textContent='이 화면에서만 고정됨 · 해제';
+      if(!stored)$('unpinChoice').textContent=tr('이 화면에서만 고정됨 · 해제','Pinned on this page only · Unpin');
     };
     if(local){
       $('pinCurrent').hidden=pin===runID;
@@ -194,7 +195,7 @@ const analysisPanel=(()=>{
     }
     const lock=id=>{
       pinButton.hidden=false;
-      pinButton.textContent=goals.pin===id?'기준 고정됨':'이 기준 고정';
+      pinButton.textContent=goals.pin===id?tr('기준 고정됨','Baseline pinned'):tr('이 기준 고정','Pin baseline');
       pinButton.disabled=goals.pin===id;
       pinButton.onclick=()=>{
         setPin(id);lock(id);
@@ -202,9 +203,9 @@ const analysisPanel=(()=>{
       };
     };
     $('unpinChoice').onclick=()=>{delete goals.pin;save(task);renderComparison()};
-    async function compare(){
+    async function compare(previous){
       const token=++revision,baseline=select.value,current=runID;
-      pair=null;pinButton.hidden=true;
+      pair=null;comparisonRequest=null;pinButton.hidden=true;
       if(fetching||!ready(job))return;
       if(pub.has(baseline)){
         report.innerHTML=showPublic(board,pub.get(baseline));
@@ -213,40 +214,47 @@ const analysisPanel=(()=>{
       if(!canCompare())return;
       if((baseline==='previous'||baseline==='best')&&
           !config.runs.some(r=>r.id!==current&&r.status==='complete')){
-        report.textContent='아직 비교할 실행이 없어요. 현재 실행을 기준으로 고정하고 다음 평가를 마친 뒤 비교해 보세요.';
+        report.textContent=tr('아직 비교할 실행이 없어요. 현재 실행을 기준으로 고정하고 다음 평가를 마친 뒤 비교해 보세요.','No earlier runs to compare. Pin this run as the baseline for your next evaluation.');
         return;
       }
-      report.textContent='같은 물질과 평가 조건인지 확인하고 있어요…';
+      report.textContent=tr('같은 물질과 평가 조건인지 확인하고 있어요…','Checking that materials and evaluation conditions match…');
       try{
-        const result=await callAPI('compare',{current,baseline,task});
+        // Reuse the same verified result or pending request when changing languages.
+        comparisonRequest=previous?.request||callAPI('compare',{current,baseline,task});
+        const result=await comparisonRequest;
         if(token!==revision||current!==runID||!canCompare())return;
-        if(result.current_id!==current||result.task!==task)throw Error('실행 기록이 바뀌었습니다. 다시 선택하세요.');
+        if(result.current_id!==current||result.task!==task)throw Error(tr('실행 기록이 바뀌었습니다. 다시 선택하세요.','The run history changed. Select a run again.'));
         pair=result;
-        const missing=result.missing?' · 공통 누락 '+number(result.missing)+'개':'';
-        report.innerHTML=`<p><b>${esc(runName(result.baseline_id))}</b> 기준 · 공통 유효 시료 ${number(result.paired)}개${missing}</p>`+
+        const missing=result.missing?tr(' · 공통 누락 '+number(result.missing)+'개',' · Missing in both: '+number(result.missing)):'';
+        report.innerHTML=`<p><b>${esc(runName(result.baseline_id))}</b>${tr(' 기준 · 공통 유효 시료 ',' · Valid samples in both runs: ')}${number(result.paired)}${tr('개','')}${missing}</p>`+
           scoreTable(result.metrics,result.unit)+changes(result);
         lock(result.baseline_id);
+        if(previous?.expanded)report.querySelectorAll('details').forEach((el,i)=>{el.open=!!previous.expanded[i]});
       }catch(e){
-        if(token===revision)report.textContent=e.message;
+        if(token===revision)report.textContent=serverMessage(e.message);
       }
     }
-    select.onchange=compare;
-    if(pin&&!options.has(pin)){
+    select.onchange=()=>compare();
+    if(restore&&options.has(restore.baseline)){
+      select.value=restore.baseline;
+      compare(restore);
+    }else if(pin&&!options.has(pin)){
       select.selectedIndex=-1;
-      report.textContent=pin===runID?'현재 실행이 고정한 기준입니다. 다른 기록을 선택하세요.':'고정한 기준을 사용할 수 없어요. 다른 기준을 선택하세요.';
+      report.textContent=pin===runID?tr('현재 실행이 고정한 기준입니다. 다른 기록을 선택하세요.','This run is the pinned baseline. Select another run.'):tr('고정한 기준을 사용할 수 없어요. 다른 기준을 선택하세요.','The pinned baseline is unavailable. Choose another baseline.');
     }else{
       if(pin)select.value=pin;
       compare();
     }
   }
 
-  function renderMode(){
-    revision++;pair=null;
+  function renderMode(restore){
+    renderedEnglish=isEnglish();
+    revision++;pair=null;comparisonRequest=null;
     for(const b of modes.children){
       const selected=b.dataset.mode===mode;
       b.classList.toggle('active',selected);b.setAttribute('aria-pressed',String(selected));
     }
-    if(mode==='pair')renderComparison();
+    if(mode==='pair')renderComparison(restore);
     else if(mode==='goals')renderGoals();
     else{
       const analysis=weaknessAnalysis(job);
@@ -254,7 +262,7 @@ const analysisPanel=(()=>{
     }
   }
   function reset(){
-    revision++;status='';mode='weak';job=pair=forecastJob=null;
+    revision++;status='';mode='weak';job=pair=forecastJob=comparisonRequest=null;
     root.hidden=live.hidden=toggle.hidden=true;live.open=false;
     toggle.setAttribute('aria-expanded','false');body.replaceChildren();
     if($('pairDialog').open)$('pairDialog').close();
@@ -271,12 +279,15 @@ const analysisPanel=(()=>{
     root.hidden=!root.hidden;
     toggle.setAttribute('aria-expanded',String(!root.hidden));
     if(root.hidden){revision++;return}
+    updateTaskOptions();
+    chooseTask();
+  };
+  function updateTaskOptions(){
     const list=items().filter(ready).sort((a,b)=>Number(isDiscovery(b))-Number(isDiscovery(a)));
     picker.innerHTML=list.map(j=>option(ix(j),taskName(j))).join('');
     picker.hidden=list.length===1;
     picker.value=String(ix(list.includes(job)?job:list[0]));
-    chooseTask();
-  };
+  }
   picker.onchange=chooseTask;
   modes.onclick=e=>{
     const next=e.target.closest('[data-mode]')?.dataset.mode;
@@ -292,6 +303,18 @@ const analysisPanel=(()=>{
   function update(){
     toggle.hidden=fetching||!items().some(ready);
     if(toggle.hidden)root.hidden=true;
+    if(!root.hidden&&job&&renderedEnglish!==isEnglish()){
+      updateTaskOptions();
+      // Replacing localized content must not discard unsubmitted targets or a
+      // temporary baseline that differs from the pinned one.
+      const drafts=mode==='goals'?definitions(job).map(([key])=>[key,$('saveGoals').elements.namedItem(key).value]):[];
+      const comparison=mode==='pair'?{
+        baseline:$('baselineChoice')?.value, request:comparisonRequest,
+        expanded:Array.from(body.querySelectorAll('details'),el=>el.open)
+      }:null;
+      renderMode(comparison);
+      for(const [key,value] of drafts)$('saveGoals').elements.namedItem(key).value=value;
+    }
     updateForecast();
   }
   return {update,reset,maeGoal,finished:value=>{status=value}};

@@ -80,7 +80,7 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
   assert.equal(requests.length,2);
 })();
 """
-        subprocess.run(["node", "-"], input=script, text=True, check=True, timeout=10)
+        subprocess.run(["node", "-"], input=(STATIC / "locale.js").read_text(encoding="utf8") + script, text=True, check=True, timeout=10)
 
     def test_sources_bundled_in_offline_examples(self):
         import zipfile

@@ -15,7 +15,7 @@ class WeaknessTest(unittest.TestCase):
         code += viewer[:viewer.index("function progress(")]
         for name in ("targets.js", "weakness.js"):
             code += (STATIC / name).read_text(encoding="utf8") + "\n"
-        subprocess.run(["node", "-"], input=code + source, text=True, check=True, timeout=15)
+        subprocess.run(["node", "-"], input=(STATIC / "locale.js").read_text(encoding="utf8") + code + source, text=True, check=True, timeout=15)
 
     def test_convergence_boundary_elements_and_dft_space_group(self):
         self.check_script(r"""
