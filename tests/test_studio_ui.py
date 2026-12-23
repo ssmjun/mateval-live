@@ -45,7 +45,7 @@ const studio=true,extra={},esc=String,number=n=>n.toLocaleString('en-US'),physic
 const parseCheckpointLink=()=>({}),nodes={};
 const $=id=>nodes[id]??={value:'',checked:false,options:[],classList:{toggle(){}},querySelectorAll:()=>[]};
 const config={tasks:['matbench_steels'],models:[
-  {id:'both',label:'Both',suites:['discovery','matbench']},
+  {id:'both',label:'Both',suites:['discovery','matbench'],devices:['cpu','cuda']},
   {id:'baseline',label:'ExtraTrees',suites:['matbench']}
 ]};
 const task={value:config.tasks[0],nextElementSibling:{}};
@@ -68,6 +68,9 @@ function check(suite,discovery,mb){
   assert.deepEqual(getPlan().data.tasks,mb?[task.value]:[]);
 }
 check('',false,false);
+assert.equal(getPlan().data.device,'cuda');
+assert.equal($('device').textContent,'GPU (CUDA)');
+assert.equal($('planDevice').textContent,'GPU (CUDA)');
 assert.equal($('planList').innerHTML,'');
 assert.match($('formHint').textContent,/실행하려면.*평가 범위/);
 assert.equal($('benchWBM').textContent,'5개 과제 지원');
@@ -131,8 +134,74 @@ $('enableWBM').checked=true;
 $('model').value='baseline';
 suiteOptions();
 check('',false,false);
+assert.equal(getPlan().data.device,'cpu');
+assert.equal($('device').textContent,'CPU');
 assert.ok($('enableWBM').disabled);
 assert.equal($('benchWBM').textContent,'지원하지 않음');
+""")
+
+    def test_single_picker_pins_revision_and_preserves_tasks(self):
+        launcher = (STATIC / "launcher.js").read_text(encoding="utf8")
+        check_js("const setInterval=()=>{};\n" + launcher + r"""
+const studio=true,extra={},esc=String,number=String,fixed=String,wbmTotal=256963;
+const parseCheckpointLink=()=>({}),nodes={},mbTarget=()=>null;
+const $=id=>nodes[id]??={value:'',checked:false,classList:{toggle(){}},querySelectorAll:()=>[]};
+const adapter={id:'chgnet_probe',suites:['matbench','discovery'],devices:['cuda'],
+  requires_checkpoint:true,can_import:true,checkpoint_dir:'chgnet',checkpoints:[
+    {id:'r2',name:'chgnet-r2scan.safetensors'},{id:'stock',name:'chgnet-0.3.0.safetensors'}]};
+const config={tasks:['matbench_steels','matbench_glass'],models:[
+  {id:'chgnet',suites:['discovery'],devices:['cuda']},adapter,
+  {id:'mace',label:'MACE',suites:['discovery'],devices:['cuda'],preset:'mace',installed:true},
+  {id:'baseline',label:'ExtraTrees',suites:['matbench'],devices:['cpu']}
+]};
+const tasks=config.tasks.map(value=>({value,nextElementSibling:{}}));
+$('taskSet').querySelectorAll=s=>tasks.filter(t=>!s.includes(':checked')||t.checked&&!t.disabled);
+historySetup=dropSetup=linkSetup=()=>{};
+drawStudio();
+const menu=$('model');
+assert.doesNotMatch($('studio').innerHTML,/id="(?:changeModel|selectedModel|checkpoint)"|<select id="device"/);
+assert.match($('studio').innerHTML,/<details class="addCheckpoint"><summary/);
+assert.equal(menu.innerHTML.split('CHGNet 0.3.0').length,2);
+assert.match(menu.innerHTML,/CHGNet r²SCAN/);
+assert.equal(getPlan().data.checkpoint,'stock');
+assert.equal(getPlan().data.device,'cuda');
+$('enableWBM').checked=$('enableMB').checked=true;
+tasks[0].checked=false;tasks[1].checked=true;
+menu.value='chgnet_probe:r2';menu.onchange();
+assert.equal(getPlan().data.checkpoint,'r2');
+assert.equal(getPlan().data.model,'chgnet_probe');
+assert.deepEqual(getPlan().data.tasks,['matbench_glass']);
+assert.match($('weightMeta').textContent,/chgnet-r2scan.safetensors/);
+assert.match($('discHint').textContent,/구조 최적화만/);
+assert.equal($('planModel').textContent,'CHGNet r²SCAN');
+assert.equal($('launch').disabled,false);
+const selected=JSON.stringify(getPlan().data);
+setLanguage('en');
+assert.equal(JSON.stringify(getPlan().data),selected);
+assert.match($('weightMeta').textContent,/Checkpoint/);
+adapter.checkpoints[0].id='replacement';
+updateStudio();
+assert.equal($('launch').disabled,true);
+assert.equal(getPlan().data.checkpoint,undefined);
+assert.match(menu.innerHTML,/Reselect a model/);
+assert.match($('formHint').textContent,/checkpoint changed/i);
+assert.equal(chooseWeight('chgnet_probe','r2'),false);
+adapter.checkpoints.push({id:'custom',name:'lab.safetensors'});
+assert.ok(chooseWeight('chgnet_probe','custom'));
+assert.equal($('launch').disabled,false);
+assert.equal(getPlan().data.checkpoint,'custom');
+assert.deepEqual(getPlan().data.tasks,['matbench_glass']);
+assert.match(menu.innerHTML,/CHGNet · lab.safetensors/);
+menu.value='mace';menu.onchange();
+assert.equal($('weightMeta').hidden,true);
+assert.equal(getPlan().data.suite,'discovery');
+assert.ok(!('checkpoint' in getPlan().data));
+assert.equal(getPlan().data.device,'cuda');
+assert.equal($('enableMB').disabled,true);
+menu.value='baseline';menu.onchange();
+assert.equal(getPlan().data.device,'cpu');
+assert.equal($('enableWBM').checked,false);
+assert.equal($('launch').disabled,true);
 """)
 
     def test_stop_is_limited_to_the_live_run(self):
@@ -182,8 +251,14 @@ const callAPI=(path,payload)=>new Promise(resolve=>{calls.push([path,payload]);f
         check_js(diagnostics + launcher[launcher.index("function recentCheckpoints()"):] + r"""
 const esc=String;
 assert.match(diagnosticCard('wbm_checksum'),/WBM 데이터 검증/);
+assert.match(diagnosticCard('torch_no_cuda'),/CUDA를 지원하지/);
+assert.match(diagnosticCard('gpu_unavailable'),/CUDA_VISIBLE_DEVICES/);
+assert.doesNotMatch(diagnosticCard('gpu_memory')+diagnosticCard('gpu_unavailable'),/CPU/);
 setLanguage('en');
 assert.match(diagnosticCard('wbm_checksum'),/WBM data verification failed/);
+assert.match(diagnosticCard('torch_no_cuda'),/pytorch.org\/get-started\/locally/);
+assert.match(diagnosticCard('gpu_unavailable'),/nvidia-smi/);
+assert.equal(serverMessage('GPU 확인 실패, RuntimeError, 서버 터미널을 확인하세요.'),'GPU check failed (RuntimeError). Check the server terminal.');
 setLanguage('ko');
 const root='https://huggingface.co/lab/model', file=root+'/resolve/main/sub/weight.safetensors';
 assert.deepEqual(parseCheckpointLink(root+'/tree/main/'),{repo:true,url:root});

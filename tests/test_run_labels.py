@@ -68,7 +68,7 @@ const studio=true,config={models:[],runs:[{...legacy,created,checkpoint:'<model>
 assert.equal(historyLabel(config.runs[0]).date,'20261222_18h26m KST');
 assert.equal(historyLabel(legacy).date,'20261222_01h26m (서버 시각)');
 const nodes={model:{},runsTotal:{},myRuns:{}}, document={getElementById:id=>nodes[id]};
-const scanOptions=()=>{}, fields=()=>{}, formatTime=()=>'3초';
+const renderModels=()=>{}, fields=()=>{}, formatTime=()=>'3초';
 updateStudio();
 assert.match(nodes.myRuns.innerHTML,/<b>20261222_18h26m KST<[/]b>/);
 assert.ok(nodes.myRuns.innerHTML.includes('&lt;model&gt;'));

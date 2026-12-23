@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 ISSUES = frozenset({
     "hf_gated", "hf_auth", "hf_forbidden", "disk_full", "gpu_memory", "gpu_unavailable",
     "memory", "missing_dependency", "checkpoint_missing", "checkpoint_invalid",
-    "network", "permission", "wbm_checksum",
+    "network", "permission", "wbm_checksum", "torch_no_cuda",
 })
 
 
@@ -61,7 +61,9 @@ def _classify(exc, checkpoint):
             part in text for part in ("cuda out of memory", "cuda error: out of memory",
                                       "hip out of memory", "cublas_status_alloc_failed")):
         return "gpu_memory"
-    if any(part in text for part in ("torch not compiled with cuda", "cuda is not available", "cuda is unavailable",
+    if "torch not compiled with cuda" in text:
+        return "torch_no_cuda"
+    if any(part in text for part in ("cuda is not available", "cuda is unavailable",
                                      "no cuda gpus are available", "found no nvidia driver",
                                      "unavailable chgnet device: cuda", "invalid device ordinal",
                                      "cuda driver version is insufficient")):

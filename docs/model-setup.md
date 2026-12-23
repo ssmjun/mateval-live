@@ -1,6 +1,6 @@
 # 서버에서 모델 연결하기
 
-이미 등록한 모델의 가중치만 바꾸려면 **실험 실행 → 모델 → 체크포인트**에서 파일을 고르세요. 새 모델은 아래 순서로 등록하세요.
+등록된 모델의 가중치를 바꾸려면 **실험 실행 → 모델**에서 원하는 파일명이 붙은 항목을 고르세요. 새 모델은 아래 순서로 등록하세요.
 
 ## 새 모델 등록하기
 
@@ -38,6 +38,7 @@ WBM 안정성 평가에는 에너지 기준이 필요해요. 검증을 마쳤을
 ```
 
 - `label`은 Studio에 표시할 이름, `module`은 서버에서 불러올 Python 모듈 이름이에요.
+- `devices`에 `cuda`가 있으면 Studio는 모델에 `device="cuda"`를 전달해요. CPU 전용 모델은 `["cpu"]`로 지정하세요.
 - 가중치는 `checkpoint_dir`에 지정한 폴더(예시에서는 `checkpoints/lab_ase/`)에 넣으세요.
 - 물성 예측 모델이라면 `suites`에 `matbench`를 넣으세요. 일부 과제만 지원한다면 `"tasks": ["matbench_steels"]`처럼 직접 지정하세요. Studio가 모델 코드만으로 지원 과제를 모두 파악할 수는 없어요.
 
@@ -47,8 +48,8 @@ WBM 안정성 평가에는 에너지 기준이 필요해요. 검증을 마쳤을
 python -m matfm_live studio --models models.local.json --checkpoints checkpoints
 ```
 
-1. **실험 실행 → 모델**에 **Lab ASE**가 보이지 않으면 **다른 모델 보기**에서 고르세요.
-2. **체크포인트**와 **장치**를 확인하고 **평가 범위**에서 **Matbench Discovery**를 켜세요.
+1. **실험 실행 → 모델**에서 **Lab ASE** 옆에 원하는 파일명이 있는 항목을 고르세요.
+2. **평가 범위**에서 **Matbench Discovery**를 켜세요.
 3. 가볍게 시험하려면 **물질 수**에 1을 입력하고 **평가 시작**을 누르세요.
 
 설정 파일을 고쳤다면 Studio를 다시 시작하세요. 가중치만 추가했다면 **새로고침**을 누르세요.
@@ -67,7 +68,7 @@ Studio는 `.pt` 파일을 `checkpoints/uploads/`에 보관해요. 파일을 열�
 1. 직접 학습했거나 출처를 확인한 파일만 사용하세요. 모델 구조를 만들고 가중치를 읽는 코드를 준비하세요.
 2. `models.local.json`에서 `extensions`를 `[".pt"]`로 바꾸고 `checkpoint_dir`에 실행용 폴더 이름을 적으세요.
 3. `lab_ase`를 쓴다면 `checkpoints/uploads/`에 보관한 파일을 `checkpoints/lab_ase/`로 옮기세요.
-4. 설정을 바꿨다면 Studio를 다시 시작하고 **다른 모델 보기**에서 등록한 모델을 고르세요.
+4. 설정을 바꿨다면 Studio를 다시 시작하고 **실험 실행 → 모델**에서 등록한 모델을 고르세요.
 
 `--checkpoints`로 다른 경로를 지정했다면 `checkpoints/` 대신 그 경로를 사용하세요. `uploads/`는 보관 전용으로 두세요.
 
@@ -77,8 +78,8 @@ Studio는 기본 폴더 `checkpoints/`에서 5초마다 파일 목록을 갱신�
 
 | 파일 | 지원 범위 | 장치 |
 |---|---|---|
-| `checkpoints/chgnet/chgnet-0.3.0.safetensors` | Matbench 물성 예측기, WBM 구조 최적화와 결정 안정성, MD 속도 측정 | CPU 또는 CUDA |
-| `checkpoints/chgnet/chgnet-r2scan.safetensors` | Matbench 물성 예측기, WBM 구조 최적화와 힘 수렴률, MD 속도 측정 | CPU 또는 CUDA |
+| `checkpoints/chgnet/chgnet-0.3.0.safetensors` | Matbench 물성 예측기, WBM 구조 최적화와 결정 안정성, MD 속도 측정 | GPU (CUDA) |
+| `checkpoints/chgnet/chgnet-r2scan.safetensors` | Matbench 물성 예측기, WBM 구조 최적화와 힘 수렴률, MD 속도 측정 | GPU (CUDA) |
 | `checkpoints/composition/periodic-pca-3.json` | Matbench 물성 예측기 | CPU |
 | `checkpoints/composition/periodic-pca-6.json` | Matbench 물성 예측기 | CPU |
 

@@ -21,26 +21,32 @@ HTML 데모에서는 저장된 결과를 보고, Studio에서는 직접 평가�
 ### Studio 열기
 
 <details>
-<summary><strong>처음 설치하고 열기</strong> (Linux, Conda, CPU)</summary>
+<summary><strong>처음 설치하고 열기</strong> (Linux, Conda, NVIDIA GPU)</summary>
 
-이미 저장소를 복제했다면 `matfm-live` 폴더에서 `conda create`부터 실행하세요. 설치가 끝나면 CHGNet 0.3.0을 준비하고 브라우저가 열려요.
+이미 저장소를 복제했다면 `matfm-live` 폴더에서 `conda create`부터 실행하세요. 처음 실행하면 CHGNet 0.3.0을 준비하고 브라우저가 열려요.
 
 ```bash
 git clone https://github.com/ssmjun/matfm-live.git &&
 cd matfm-live &&
 conda create -n matfm-live python=3.12 pip &&
-conda activate matfm-live &&
-python -m pip install --no-cache-dir torch==2.13.0 --index-url https://download.pytorch.org/whl/cpu &&
-python -m pip install --no-cache-dir -e ".[all]" &&
-python start.py
+conda activate matfm-live
 ```
+
+[PyTorch 설치 도구](https://pytorch.org/get-started/locally/)에서 **Linux · Pip · Python**과 서버 드라이버에 맞는 **CUDA** 버전을 고르세요. 이 환경에서 표시된 명령을 실행한 뒤 Studio를 설치하고 GPU 연결을 확인하세요.
+
+```bash
+python -m pip install --no-cache-dir -e ".[all]" &&
+python -c "import torch; print(torch.version.cuda, torch.cuda.is_available())"
+```
+
+CUDA 버전과 `True`가 나오면 `python start.py`로 Studio를 여세요.
 
 </details>
 
 <details>
 <summary><strong>설치한 Studio 다시 열기</strong></summary>
 
-다음부터는 `matfm-live` 폴더에서 실행하세요.
+`matfm-live` 폴더에서 실행하세요. 기존에 CPU용 PyTorch를 설치했다면 먼저 [CUDA 환경을 준비하세요](docs/first-run.md).
 
 ```bash
 conda activate matfm-live && python start.py
@@ -50,7 +56,7 @@ conda activate matfm-live && python start.py
 
 ### WBM 물질 3개로 시작해 보세요
 
-1. **실험 실행**에서 모델이 **CHGNet 0.3.0**, 장치가 **CPU**인지 확인하세요.
+1. **실험 실행 → 모델**에서 **CHGNet 0.3.0**을 고르세요. 장치는 GPU(CUDA)로 고정돼요.
 2. **평가 범위**에서 **Matbench Discovery**를 켜세요. **Discovery 과제 선택**은 <strong>WBM만 (기본 2개)</strong>로 두세요.
 3. **물질 수**에 3을 입력하세요. 실행 중 **예상 MAE**까지 보려면 기본값인 96개로 두세요.
 4. **실행 요약**에서 물질 수를 확인하고 **평가 시작**을 누르세요. 처음에는 WBM 데이터를 내려받아요.
@@ -96,7 +102,7 @@ HTML 데모에서는 저장된 예제와 공개 모델의 점수만 비교할 �
 <details>
 <summary><strong>다른 실험과 실행 환경</strong></summary>
 
-- [첫 실험과 설치 환경 설정 (CPU·GPU·원격)](docs/first-run.md)
+- [첫 실험과 GPU·원격 서버 설정](docs/first-run.md)
 - [모델과 체크포인트 바꾸기](docs/checkpoints.md)
 - [Discovery 5개 과제 실행하기](docs/discovery-extras.md)
 - [Studio에서 비교 기준 고정하기](docs/studio.md#결과-분석)

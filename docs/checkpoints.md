@@ -4,20 +4,20 @@
 
 ## Studio에서 모델 바꾸기
 
-**실험 실행 → 모델**에서 **다른 모델 보기**를 누르세요. 가중치만 바꾸려면 **체크포인트**에서 파일을 고르세요.
+**실험 실행 → 모델**에서 항목을 고르면 아래에 적용할 체크포인트 파일명이 표시돼요. 새 파일이나 링크는 **체크포인트 추가**를 열어 등록하세요.
 
-![Studio 모델 선택 화면. 오른쪽 위에 다른 모델 보기, 가운데에 체크포인트 목록, 아래에 파일 선택과 Hugging Face 링크 입력란이 있어요.](media/model-picker.png)
+![모델 목록에서 CHGNet 0.3.0을 고르면 가중치 파일명과 GPU 표시가 보여요.](media/model-picker.png)
 
 | 사용할 모델이나 파일 | 선택 방법 |
 |---|---|
-| CHGNet | **체크포인트**에서 `chgnet-0.3.0.safetensors` 또는 `chgnet-r2scan.safetensors`를 고르세요. |
+| CHGNet | **CHGNet 0.3.0** 또는 **CHGNet r²SCAN**을 고르세요. 직접 추가한 가중치는 모델명 옆에 파일명이 표시돼요. |
 | MACE 또는 MatterSim | **Discovery 전용**에서 고르세요. **설치 필요**가 보이면 해당 패키지를 설치하고 Studio를 다시 여세요. |
 | 내 CHGNet 가중치 또는 원소 임베딩 | 파일을 하나씩 끌어 놓거나 **파일을 선택하세요** 버튼을 누르세요. |
 | Hugging Face 공개 모델 | 주소를 붙여 넣고 **가져오기**를 누르세요. 목록이 나오면 파일 하나를 고르고 다시 누르세요. |
 | `.pt` 파일 | 업로드는 **보관 전용**이에요(최대 512 MiB). 평가하려면 파일을 읽을 모델을 서버에 등록하세요. |
 | 목록에 없는 모델 | [서버에 새 모델 등록하기](model-setup.md) |
 
-1. **장치**를 고르고 **평가 범위**에서 벤치마크를 켜세요. 모델이 지원하지 않는 과제는 회색으로 표시돼요.
+1. **평가 범위**에서 벤치마크를 켜세요. 모델이 지원하지 않는 과제는 회색으로 표시돼요.
 2. WBM을 작게 시작하려면 **Matbench Discovery**에서 **물질 수**에 3을 입력하세요.
 3. **실행 요약**에서 과제와 물질 수를 확인하고 **평가 시작**을 누르세요.
 
@@ -47,6 +47,8 @@ CHGNet r²SCAN은 다른 DFT 조건으로 전이학습한 모델이에요. CHGNe
 </details>
 
 ## 설치와 다운로드
+
+Studio는 CHGNet, MACE, MatterSim을 GPU(CUDA)에서만 실행해요. 각 모델의 가상환경에 [CUDA용 PyTorch를 설치하고 GPU를 확인하세요](first-run.md).
 
 <details>
 <summary><strong>CHGNet 가중치 준비하기</strong></summary>
@@ -103,8 +105,7 @@ python -m matfm_live studio --models models.json --checkpoints checkpoints \
 
 터미널에 표시된 주소를 브라우저에서 여세요. Studio는 시작할 때 각 환경의 필수 패키지를 확인하고, 모델마다 별도 프로세스에서 한 번에 한 작업씩 실행해요. 결과는 같은 형식으로 저장해요.
 
-- GPU를 쓰려면 각 환경에 서버와 호환되는 PyTorch를 설치하고 CUDA 사용 여부를 확인하세요.
-- Discovery 5개 과제의 실행 환경과 기준 데이터를 미리 확인하려면 `.venv-mace/bin/python -m matfm_live check-discovery` 또는 `.venv-mattersim/bin/python -m matfm_live check-discovery`를 실행하세요.
+Discovery 5개 과제의 실행 환경과 기준 데이터를 미리 확인하려면 `.venv-mace/bin/python -m matfm_live check-discovery` 또는 `.venv-mattersim/bin/python -m matfm_live check-discovery`를 실행하세요.
 
 </details>
 

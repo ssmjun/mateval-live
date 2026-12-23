@@ -20,6 +20,9 @@ from .audit import assess, write_reports
 from .diagnostics import issue_fields, safe_kind
 from .record import Recorder, page, read_logs, serve
 
+_PUBLIC_MLIPS = ("examples.mace_mpa", "examples.mace_mp",
+                 "examples.mattersim_1m", "examples.mattersim_5m")
+
 
 def plan(model, suite, task="matbench_expt_gap", *, checkpoint=None, device="cpu"):
     from .matbench_runner import CLASSIFICATION
@@ -92,6 +95,20 @@ def schedule(args):
     return jobs
 
 
+def _check_cuda(model, jobs):
+    # Other adapters may implement GPU support without PyTorch. The mixed
+    # built-in model runs only ExtraTrees when just Matbench is selected.
+    if model not in ("chgnet", "examples.chgnet_probe", "examples.chgnet_weights", *_PUBLIC_MLIPS):
+        if model != "both" or "discovery" not in jobs:
+            return
+    import torch
+
+    if torch.version.cuda is None:
+        raise RuntimeError("Torch not compiled with CUDA enabled")
+    if not torch.cuda.is_available():
+        raise RuntimeError("CUDA is not available in this worker")
+
+
 def metadata(args):
     versions = {}
     for name in ("pymatgen", "moyopy", "ase", "scikit-learn", "torch", "chgnet", "numpy", "scipy", "mace-torch", "mattersim"):
@@ -101,8 +118,7 @@ def metadata(args):
             pass
     checkpoint = args.checkpoint.name if args.checkpoint is not None else None
     digest = args.checkpoint_sha256
-    if args.model in ("examples.mace_mpa", "examples.mace_mp",
-                      "examples.mattersim_1m", "examples.mattersim_5m") and checkpoint is None:
+    if args.model in _PUBLIC_MLIPS and checkpoint is None:
         # The preset is selected before download. The loader verifies the pin
         # before construction, and a failed run cannot receive a score.
         try:
@@ -266,6 +282,9 @@ def main(argv=None):
                 raise ValueError('--discovery-tasks all requires a discovery model and suite.')
             if args.md_steps and 'discovery' not in jobs:
                 raise ValueError('--md-steps requires an ASE calculator and discovery job.')
+            if args.device == "cuda":
+                stage = "GPU 확인"
+                _check_cuda(args.model, jobs)
         except Exception as exc:
             if not args.model_id:
                 parser.error(str(exc))

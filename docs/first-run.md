@@ -4,7 +4,7 @@ CHGNet으로 **강철 시료 312개와 WBM 물질 3개**를 평가하고, 예측
 
 ## 설치
 
-Linux에서 Conda와 CPU를 사용하는 예제예요. 이미 Studio가 열려 있다면 설치는 건너뛰세요.
+Linux 서버에서 NVIDIA GPU를 할당받은 터미널을 사용하세요. Studio는 CHGNet을 GPU(CUDA)로만 실행해요.
 
 처음이라면 저장소를 복제하세요. 이미 복제했다면 `matfm-live` 폴더로 이동하세요.
 
@@ -13,15 +13,21 @@ git clone https://github.com/ssmjun/matfm-live.git
 cd matfm-live
 ```
 
-처음 한 번만 Python 3.12 환경을 만들고 Studio를 여세요.
+처음 한 번만 Python 3.12 환경을 만드세요.
 
 ```bash
 conda create -n matfm-live python=3.12 pip &&
-conda activate matfm-live &&
-python -m pip install --no-cache-dir torch==2.13.0 --index-url https://download.pytorch.org/whl/cpu &&
-python -m pip install --no-cache-dir -e ".[all]" &&
-python start.py
+conda activate matfm-live
 ```
+
+[PyTorch 설치 도구](https://pytorch.org/get-started/locally/)에서 **Linux · Pip · Python**과 서버 드라이버에 맞는 **CUDA** 버전을 고르세요. 이 환경에서 표시된 명령을 실행한 뒤 Studio를 설치하고 GPU 연결을 확인하세요.
+
+```bash
+python -m pip install --no-cache-dir -e ".[all]" &&
+python -c "import torch; print(torch.version.cuda, torch.cuda.is_available())"
+```
+
+CUDA 버전과 `True`가 나오면 `python start.py`로 Studio를 여세요.
 
 기본 가중치가 준비되면 브라우저가 열려요. 계산하는 동안 터미널은 열어 두세요.
 
@@ -29,10 +35,10 @@ python start.py
 
 **실험 실행 → 평가 범위**에서 두 벤치마크를 모두 켜고 각 카드에서 과제를 설정하세요.
 
-| 설정 | 선택할 값 |
+| 설정 | 확인할 값 |
 |---|---|
 | 모델 · 체크포인트 | **CHGNet 0.3.0** · `chgnet-0.3.0.safetensors` |
-| 장치 | **CPU** |
+| 장치 | GPU(CUDA)로 고정 |
 | Discovery 과제 선택 | <strong>WBM만 (기본 2개)</strong> |
 | WBM 평가 범위 | **물질 수**에 3 입력 · 구조당 최대 500스텝 |
 | 분자동역학(MD) 계산 속도 측정 | 끄기 |
@@ -50,7 +56,7 @@ WBM 물질이 3개라 실행 중 **예상 MAE**는 표시되지 않아요. 계�
 2. **평가 결과 → 결과 분석**에서 과제를 **강철 항복 강도**로 바꾸고 **취약점**을 고르세요. **먼저 확인할 시료**의 첫 ID를 눌러 오차가 가장 큰 시료의 폴드와 예측값을 확인하세요.
 3. **물질별 분석 → 큰 회귀 오차**에서 절대 오차 상위 5%를 확인하세요.
 
-CPU 예제의 5개 폴드 평균 MAE는 **156.47 MPa**로, 2026년 12월 22일 기준 예상 순위는 17개 중 16위예요. 고정된 CHGNet 특징과 각 훈련 폴드에서 학습한 선형 예측기를 함께 평가한 점수예요.
+기존에 CPU로 계산한 예제의 5개 폴드 평균 MAE는 **156.47 MPa**로, 2026년 12월 22일 기준 예상 순위는 17개 중 16위예요. 고정된 CHGNet 특징과 각 훈련 폴드에서 학습한 선형 예측기를 함께 평가한 점수예요.
 
 ## WBM 분석
 
@@ -74,7 +80,7 @@ CPU 예제의 5개 폴드 평균 MAE는 **156.47 MPa**로, 2026년 12월 22일 �
 
 1. **평가 결과 → 결과 분석**에서 **강철 항복 강도**를 고르세요.
 2. **모델 비교 → 현재 실행을 기준으로 고정**을 누르세요.
-3. **실험 실행 → 모델 → 체크포인트**에서 가중치만 바꾸고 같은 조건으로 다시 평가하세요.
+3. **실험 실행 → 모델**에서 **CHGNet r²SCAN**을 고르고 같은 조건으로 다시 평가하세요.
 4. 두 번째 평가가 끝나면 **모델 비교**에서 강철 시료별 오차가 어떻게 달라졌는지 확인하세요.
 
 ## Studio 열기
@@ -100,29 +106,23 @@ python start.py
 
 ## 다른 환경
 
-**venv**를 쓰려면 Python 3.12가 있는 Linux 또는 macOS에서 아래 명령을 실행하세요. macOS에서는 `--index-url https://download.pytorch.org/whl/cpu`만 생략하세요.
+**venv**를 사용하려면 Conda 환경을 만드는 대신 아래 명령을 실행하세요. 활성화한 환경에서 위와 같은 순서로 CUDA용 PyTorch와 Studio를 설치하세요.
 
 ```bash
 python3.12 -m venv .venv &&
-.venv/bin/python -m pip install --no-cache-dir torch==2.13.0 --index-url https://download.pytorch.org/whl/cpu &&
-.venv/bin/python -m pip install --no-cache-dir -e ".[all]" &&
-.venv/bin/python start.py
+source .venv/bin/activate
 ```
 
 다음부터는 `.venv/bin/python start.py`로 실행하세요.
 
-**GPU**를 쓰려면 새 환경에서 CPU용 torch 설치 줄을 [PyTorch 공식 설치 도구](https://pytorch.org/get-started/locally/)에서 고른 CUDA용 명령으로 바꾸세요. 줄 끝의 `&&`는 유지하세요. venv에서는 설치와 확인 명령에 각각 `.venv/bin/python -m pip`와 `.venv/bin/python`을 사용하세요.
-
-GPU를 할당받은 터미널에서 아래 결과가 `True`이면 Studio에서 장치를 **CUDA**로 바꾸세요.
-
-```bash
-python -c "import torch; print(torch.cuda.is_available())"
-```
+**CPU만 사용한다면** Studio에서 원소 임베딩처럼 CPU 전용인 모델을 고르세요. CHGNet은 [WBM 명령줄 예제](wbm.md)에서 `--device cpu`로 실행할 수 있어요.
 
 ## 설치 오류
 
 | 메시지 | 다음에 할 일 |
 |---|---|
+| `None False` | 현재 PyTorch가 CUDA를 지원하지 않아요. `matfm-cuda`처럼 다른 이름의 새 환경에 CUDA용 PyTorch와 Studio를 설치하세요. |
+| CUDA 버전과 `False` | 같은 터미널에서 `nvidia-smi`로 GPU와 드라이버를 확인하세요. 공유 서버라면 GPU 할당과 `CUDA_VISIBLE_DEVICES`도 확인하세요. |
 | `python3.12: command not found` 또는 `.venv/bin/activate` 없음 | Conda로 Python 3.12 환경을 만드세요. `(base)`에서 패키지 설치를 계속하지 마세요. |
 | `No space left on device` | 아래 명령으로 홈과 임시 폴더의 남은 공간, 파일 수 한도, pip 캐시 크기를 확인하세요. 공유 서버에서는 개인 저장 한도도 확인하세요. |
 | `No module named 'safetensors'` | 설치가 중단됐다면 원인을 해결한 뒤 전용 환경을 활성화하고 실패한 단계부터 재개하세요. |
@@ -147,7 +147,7 @@ Python 3.11 이상이면 `python start.py --models models.json`으로 기본 가
 ssh -L 127.0.0.1:8765:127.0.0.1:8765 my-gpu
 ```
 
-**서버**에서는 설치 명령의 마지막 줄인 `python start.py` 대신 아래 명령을 실행하세요.
+**서버**에서는 설치 후 `python start.py` 대신 아래 명령을 실행하세요.
 
 ```bash
 python start.py --no-open --port 8765 --out "$HOME/matfm-runs"

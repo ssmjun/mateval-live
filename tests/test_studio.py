@@ -9,7 +9,7 @@ from urllib.error import HTTPError
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
-from matfm_live.studio import _command, _models, Journal, serve
+from matfm_live.studio import _command, _models, Journal, Studio, serve
 
 
 class StudioTest(unittest.TestCase):
@@ -36,6 +36,30 @@ class StudioTest(unittest.TestCase):
         reg.write_text(json.dumps({"models": [row]}))
         with self.assertRaises(ValueError):
             _models(reg)
+
+    def test_fixed_device_in_config_and_worker_command(self):
+        reg = self.root / "models.json"
+        reg.write_text(json.dumps({"models": [
+            dict(id="custom", label="Custom", module="custom.gpu", suites=["discovery"],
+                 devices=["cpu", "cuda"]),
+            dict(id="cpu_only", label="CPU", module="custom.cpu", suites=["discovery"],
+                 devices=["cpu"]),
+        ]}))
+        studio = Studio(self.root / "runs", reg)
+        devices = {m["id"]: m["devices"] for m in studio.config()["models"]}
+        self.assertEqual(devices, {"chgnet": ["cuda"], "both": ["cuda"], "custom": ["cuda"],
+                                   "baseline": ["cpu"], "cpu_only": ["cpu"]})
+        for name, (device,) in devices.items():
+            req = dict(model=name, suite="discovery")
+            if name == "baseline":
+                req.update(suite="matbench", tasks=["matbench_steels"])
+            with self.subTest(model=name):
+                argv = _command(req, studio.models, self.root)
+                self.assertEqual(argv[argv.index("--device") + 1], device)
+                self.assertEqual(_command(dict(req, device=device), studio.models, self.root), argv)
+                other = "cpu" if device == "cuda" else "cuda"
+                with self.assertRaises(ValueError):
+                    _command(dict(req, device=other), studio.models, self.root)
 
     def test_only_complete_lines(self):
         f = self.root / "matbench.jsonl"
@@ -77,6 +101,7 @@ class StudioTest(unittest.TestCase):
                 ("run", valid, {"Origin": "https://example.org"}, 403),
                 ("run", valid, {"X-MatFM": "0"}, 403),
                 ("run", dict(model="arbitrary"), {}, 400),
+                ("run", dict(model="chgnet", device="cpu"), {}, 400),
                 ("report?id=../../README", None, {}, 404)):
             with self.assertRaises(HTTPError) as error:
                 fetch(route, body, **override)

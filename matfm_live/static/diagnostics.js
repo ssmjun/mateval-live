@@ -57,12 +57,16 @@ issueHelp={
       'Check free space and quotas with df -h . "$HOME" /tmp. Choose output and temporary folders with enough space.')],
   gpu_memory:[tr('GPU 메모리가 부족해요',
       'GPU memory is full'),
-    tr('서버에서 nvidia-smi로 여유 메모리를 확인하세요. 여유 있는 GPU나 더 작은 모델을 선택하고, 지원하면 CPU로 다시 시도하세요.',
-      'Check nvidia-smi on the server. Choose another GPU, a smaller model or CPU if supported.')],
+    tr('서버에서 nvidia-smi로 여유 메모리를 확인하세요. 여유가 있는 GPU를 할당받거나 더 작은 모델을 사용하세요.',
+      'Check free memory with nvidia-smi. Request a GPU with more free memory or use a smaller model.')],
+  torch_no_cuda:[tr('설치된 PyTorch가 CUDA를 지원하지 않아요',
+      'This PyTorch build has no CUDA support'),
+    tr('모델을 실행하는 Python 환경에 CUDA용 PyTorch를 설치한 뒤 Studio를 다시 시작하세요.',
+      'Install a CUDA build of PyTorch in the Python environment that runs the model, then restart Studio.')],
   gpu_unavailable:[tr('계산 환경에서 GPU를 사용할 수 없어요',
       'GPU unavailable'),
-    tr('서버에서 nvidia-smi와 PyTorch의 CUDA 지원 여부를 확인하세요. CPU를 지원하는 모델은 장치에서 CPU를 선택할 수 있어요.',
-      'Check nvidia-smi and CUDA support in PyTorch on the server. Choose CPU if your model supports it.')],
+    tr('계산 서버에서 nvidia-smi로 GPU와 드라이버를 확인하세요. 이 작업에 GPU가 할당됐는지, CUDA_VISIBLE_DEVICES가 GPU를 가리고 있는지도 확인하세요.',
+      'Run nvidia-smi on the compute server to check the GPU and driver. Check that your job has a GPU and that CUDA_VISIBLE_DEVICES exposes it.')],
   memory:[tr('서버 메모리가 부족해요',
       'Server memory is full'),tr('동시에 실행 중인 작업을 확인하고 작은 표본으로 먼저 실행해 보세요.',
       'Check other running jobs and try a smaller sample first.')],
@@ -147,8 +151,9 @@ function diagnosticCode(message,code){
 function diagnosticCard(code,context='',technical=''){
   if(!Object.hasOwn(issueHelp,code))code='unknown';
   const [title,description,steps]=issueHelp[code];
-  const commands=text=>esc(text).replace(/hf auth (?:login|whoami)|nvidia-smi|df -h \. &quot;\$HOME&quot; \/tmp|make_calculator\(\)|models\.json/g,'<code>$&</code>');
-  const learn=code==='uma'?`<div class="helpLinks">
+  const commands=text=>esc(text).replace(/hf auth (?:login|whoami)|nvidia-smi|CUDA_VISIBLE_DEVICES|df -h \. &quot;\$HOME&quot; \/tmp|make_calculator\(\)|models\.json/g,'<code>$&</code>');
+  const learn=code==='torch_no_cuda'?`<div class="helpLinks">
+    <a href="https://pytorch.org/get-started/locally/" target="_blank" rel="noopener noreferrer">${tr('PyTorch 설치 안내','PyTorch installation guide')} ↗</a></div>`:code==='uma'?`<div class="helpLinks">
     <a href="https://huggingface.co/facebook/UMA" target="_blank" rel="noopener noreferrer">${tr('UMA 접근 신청','Request UMA access')} ↗</a>
     <a href="https://github.com/ssmjun/matfm-live/blob/${tr('main','english')}/docs/checkpoints.md#uma" target="_blank" rel="noopener noreferrer">${tr('서버 연결 방법','Server setup')} ↗</a></div>`:'';
   // Display only the exception kind, not arbitrary input, traces, paths or URLs.

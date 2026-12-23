@@ -98,6 +98,11 @@ const run=code=>vm.runInContext(code,ctx);
   }
   assert.equal(el('launch').disabled,true);
   assert.equal(el('stopRun').hidden,true);
+  assert.doesNotMatch(el('studio').innerHTML,/id="changeModel"|<select id="(?:checkpoint|device)"/);
+  assert.equal(el('planModel').textContent,'CHGNet 0.3.0');
+  assert.equal(el('planDevice').textContent,'GPU (CUDA)');
+  assert.equal(run('getPlan().data.device'),'cuda');
+  assert.match(el('weightMeta').textContent,/chgnet-0.3.0.safetensors/);
   assert.equal(el('pickCrystal').hidden,true);
   assert.equal(el('pickTasks').hidden,true);
   const toggle=()=>el('languageSwitch').onclick();

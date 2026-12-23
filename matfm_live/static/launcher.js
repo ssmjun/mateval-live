@@ -1,8 +1,15 @@
 // Static reports generate commands only. Studio reads a server-side model registry.
 'use strict';
-let importing=false, busyLaunch=false, readCount=0, observedFiles='', lastHistory='', lostWeight=false;
+let importing=false, busyLaunch=false, readCount=0, lastHistory='', modelOptions='', activeFamily='';
 const selectedTasks=()=>Array.from($('taskSet').querySelectorAll('input:checked:not(:disabled)')).map(b=>b.value);
-function currentModel(){return config?.models.find(m=>m.id===$('model')?.value)}
+// Registry IDs never contain ':'. Keep the exact checkpoint revision in the selection.
+const modelKey=(m,f)=>f?m.id+':'+f.id:m.id;
+const selectedRevision=()=>$('model').value.split(':')[1];
+function currentModel(){
+  const id=$('model').value.split(':')[0];
+  return config.models.find(m=>m.id===id);
+}
+const executionDevice=m=>m.devices?.includes('cuda')?'cuda':'cpu';
 const scopeNames={
   get full(){return tr('WBM 전체','Full WBM')},
   get sample(){return tr('WBM 표본','WBM sample')},
@@ -74,7 +81,7 @@ function updateStudio(){
     }).join('')||'<p class="muted emptyHistory">'+tr('아직 실행한 실험이 없습니다.','No runs yet.')+'</p>';
     lastHistory=history;
   }
-  scanOptions(false);fields();
+  renderModels();fields();
 }
 function historySetup(){
   $('reload').onclick=$('rescan').onclick=async e=>{
@@ -193,30 +200,51 @@ function dropSetup(){
     else $('dropStatus').textContent=tr('파일을 하나씩 올려주세요.','Upload one file at a time.');
   };
 }
-function scanOptions(fresh){
-  const m=currentModel();if(!m)return;
-  const files=m.checkpoints||[],key=JSON.stringify([m.id,...files.map(x=>x.id)]);
-  if(!fresh&&key===observedFiles)return;
-  observedFiles=key;
-  const old=fresh?'':$('checkpoint').value;
-  $('weights').hidden=!m.requires_checkpoint;
-  if(fresh){
-    lostWeight=false;
+function choiceLabel(m,f){
+  if(!f)return modelTitle(m);
+  if(m.id==='chgnet_probe'){
+    if(f.name==='chgnet-0.3.0.safetensors')return 'CHGNet 0.3.0';
+    if(f.name==='chgnet-r2scan.safetensors')return 'CHGNet r²SCAN';
   }
-  if(old&&!files.some(f=>f.id===old))lostWeight=true;
-  $('checkpoint').innerHTML='<option value=""></option>'+
-       files.map(f=>`<option value="${esc(f.id)}">${esc(f.name)}</option>`).join('');
-  const stock=m.id==='chgnet_probe'&&files.find(f=>f.name==='chgnet-0.3.0.safetensors');
-  if(!lostWeight&&old)$('checkpoint').value=old;
-  else if(!lostWeight&&fresh&&stock)$('checkpoint').value=stock.id;
-  else if(!lostWeight&&files.length===1)$('checkpoint').value=files[0].id;
-  $('checkpoint').disabled=!files.length;
-  describeFiles(files);
+  return friendly(m)+' · '+f.name;
 }
-function describeFiles(files){
-  const placeholder=$('checkpoint').options[0];
-  if(placeholder)placeholder.textContent=files.length?tr('파일 선택','Choose a file'):tr('호환되는 파일 없음','No compatible files');
-  $('fileCount').textContent=(studio&&!extra.demo?tr('서버 ','On server: '):tr('예제 ','Examples: '))+files.length+tr('개','');
+function renderModels(selected=$('model').value){
+  const models=config.models;
+  const probe=models.find(m=>m.id==='chgnet_probe'&&!m.disabled_reason);
+  const stock=probe?.checkpoints?.find(f=>f.name==='chgnet-0.3.0.safetensors');
+  const first=stock?probe:models.find(m=>!m.disabled_reason&&m.checkpoints?.length)||
+    models.find(m=>m.id==='chgnet')||models.find(m=>!m.disabled_reason);
+  if(!selected)selected=modelKey(first,stock||first.checkpoints?.[0]);
+  const groups=new Map();
+  function add(group,value,label,disabled){
+    if(!groups.has(group))groups.set(group,[]);
+    groups.get(group).push(`<option value="${esc(value)}"${disabled?' disabled':''}>${esc(label)}</option>`);
+  }
+  for(const m of [first,...models.filter(m=>m!==first)]){
+    if(m!==first&&(m.id==='both'||(stock&&m.id==='chgnet'&&selected!=='chgnet')))continue;
+    const group=m.disabled_reason?tr('미지원','Unsupported'):benchmarkLabel(m);
+    const disabled=m.disabled_reason||studio&&m.preset&&!m.installed;
+    if(!m.requires_checkpoint){
+      add(group,m.id,choiceLabel(m),disabled);
+      continue;
+    }
+    const files=m.checkpoints||[];
+    // Never silently switch to new weights, even if a file was replaced under the same name.
+    if(selected.startsWith(m.id+':')&&!files.some(f=>modelKey(m,f)===selected)){
+      add(group,selected,tr('모델을 다시 선택하세요','Reselect a model'),true);
+    }
+    if(!files.length)add(group,m.id,friendly(m)+tr(' (체크포인트 없음)',' (no checkpoint)'),true);
+    for(const f of m===probe&&stock?[stock,...files.filter(f=>f!==stock)]:files){
+      add(group,modelKey(m,f),choiceLabel(m,f),disabled);
+    }
+  }
+  const html=Array.from(groups,([name,items])=>`<optgroup label="${esc(name)}">${items.join('')}</optgroup>`).join('');
+  // Leave an open native menu alone when polling returns the same catalog.
+  if(modelOptions!==html){
+    $('model').innerHTML=html;
+    modelOptions=html;
+  }
+  if($('model').value!==selected)$('model').value=selected;
 }
 function suiteOptions(){
   const m=currentModel();
@@ -226,11 +254,7 @@ function suiteOptions(){
   if($('enableWBM').disabled)$('enableWBM').checked=false;
   if($('enableMB').disabled)$('enableMB').checked=false;
   describeBenchmarks(m);
-  $('modelTag').textContent=benchmarkLabel(m);
-  $('selectedModel').textContent=friendly(m);
-  $('device').innerHTML=(m.devices||['cpu']).map(s=>`<option value="${esc(s)}">${esc(s.toUpperCase())}</option>`).join('');
-  $('device').disabled=$('device').options.length<=1;
-  $('deviceLock').hidden=!$('device').disabled;
+  activeFamily=m.id;
   const allowed=m.tasks??config.tasks;
   $('allTasks').disabled=!allowed.length;
   for(const b of $('taskSet').querySelectorAll('input')){
@@ -238,7 +262,7 @@ function suiteOptions(){
     b.checked=!b.disabled&&b.value==='matbench_steels';
   }
   if(!selectedTasks().length&&allowed.length)$('taskSet').querySelector('input:not(:disabled)').checked=true;
-  scanOptions(true);fields();
+  fields();
 }
 function describeBenchmarks(m){
   $('suiteHint').hidden=$('enableWBM').disabled||$('enableMB').disabled;
@@ -252,10 +276,13 @@ function getPlan(){
   // Matbench-only requests use the server's neutral WBM defaults.
   const scope=!wbm?'preview':limit===wbmTotal?'full':'sample';
   const md=wbm&&$('timeMD').checked;
-  const data={model:m.id,suite,tasks:mb?selectedTasks():[],device:$('device').value,
+  const data={model:m.id,suite,tasks:mb?selectedTasks():[],device:executionDevice(m),
     discovery_tasks:wbm&&$('discoveryAll').checked?'all':'wbm',wbm_scope:scope,limit,steps:wbm?500:1,
     md_steps:md?+$('nMD').value:0,dt_fs:md?+$('dtMD').value:1};
-  if(m.requires_checkpoint)data.checkpoint=$('checkpoint').value;
+  if(m.requires_checkpoint){
+    const revision=selectedRevision();
+    if(m.checkpoints?.some(f=>f.id===revision))data.checkpoint=revision;
+  }
   const valid=(n,max)=>Number.isInteger(n)&&n>=1&&n<=max;
   let msg='';
   if(!mb&&!wbm){
@@ -264,7 +291,7 @@ function getPlan(){
       tr('명령을 만들려면 ‘평가 범위’에서 벤치마크를 선택해 주세요.','Select a benchmark to generate a command.');
   }else if(m.disabled_reason)msg=serverMessage(m.disabled_reason);
   else if(studio&&m.preset&&!m.installed)msg=tr('서버에 ','Connect the ')+(m.preset==='mace'?'MACE':'MatterSim')+tr(' 환경을 연결하세요.',' environment on the server.');
-  else if(m.requires_checkpoint&&!data.checkpoint)msg=lostWeight?tr('선택한 파일이 변경되었습니다. 다시 선택하세요.','The file has changed. Select it again.'):tr('체크포인트 파일을 선택하세요.','Select a checkpoint file.');
+  else if(m.requires_checkpoint&&!data.checkpoint)msg=tr('체크포인트가 바뀌었어요. 모델을 다시 선택하세요.','The checkpoint changed. Select the model again.');
   else if(mb&&!data.tasks.length)msg=tr('Matbench 과제를 한 개 이상 선택하세요.','Select at least one Matbench task.');
   else if(!valid(data.limit,wbmTotal))msg=tr('표시된 범위 내에서 물질 수를 입력하세요.','Enter a material count within the range shown.');
   else if(md&&(!valid(data.md_steps,1000000)||!(data.dt_fs>0&&data.dt_fs<=10000)))msg=tr('MD 스텝 수와 시간 간격을 확인하세요.','Check the MD step count and time step.');
@@ -275,9 +302,13 @@ function fields(){
   const {data:d,msg,mb,wbm,md}=getPlan();
   const files=m.checkpoints||[], f=files.find(x=>x.id===d.checkpoint);
   const dir=m.checkpoint_dir?m.checkpoint_dir+'/':'';
-  $('weightMeta').textContent=extra.demo?tr('예제 체크포인트','Example checkpoint'):!studio?tr('설치 후 예제 생성 명령으로 준비할 수 있습니다.','Run the example setup command after installation.'):
-    f?[(f.size>=1048576?fixed(f.size/1048576,2)+' MiB':fixed(f.size/1024,1)+' KiB'),new Date(f.mtime*1000).toLocaleString(tr('ko-KR','en-US'))+tr(' 수정',' (modified)'),dir?config.checkpoint_root+'/'+dir:tr('서버에 저장됨','Saved on the server')].join('　'):
-    (dir?config.checkpoint_root+'/'+dir:tr('등록된 폴더','Registered folder'))+tr('에 파일을 넣으면 5초 안에 목록에 표시돼요.',' — new files appear within 5 seconds.');
+  $('weightMeta').hidden=!m.requires_checkpoint;
+  $('weightMeta').textContent=!m.requires_checkpoint?'':f?tr('체크포인트　','Checkpoint　')+f.name:
+    tr('이전 체크포인트를 사용할 수 없어요. 모델을 다시 선택하세요.','The previous checkpoint is unavailable. Select the model again.');
+  $('weightMeta').title=f&&studio&&!extra.demo?[
+    f.size>=1048576?fixed(f.size/1048576,2)+' MiB':fixed(f.size/1024,1)+' KiB',
+    new Date(f.mtime*1000).toLocaleString(tr('ko-KR','en-US')),config.checkpoint_root+'/'+dir
+  ].join(' · '):'';
   $('pickTasks').hidden=!mb;$('pickCrystal').hidden=!wbm;$('mdValues').hidden=!md;
   $('mdLabel').innerHTML=md&&d.md_steps>0&&d.dt_fs>0?
     tr(`각 셀에서 ${physical(d.md_steps*d.dt_fs)} 동안의 움직임을 계산해요. 처음 10스텝은 예열로 제외해요.`,
@@ -306,18 +337,18 @@ function fields(){
   $('rankSource').hidden=!full||unsupported;
   $('methodNote').textContent=tr('최대 힘이 ','Stop when the maximum force falls below ')+(m.id==='mattersim_5m'?'0.02':'0.05')+tr(' eV/Å 미만이면 멈춰요',' eV/Å');
   $('modelTag').textContent=benchmarkLabel(m);
-  $('selectedModel').textContent=(m.id==='chgnet_probe'&&f?.name==='chgnet-0.3.0.safetensors')?'CHGNet 0.3.0':friendly(m);
+  $('device').textContent=d.device==='cuda'?'GPU (CUDA)':'CPU';
   const captions={
     chgnet_probe:tr('Discovery는 에너지와 힘, 응력을 계산해요. Matbench는 과제별 예측기를 따로 학습해요.','Discovery computes energies, forces and stresses. Matbench trains a separate predictor for each task.'),
     composition:tr('원소별 특징을 고정하고 과제와 폴드마다 새 예측기를 학습합니다. 입력은 원소 비율입니다.','Train a new predictor for each task and fold using atomic fractions and fixed element features.'),
-    both:tr('물성 예측은 ExtraTrees, 구조 최적화와 MD는 CHGNet을 사용합니다. 장치 선택은 CHGNet에 적용됩니다.','ExtraTrees predicts properties. CHGNet handles relaxation and MD on the selected device.'),
+    both:tr('ExtraTrees는 CPU에서 물성을 예측하고 CHGNet은 GPU에서 구조 최적화와 MD를 실행해요.','ExtraTrees predicts properties on CPU. CHGNet runs relaxation and MD on GPU.'),
     baseline:tr('원소별 원자 비율로 다섯 폴드에서 ExtraTrees를 각각 학습합니다.','Train ExtraTrees on atomic fractions for each of the five folds.'),
     chgnet:tr('내장 CHGNet 0.3.0 가중치로 구조를 최적화합니다.','Relax structures with the built-in CHGNet 0.3.0 weights.')
   };
   $('modelCaption').textContent=m.preset?tr('처음 실행하면 모델 가중치를 서버에 다운로드해요.','Studio downloads weights to the server on the first run.'):captions[m.id]||tr('서버에 등록한 Python 모듈로 지원 과제를 평가합니다.','Run supported tasks with the Python module registered on the server.');
   const plan=[];
-  $('planModel').textContent=(f?.name||(isEnglish()?friendly(m):m.label)).replaceAll('\u00b7',' ').replace(/\.safetensors$|\.json$/,'');
-  $('planDevice').textContent=d.device.toUpperCase();
+  $('planModel').textContent=choiceLabel(m,f);
+  $('planDevice').textContent=$('device').textContent;
   if(wbm)plan.push([scopeNames[d.wbm_scope],number(d.limit)+tr('개, 구조당 ',d.limit===1?' material, ':' materials, ')+
     tr('최대 500스텝','up to 500 steps each')]);
   if(allDiscovery)plan.push([tr('Discovery 추가 과제','Additional Discovery tasks'),tr('포논과 열전도도, 분자동역학, 이원자 분자','Phonons and thermal conductivity, MD, diatomic molecules')]);
@@ -337,37 +368,31 @@ function fields(){
     if(mb)args.push('--task',d.tasks.length===13?'all':d.tasks.join(','));
     if(wbm)args.push('--wbm-scope',d.wbm_scope,'--limit',d.limit,'--steps',d.steps);
     if(allDiscovery)args.push('--discovery-tasks','all');
-    if(m.requires_checkpoint||wbm)args.push('--device',d.device);
+    if(m.requires_checkpoint||wbm||d.device==='cuda')args.push('--device',d.device);
     if(md)args.push('--md-steps',d.md_steps,'--dt-fs',d.dt_fs);
     $('commandText').textContent=msg?'—':args.join(' ');
   }
 }
 function drawStudio(){
-  const models=config.models;
-  const first=models.find(m=>m.id==='chgnet_probe'&&!m.disabled_reason&&m.checkpoints?.some(f=>f.name==='chgnet-0.3.0.safetensors'))||
-    models.find(m=>!m.disabled_reason&&m.checkpoints?.length)||models.find(m=>m.id==='chgnet')||models.find(m=>!m.disabled_reason);
-  const section=(name,set)=>set.length?`<optgroup label="${name}">${set.map(m=>`<option value="${esc(m.id)}" ${m.disabled_reason||studio&&m.preset&&!m.installed?'disabled':''}>${esc(m.disabled_reason?friendly(m)+tr(' (미지원)',' (unsupported)'):modelTitle(m))}</option>`).join('')}</optgroup>`:'';
-  const rest=models.filter(m=>m!==first&&m.id!=='both'&&!(first.id==='chgnet_probe'&&m.id==='chgnet'));
   const taskCaption=k=>{
     const t=mbTarget(k),id=k.replace(/^matbench_/,'');
     return esc(t?.label||k)+'<small>'+esc(t?t.source+' / '+id:id)+'</small>';
   };
-  const options=()=>section(tr('기본 모델','Default model'),[first])+section(tr('Matbench 전용','Matbench only'),rest.filter(m=>m.suites.length===1&&m.suites.includes('matbench')))+
-      section(tr('Discovery 전용','Discovery only'),rest.filter(m=>m.suites.length===1&&m.suites.includes('discovery')))+
-      section(tr('등록한 모델','Registered models'),rest.filter(m=>m.suites.length!==1));
   $('studio').innerHTML=`<div class="heading studioHead"><div><h1>${studio?'<span data-en="New experiment">새 실험</span>':'<span data-en="Run settings">실행 설정</span>'}</h1>
      ${extra.demo?'<p class="muted" data-en="The demo opens saved results without running a new calculation.">데모에서는 새로 계산하지 않고 저장된 예제를 열어요.</p>':studio?'':'<p class="muted" data-en="Choose your settings to generate a server command.">설정을 고르면 서버에서 실행할 명령을 만들 수 있어요.</p>'}</div>
      ${studio?'<button class="btn" id="historyJump" data-en="↺ Previous runs">↺ 이전 실행 보기 <b id="runsTotal"></b></button>':''}</div>
    <div class="launchGrid"><div>
    <section class="card pad setupCard">
-   <div class="line"><h2 data-en="Model">모델</h2><div class="fileTools">${studio?'<button class="jump" id="rescan" data-en="Refresh ↻">새로고침 ↻</button>':''}<button class="jump" id="changeModel" aria-expanded="false" data-en="Other models ▾">다른 모델 보기 ▾</button></div></div>
-   <div class="selectGrid"><div class="modelBox"><b id="selectedModel"></b><span class="pill" id="modelTag"></span>
-   <select id="model" hidden aria-label="다른 모델 선택" data-en-label="Choose another model">${options()}</select></div>
-   <label><span data-en="Device">장치<span class="fixedTag" id="deviceLock" hidden data-en="Fixed">고정</span></span><select id="device"></select></label></div>
-   <div id="weights"><div class="line"><label for="checkpoint" data-en="Checkpoint">체크포인트</label><span id="fileCount"></span></div>
-    <select id="checkpoint"></select><small id="weightMeta"></small></div>
+   <div class="modelHeader">
+    <h2><label for="model" data-en="Model">모델</label></h2>
+    <span class="pill" id="modelTag"></span><span class="pill" id="device"></span>
+    ${studio?'<button class="jump" id="rescan" data-en="Refresh ↻">새로고침 ↻</button>':''}
+   </div>
+   <select id="model" aria-describedby="modelTag device weightMeta" autocomplete="off"></select>
+   <small id="weightMeta" hidden></small>
    <p class="muted" id="modelCaption"></p>
-    ${studio?`<input type="file" accept=".safetensors,.json,.pt" id="weightFile" hidden>
+    ${studio?`<details class="addCheckpoint"><summary data-en="Add checkpoint">체크포인트 추가</summary>
+    <input type="file" accept=".safetensors,.json,.pt" id="weightFile" hidden>
     <div class="weightInputs">
     <button type="button" id="dropZone"><b data-en="Drop a checkpoint here or">체크포인트를 여기에 놓거나 <u data-en="choose a file">파일을 선택하세요</u></b>
       <small data-en="CHGNet .safetensors, element embeddings .json, storage only .pt">CHGNet .safetensors, 원소 임베딩 .json, 보관용 .pt</small></button>
@@ -378,7 +403,7 @@ function drawStudio(){
       <div id="repoFiles" hidden><label for="repoFile" data-en="File to import">가져올 파일</label><select id="repoFile"></select></div>
       <div role="status" id="importStatus"></div>
       <div id="recentLinks"></div>
-    </div></div>`:''}
+    </div></div></details>`:''}
    <div id="addSDK" hidden><code id="sdkCmd" class="setup"></code><small data-en="Install MACE and MatterSim in separate environments, then restart Studio.">MACE와 MatterSim을 함께 쓸 때는 각각 별도 가상환경에 설치하세요. 준비 후 Studio를 다시 시작하세요.</small></div>
    </section>
    <section class="card pad setupCard">
@@ -425,10 +450,10 @@ function drawStudio(){
     </div>
    </section>
    </div></section>
-   <details class="quickHelp"><summary>${studio?'<span data-en="Connect a checkpoint">내 체크포인트 연결하기</span>':'<span data-en="Start on the server">서버에서 시작하기</span>'}</summary>
-    <p data-en="Register a loader once per model family. Studio checks the folder for new files every five seconds.">설치 후 모델 계열별로 한 번만 로더를 등록하세요. 같은 폴더에 추가한 파일은 5초마다 확인합니다.</p>
+   ${studio?'':`<details class="quickHelp"><summary data-en="Start on the server">서버에서 시작하기</summary>
+    <p data-en="Install PyTorch with CUDA support before starting Studio.">CUDA를 지원하는 PyTorch를 설치한 뒤 Studio를 시작하세요.</p>
     <code class="setup">python -m pip install -e ".[all]"<br>python start.py</code>
-   </details></div>
+   </details>`}</div>
    <aside><section class="card planPanel">
     <div class="planCover">
     <svg aria-hidden="true" viewBox="0 0 173 128" fill="none"><g stroke="#77cfbc" stroke-width=".9">
@@ -443,15 +468,12 @@ function drawStudio(){
         <div id="removeError" class="bad" role="alert"></div><div class="flex"><button class="btn" autofocus id="keepRun" data-en="Cancel">취소</button><button class="btn" id="removeRun" data-en="Delete">삭제</button></div></dialog>`:''}
    </aside></div>`;
   bindLanguage($('studio'));
-  $('model').value=first.id;
-  $('changeModel').onclick=()=>{
-    const select=$('model');
-    select.hidden=!select.hidden;
-    $('changeModel').textContent=select.hidden?tr('다른 모델 보기 ▾','Other models ▾'):tr('목록 닫기 ▴','Close list ▴');
-    $('changeModel').setAttribute('aria-expanded',String(!select.hidden));
-    if(!select.hidden)select.focus();
+  renderModels('');
+  $('model').onchange=()=>{
+    $('launchError').textContent='';
+    if(currentModel().id===activeFamily)fields();
+    else suiteOptions();
   };
-  $('model').onchange=()=>{suiteOptions();$('launchError').textContent='';if(!$('model').hidden)$('changeModel').click()};
   $('enableWBM').onchange=$('enableMB').onchange=fields;
   $('nWBM').value=96;
   $('presets').onclick=e=>{
@@ -462,7 +484,6 @@ function drawStudio(){
   };
   $('studio').oninput=ev=>{
     if(ev.target.id==='model')return;
-    if(ev.target.id==='checkpoint')lostWeight=false;
     $('launchError').textContent='';
     if(ev.target.id!=='enableMB'&&ev.target.id!=='enableWBM')fields();
   };
@@ -496,15 +517,12 @@ function drawStudio(){
   onLanguageChange(()=>{
     if(!initial){
       // Update captions without resetting choices, triggering a run or fetching models.
-      const select=$('model'),selected=select.value;
-      select.innerHTML=options();select.value=selected;
-      $('changeModel').textContent=select.hidden?tr('다른 모델 보기 ▾','Other models ▾'):tr('목록 닫기 ▴','Close list ▴');
+      renderModels();
       for(const input of $('taskSet').querySelectorAll('input')){
         input.nextElementSibling.innerHTML=taskCaption(input.value);
       }
       if(!studio)$('studioTab').textContent=tr('실행 설정','Run settings');
       describeBenchmarks(currentModel());
-      describeFiles(currentModel().checkpoints||[]);
       lastHistory='';
     }
     initial=false;
@@ -527,7 +545,7 @@ async function getConfig(){
 function configureOffline(){
   const tasks=Object.keys(labels).filter(k=>k!=='WBM').map(k=>'matbench_'+k);
   const files=names=>names.map(name=>({id:name,name}));
-  const both=['matbench','discovery'],devices=['cpu','cuda'];
+  const both=['matbench','discovery'],devices=['cuda'];
   config={tasks,models:[
     {id:'chgnet_probe',module:'examples.chgnet_probe',label:'CHGNet, 체크포인트',suites:both,devices,requires_checkpoint:true,checkpoint_dir:'chgnet',checkpoints:files(['chgnet-0.3.0.safetensors','chgnet-r2scan.safetensors'])},
     {id:'mace_mpa',label:'MACE-MPA-0 Medium',preset:'mace',suites:['discovery'],devices,module:'examples.mace_mpa'},
@@ -547,11 +565,10 @@ function chooseWeight(family,id){
   const model=config.models.find(m=>m.id===family&&m.can_import&&!m.disabled_reason);
   const file=model?.checkpoints.find(f=>f.id===id);
   if(!file)return false;
-  if(currentModel()!==model){$('model').value=family;suiteOptions()}
-  else scanOptions(false);
-  $('checkpoint').value=id;
-  if($('checkpoint').value!==id)return false;
-  lostWeight=false;fields();
+  const key=modelKey(model,file);
+  renderModels(key);
+  if($('model').value!==key)return false;
+  $('model').onchange();
   return true;
 }
 async function refreshWeight(family,id){
@@ -565,9 +582,8 @@ function syncImportControls(){
   const locked=importing||busyLaunch;
   const parsed=parseCheckpointLink($('sourceURL').value);
   const unavailable=parsed.family&&!config.models.some(m=>m.id===parsed.family&&m.can_import&&!m.disabled_reason);
-  for(const id of ['model','changeModel','sourceURL','repoFile','dropZone','rescan'])$(id).disabled=locked;
+  for(const id of ['model','sourceURL','repoFile','dropZone','rescan'])$(id).disabled=locked;
   for(const b of $('recentLinks').querySelectorAll('button'))b.disabled=locked;
-  $('checkpoint').disabled=locked||!currentModel()?.checkpoints?.length;
   $('addWeight').disabled=locked||!!parsed.issue||!!unavailable;
   return unavailable?'file_type':parsed.issue;
 }
