@@ -35,8 +35,8 @@ Use a terminal with access to your allocated GPU. If you already cloned the repo
 ```bash
 git clone https://github.com/ssmjun/mateval-live.git
 cd mateval-live
-conda create -n matfm-live python=3.12 pip
-conda activate matfm-live
+conda create -n mateval-live python=3.12 pip
+conda activate mateval-live
 nvidia-smi
 ```
 
@@ -61,7 +61,7 @@ If you see a CUDA version and `True`, run `python start.py`. On first launch, St
 Run this command from the repository folder. If your PyTorch version ends in `+cpu`, [switch to CUDA in the existing environment](docs/first-run.md#replace-cpu-only-pytorch) first.
 
 ```bash
-conda activate matfm-live && python start.py
+conda activate mateval-live && python start.py
 ```
 
 </details>

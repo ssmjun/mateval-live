@@ -3,7 +3,7 @@
 If you installed Studio with Conda, open it from the repository folder. Select **English** in the dashboard to switch from Korean.
 
 ```bash
-conda activate matfm-live && python start.py
+conda activate mateval-live && python start.py
 ```
 
 ## First run

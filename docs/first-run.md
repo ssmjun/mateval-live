@@ -16,8 +16,8 @@ cd mateval-live
 Create the Python 3.12 environment once. Activate it and check the GPU name and driver version.
 
 ```bash
-conda create -n matfm-live python=3.12 pip
-conda activate matfm-live
+conda create -n mateval-live python=3.12 pip
+conda activate mateval-live
 nvidia-smi
 ```
 
@@ -99,7 +99,7 @@ Find scores (`scores.csv`), timings (`timing.csv`) and model weights and environ
 Run this command in the repository folder.
 
 ```bash
-conda activate matfm-live && python start.py
+conda activate mateval-live && python start.py
 ```
 
 <details>
