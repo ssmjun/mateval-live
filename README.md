@@ -1,6 +1,6 @@
 # MatEval Live
 
-[한국어로 보기](https://github.com/ssmjun/matfm-live/tree/main)
+[한국어로 보기 (Read the Korean version)](https://github.com/ssmjun/matfm-live/tree/main)
 
 Evaluate materials models on Matbench and Matbench Discovery and track predictions and errors in real time.
 
