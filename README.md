@@ -45,8 +45,8 @@ conda activate matfm-live && python start.py
 ### 산화물 3개로 시작해 보세요
 
 1. **실험 실행**에서 **CHGNet 0.3.0**과 **CPU**를 고르세요.
-2. **Matbench Discovery**를 켜고 **Discovery 과제 선택**에서 **WBM만 (기본 2개)**를 고르세요.
-3. **WBM 평가 범위**를 **전체 (256,963개)**에서 **산화물 예제**로 바꾸세요.
+2. **Matbench Discovery**를 켜고 **Discovery 과제 선택**에서 <strong>WBM만 (기본 2개)</strong>를 고르세요.
+3. **WBM 평가 범위**를 <strong>전체 (256,963개)</strong>에서 **산화물 예제**로 바꾸세요.
 4. **물질 수**는 빠르게 확인할 때 3개, 실행 중 **예상 MAE**까지 볼 때 96개로 정하세요.
 5. **실행 요약**에서 물질 수를 확인하고 **평가 시작**을 누르세요.
 
