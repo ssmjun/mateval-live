@@ -1,21 +1,21 @@
-# MD 한 스텝에 걸리는 시간 측정
+# Time a molecular dynamics step
 
-분자동역학(MD)은 원자에 작용하는 힘을 바탕으로 원자의 움직임을 한 단계씩 계산해요. 여기서는 컴퓨터가 한 단계(스텝)를 계산하는 데 실제로 몇 초가 걸리는지 재요.
+Molecular dynamics (MD) uses forces on atoms to update their motion one step at a time. This benchmark measures the actual time your computer takes to calculate one step.
 
-**10개와 80개는 시뮬레이션에 쓰는 원자 수**예요. Yb₂CrSbO₆의 기본 셀에는 원자가 10개 있어요. 이 셀을 세 방향으로 두 번씩 반복하면 원자가 80개(10 × 2 × 2 × 2)인 셀이 돼요. 두 셀의 계산 속도는 Matbench Discovery 공식 점수에 포함되지 않아요.
+**10 and 80 are the numbers of atoms in the simulation.** The base Yb₂CrSbO₆ cell contains 10 atoms. Doubling it along each of the three axes gives 80 atoms (10 × 2 × 2 × 2). Neither timing contributes to the official Matbench Discovery score.
 
-## 실행
+## Run the benchmark
 
-1. **실험 실행 → 평가 범위**에서 **Matbench Discovery**를 켜세요. 가볍게 시험하려면 **WBM 평가 범위 → 산화물 예제**를 고르세요.
-2. **분자동역학(MD) 계산 속도 측정**을 켜세요. 처음에는 **셀별 MD 스텝**을 60, **시간 간격 Δt**를 1 fs로 두고 **평가 시작**을 누르세요.
-3. **평가 결과 → 실행 시간 → MD 시간 계산기**에서 셀 크기를 바꿔 보세요.
+1. Under **Run experiment → Benchmarks**, enable **Matbench Discovery**. For a quick test, choose **WBM scope → Oxide example**.
+2. Enable **Measure MD speed**. For a first run, keep the defaults of 60 MD steps per cell and a time step Δt of 1 fs, then click **Start evaluation**.
+3. Switch between cell sizes under **Results → Runtime → MD time calculator**.
 
-**Δt**는 한 스텝 동안 시뮬레이션에서 흐르는 시간이에요. Δt가 1 fs라면 1,000스텝이 1 ps예요. 실제로 계산에 걸리는 시간은 **평균 초/step**에 1,000을 곱해 추정해요.
+**Δt** is the simulated time covered by one step. At Δt = 1 fs, 1,000 steps represent 1 ps. Multiply the mean seconds per step by 1,000 to estimate how long that simulation will take on your computer.
 
 <details>
-<summary>터미널에서 MD 속도만 측정하기</summary>
+<summary>Measure MD speed alone from the terminal</summary>
 
-Python 3.12 가상환경에서 `python -m pip install -e ".[chgnet]"`을 실행하세요. 아래 명령은 Linux 또는 macOS에서 예제와 같은 조건으로 측정해요.
+In a Python 3.12 virtual environment, run `python -m pip install -e ".[chgnet]"`. On Linux or macOS, the following command uses the same settings as the example.
 
 ```bash
 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 \
@@ -24,42 +24,42 @@ python -m matfm_live.md_speed --model chgnet --device cpu \
   --out md-timing.json
 ```
 
-- CLI 기본값은 예열 8스텝과 측정 50스텝이에요. `--small-only`는 10원자 셀만 측정해요. 결과는 새 파일에 저장하세요.
-- 내 모델은 `--model my_model`로 `make_calculator()`를 호출하거나 `--model my_model:factory`로 함수를 지정하세요. 신뢰하는 모듈만 사용하세요. ASE 계산기 또는 `(계산기, 에너지 기준)`을 반환하면 돼요. 속도 측정에는 에너지 기준 변환이 없어요.
-- 사용자 계산기의 장치와 스레드는 직접 설정하세요. GPU에서는 실제 장치를 지정해야 PyTorch CUDA 또는 MPS와 동기화할 수 있어요.
+- The CLI defaults to 8 warm-up steps and 50 timed steps. Use `--small-only` for the 10-atom cell alone. Save results to a new file.
+- To use a custom model, pass `--model my_model` to call `make_calculator()` or `--model my_model:factory` to specify a function. Use only trusted modules. Return an ASE calculator or a pair of `(calculator, energy_reference)`. The timing benchmark performs no energy reference conversion.
+- Configure the device and threads for your calculator yourself. For GPU runs, specify the actual device to allow PyTorch CUDA or MPS synchronization.
 
 ```bash
 python -m matfm_live report runs/trial/discovery.jsonl --md-timing md-timing.json -o timings.html
 ```
 
-로그 경로를 실제 기록에 맞게 바꾸고, 첨부하는 속도 측정 파일의 모델과 장치를 확인하세요.
+Replace the log path with your actual file and check the model and device in the attached timing file.
 
 </details>
 
-## 예제 실행 결과
+## Example results
 
-CHGNet 0.3.0으로 셀마다 10스텝을 예열한 뒤 60스텝을 측정했어요. **1 ps와 10 ps는 60스텝에서 추정한 값**이에요.
+For each cell, we ran 10 warm-up steps and timed 60 steps with CHGNet 0.3.0. **The 1 ps and 10 ps runtimes are estimates based on those 60 steps.**
 
-| 원자 수 | 중앙값 (초/스텝) | 평균 | 90백분위 | 스텝/초 | 1 ps 추정 | 10 ps 추정 |
+| Atoms | Median (s/step) | Mean | 90th percentile | Steps/s | Est. 1 ps | Est. 10 ps |
 |---:|---:|---:|---:|---:|---:|---:|
-| 10 | 0.134 | 0.141 | 0.151 | 7.092 | 2분 21초 | 23분 30초 |
-| 80 | 1.151 | 1.229 | 1.611 | 0.813 | 20분 29초 | 3시간 24분 53초 |
+| 10 | 0.134 | 0.141 | 0.151 | 7.092 | 2 min 21 s | 23 min 30 s |
+| 80 | 1.151 | 1.229 | 1.611 | 0.813 | 20 min 29 s | 3 h 24 min 53 s |
 
 <details>
-<summary>실행 환경과 측정에서 제외한 시간</summary>
+<summary>Environment and excluded times</summary>
 
-공유 Intel Xeon Platinum 8573C CPU, PyTorch 2.13.0+cpu 한 스레드, chgnet 0.4.2, ASE 3.30.0을 사용했어요. 셀마다 초기 힘 1회와 적분 70회를 합쳐 힘을 총 71회 요청했어요.
+We used a shared Intel Xeon Platinum 8573C CPU, PyTorch 2.13.0+cpu with one thread, chgnet 0.4.2 and ASE 3.30.0. Each cell required 71 force requests, one for the initial state and 70 for integration.
 
-모델 생성 8.69초, 초기 힘 계산 0.97초와 7.58초, 준비 적분 1.67초와 14.22초는 표에서 제외했어요. 10원자와 80원자의 마지막 온도는 각각 약 513 K와 441 K였어요. DFT 구조에서 출발한 짧은 NVE 궤적이므로 300 K 평형 상태의 물성이나 장기 안정성에 관한 결론은 낼 수 없어요.
+The table excludes model initialization (8.69 s), initial force evaluation (0.97 s and 7.58 s) and warm-up integration (1.67 s and 14.22 s). Final temperatures were about 513 K for 10 atoms and 441 K for 80 atoms. These short NVE trajectories start from a DFT structure and cannot establish equilibrium properties at 300 K or long-term stability.
 
 </details>
 
-## 1,000스텝 별도 검증
+## Independent check over 1,000 steps
 
-10원자 셀을 같은 조건에서 10스텝 예열한 뒤 1,000스텝을 직접 재니 **141.94초**가 걸렸어요. 위 추정치 141.00초보다 0.94초 길었어요. 80원자 셀은 60스텝만 측정했어요.
+Under the same conditions, the 10-atom cell took **141.94 s** for 1,000 timed steps after 10 warm-up steps. That was 0.94 s longer than the 141.00 s estimate above. We timed only 60 steps for the 80-atom cell.
 
 <details>
-<summary>10원자 셀에서 1,000스텝을 측정하고 리포트에 추가하기</summary>
+<summary>Time 1,000 steps for the 10-atom cell and add the result to a report</summary>
 
 ```bash
 python -m matfm_live.md_speed --small-only --steps 1000 --warmup 10 --dt-fs 1 --out md-check.json
@@ -68,23 +68,23 @@ python -m matfm_live report runs/trial/discovery.jsonl --md-timing md-timing.jso
 
 </details>
 
-## 무엇을 측정하는가
+## What the benchmark measures
 
-`matfm_live.md_speed`는 ASE의 **Velocity Verlet** 적분기로 원자의 위치와 운동량을 갱신해요. 모델 로드, 첫 힘 계산, 예열과 파일 저장 시간은 제외해요. 짧은 측정만으로 장시간 에너지 보존이나 복잡한 용매계의 속도를 판단하기는 어려워요.
+`matfm_live.md_speed` updates positions and momenta with ASE's **Velocity Verlet** integrator. Timings exclude model loading, the first force evaluation, warm-up and file writes. Short runs alone cannot establish long-term energy conservation or predict speed in complex solvent systems.
 
 <details>
-<summary>초기 구조와 온도, 힘 요청 수, 시간 계산법</summary>
+<summary>Starting structure, temperature, force requests and timing formulas</summary>
 
-- **구조**는 [WBM](../wbm.md)의 `wbm-4-26499` Yb₂CrSbO₆ DFT 최종 구조로 시작해요. Discovery 예측에서는 WBM 초기 구조를 써요. 10원자 셀과 세 축을 두 배씩 늘린 80원자 셀 모두 주기경계와 고정 셀을 사용해요.
-- **온도**는 Maxwell–Boltzmann 분포로 속도를 생성하고 중심 운동량을 제거한 뒤 ASE 기준으로 초기 300 K에 맞춰요. 이후 NVE라 온도가 변할 수 있어요. 예열만으로 열평형을 확인할 수는 없어요.
-- **힘**은 처음 한 번 계산해요. 매 스텝 이전 힘을 재사용해 위치를 바꾸고 새 힘을 한 번 요청한 뒤 운동량을 갱신해요. ASE 계산기에 요청한 수와 앙상블·내부 반복의 실제 신경망 호출 수는 다를 수 있어요.
-- **실측 시간** `times_s`는 스텝마다 적분, 이웃 구성, 새 힘 계산에 걸린 시간이에요. 화면 갱신은 제외해요. `model_load_s`는 import와 모델 초기화에 걸린 시간이에요. 같은 계산기로 두 셀을 차례로 측정해요.
-- **시간 환산**에서 스텝/초는 측정 스텝 수를 총 측정 시간으로 나눈 값이에요. 90백분위는 정렬한 관측 시간을 선형 보간해요. 1 ps의 소요 시간은 `ceil(1000 / dt_fs) × mean_s`로 추정해요.
-- **장치 비교**는 같은 입력으로 여러 번 반복하세요. 다른 프로세스, 이웃 수, 원소 조성, 모델 정밀도, 장치와 입출력 비용에 따라 달라져요. 프로세스 CPU 시간(`measured_process_cpu_s`)과 실제 경과 시간(`measured_wall_s`)의 차이만으로 자원 경합률을 판단하기는 어려워요.
+- **Structure.** The benchmark starts from the final DFT structure of [WBM](../wbm.md) material `wbm-4-26499`, Yb₂CrSbO₆. Discovery predictions use the initial WBM structure. Both the 10-atom cell and the 80-atom cell doubled along each axis have periodic boundaries and a fixed cell.
+- **Temperature.** Initial velocities follow a Maxwell–Boltzmann distribution. The benchmark removes center-of-mass momentum and sets the initial temperature to 300 K using ASE. Temperature can vary during NVE integration. Warm-up alone does not establish thermal equilibrium.
+- **Forces.** The benchmark calculates forces once at the start. Each step reuses previous forces to update positions, requests new forces once and updates momenta. The number of ASE calculator requests may differ from the number of neural network calls in ensembles or internal iterations.
+- **Elapsed time.** Each value in `times_s` includes integration, neighbor construction and a new force evaluation. Display updates are excluded. The field `model_load_s` includes imports and model initialization. One calculator runs the two cells in sequence.
+- **Time conversion.** Steps per second equals timed steps divided by total measured time. The 90th percentile uses linear interpolation of sorted times. The estimated runtime for 1 ps is `ceil(1000 / dt_fs) × mean_s`.
+- **Device comparisons.** Repeat measurements on identical inputs. Other processes, neighbor counts, composition, model precision, hardware and I/O costs affect results. The difference between process CPU time (`measured_process_cpu_s`) and wall time (`measured_wall_s`) alone cannot quantify resource contention.
 
 </details>
 
-## Python 연동
+## Python integration
 
 ```python
 from matfm_live.md_speed import benchmark
@@ -95,4 +95,4 @@ def show_progress(case_index, step, seconds, rolling_mean_s):
 data = benchmark(steps=60, warmup=10, on_step=show_progress)
 ```
 
-`case_index`는 0부터, 측정 구간의 `step`은 1부터 시작해요. 예열 중에는 진행 콜백을 호출하지 않아요.
+The first `case_index` is 0 and the first timed `step` is 1. The progress callback runs only during timed steps.

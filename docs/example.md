@@ -1,105 +1,105 @@
-# 어떤 산화물에서 DFT와 CHGNet의 안정성 판정이 달랐을까?
+# Which oxides did DFT and CHGNet classify differently?
 
-**[설치 없이 보기 · HTML 데모 내려받기 (ZIP)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Live-Preview.zip)**
+**[Download the HTML demo (ZIP) · No installation required](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Live-Preview.zip)**
 
-압축을 풀고 `MatEval-Live-Preview.html`을 열면 **실험 실행**이 먼저 보여요. **평가 범위**에서 **Matbench Discovery**만 켜고 **예제 결과 열기**를 누르면 **WBM 산화물 96개**의 저장된 결과가 나와요.
+Unzip the file, open `MatEval-Live-Preview.html` and click **English**. Under **Run experiment → Benchmarks**, select only **Matbench Discovery**. Click **Open example results** to load saved results for **96 WBM oxides**.
 
-![산화물 96개의 MAE와 다음 목표를 확인하고 판정이 다른 물질의 3D 구조를 여는 29초 영상](media/results-mae-a464ae7bdd.webp)
+![A 29-second walkthrough of MAE, targets and the 3D structures of oxides where DFT and CHGNet disagree](media/results-mae-a464ae7bdd.webp)
 
-## 평가 결과
+## Results
 
-**평가 결과 → 결과 분석 → 취약점**을 여세요. DFT와 CHGNet 0.3.0의 판정이 다른 **4개 모두 안정성 경계 안**(DFT ΔE가 −20~+20 meV/atom)에 있어요.
+Open **Results → Results analysis → Weak spots**. All **four disagreements** between DFT and CHGNet 0.3.0 occurred **near the stability boundary**, where DFT ΔE is between −20 and +20 meV/atom.
 
-| DFT ΔE 범위 | 물질 수 | 판정 불일치 |
+| DFT ΔE range | Materials | Decision mismatches |
 |---|---:|---:|
-| 경계 안 | 11 | 4 |
-| 경계 밖 | 85 | 0 |
-| 전체 | 96 | 4 |
+| Within the band | 11 | 4 |
+| Outside the band | 85 | 0 |
+| Total | 96 | 4 |
 
-DFT 기준면과의 에너지 차이(ΔE)가 0 이하면 안정, 0보다 크면 불안정이에요.
+A material is stable if its energy relative to the DFT convex hull (ΔE) is zero or negative. Positive values indicate instability.
 
-![산화물 96개의 평가 결과. WBM 전체의 0.0374%를 평가했고 MAE는 32.5280 meV/atom이에요.](media/wbm-results.png)
+![The 96 oxides cover 0.0374% of WBM and have an MAE of 32.5280 meV/atom.](media/wbm-results.png)
 
-- **평가 결과 → 결과 분석 → 목표 설정**에서 MAE에 `30`을 입력하고 **저장**하세요. **32.5280 meV/atom**에서 2.5280 meV/atom 더 낮추면 목표에 도달해요.
-- **모델 비교 → 비교 기준**에서 공개 모델을 고르면 같은 96개 물질의 점수 차이가 나와요. 내 체크포인트끼리 비교하려면 Studio에서 같은 조건으로 두 번 평가하세요.
+- Under **Results → Results analysis → Goals**, enter `30` for MAE and click **Save**. The current **32.5280 meV/atom** needs to fall by 2.5280 meV/atom to reach the target.
+- In **Model comparison → Baseline**, choose a public model to see the score differences on the same 96 materials. To compare your own checkpoints, run two evaluations under identical conditions in Studio.
 
-**순위표 보기 → MAE → 내 MAE 순위**를 누르면 내 결과로 이동해요. 좁은 화면에서는 오른쪽 목록에서 지표를 바꾸세요. 같은 산화물 96개로 공개 모델 57개와 비교한 **표본 순위**는 58개 중 **MAE 52위, F1 54위**예요.
+Open the leaderboard, select **MAE** and click your MAE rank to jump to your result. On narrow screens, use the metric list on the right. Against 57 public models on the same 96 oxides, CHGNet ranks **52nd for MAE and 54th for F1** out of 58.
 
-![같은 산화물로 비교한 58개 결과 중 MAE 32.5280 meV/atom으로 52위인 CHGNet 실행](media/wbm-rank.png)
+![CHGNet ranks 52nd out of 58 on this sample with MAE 32.5280 meV/atom.](media/wbm-rank.png)
 
 <details>
-<summary>F1이 0.8000인 이유와 순위를 읽는 법</summary>
+<summary>Why F1 is 0.8000 and how to read the rank</summary>
 
-- DFT가 안정으로 분류한 10개 중 모델도 8개를 안정으로 예측했어요. 재현율은 80%예요.
-- 모델이 안정으로 예측한 10개 중 8개는 DFT 기준에서도 안정이에요. 정밀도도 80%예요.
-- 두 값의 조화 평균인 F1은 0.8000이에요. 이 값을 공식 고유 원형 점수표에 대입하면 42위지만, 평가한 물질이 달라 WBM 전체 순위로 해석할 수 없어요.
+- The model correctly identified eight of the ten materials that DFT classified as stable. Recall is 80%.
+- Of the ten materials the model predicted as stable, eight were stable according to DFT. Precision is also 80%.
+- F1, the harmonic mean of precision and recall, is 0.8000. That value would place 42nd on the official unique-prototype leaderboard. It comes from a different set of materials, so it cannot establish a full WBM rank.
 
 </details>
 
-## 물질별 분석
+## Materials
 
-1. **물질별 분석 → 판정 불일치**를 눌러 4개 물질을 확인하세요.
-2. **DFT 판단: 불안정, 모델 판단: 안정**을 누르면 2개만 남아요. 절대 오차가 더 큰 **Yb₂CrSbO₆**를 여세요.
+1. Choose **Materials → Decision mismatch** to see the four materials.
+2. Filter for the two materials that DFT classifies as unstable and the model predicts as stable. Open **Yb₂CrSbO₆**, which has the larger absolute error.
 
-![DFT 계산에서는 Yb₂CrSbO₆와 Sr₂CoPtO₆가 모두 불안정하지만 CHGNet은 두 물질 모두 안정하다고 예측했어요.](media/wbm-materials.png)
+![DFT classifies Yb₂CrSbO₆ and Sr₂CoPtO₆ as unstable. CHGNet predicts both are stable.](media/wbm-materials.png)
 
-## 모델 예측이 처음 바뀐 지점
+## When did the prediction change?
 
-**Yb₂CrSbO₆**(`wbm-4-26499`)의 **최적화 경로 → 모델 ΔE**에서 그래프 아래 **71회차**를 누르세요. 점선은 DFT 계산값이고 곡선은 모델 예측이에요. **예측 경로**를 재생하면 회차별 3D 구조도 볼 수 있어요.
+For **Yb₂CrSbO₆** (`wbm-4-26499`), click evaluation **71** below the **Model ΔE** plot on the relaxation trajectory. The dashed line is the DFT reference and the curve shows the model prediction. Play the trajectory to see the 3D structure at each evaluation.
 
-![Yb₂CrSbO₆의 구조 최적화 80회와 에너지 변화. 71회에 안정성 예측이 바뀌어요.](media/relaxation.webp)
+![The stability prediction changes at evaluation 71 during an 80-evaluation relaxation of Yb₂CrSbO₆.](media/relaxation.webp)
 
-| 비교 대상 | ΔE (meV/atom) | 안정성 분류 |
+| Source | ΔE (meV/atom) | Stability |
 |---|---:|---|
-| 모델 70회 | +3.79 | 불안정 |
-| **모델 71회** | **−9.63** | **안정** |
-| 모델 최종 80회 | −67.26 | 안정 |
-| DFT 기준 | +19.68 | 불안정 |
+| Model at 70 | +3.79 | Unstable |
+| **Model at 71** | **−9.63** | **Stable** |
+| Model at 80 (final) | −67.26 | Stable |
+| DFT reference | +19.68 | Unstable |
 
-최종 절대 오차는 **86.94 meV/atom**이에요. **최대 힘**의 마지막 값은 **0.202 eV/Å**로 수렴 기준 0.05 eV/Å보다 커요. 힘도 수렴하지 않았고 판정도 달랐어요.
+The final absolute error is **86.94 meV/atom**. The final maximum force of **0.202 eV/Å** exceeds the 0.05 eV/Å convergence threshold. The forces failed to converge and the stability decision was incorrect.
 
-**물질별 분석으로 돌아가기**를 누르고 **Sr₂CoPtO₆**를 여세요. 이 물질은 힘이 수렴했지만 안정성 판정은 달랐어요. DFT 기준으로는 이 물질이 불안정해요(+11.29 meV/atom). 모델은 안정하다고 예측했어요(−24.29 meV/atom).
+Return to **Materials** and open **Sr₂CoPtO₆**. Its forces converged, but the stability decision was still incorrect. DFT classifies the material as unstable (+11.29 meV/atom). The model predicts stable (−24.29 meV/atom).
 
-| 힘 수렴 여부 | 판정 일치 | 판정 불일치 | 계 |
+| Force convergence | Agreement | Mismatch | Total |
 |---|---:|---:|---:|
-| 힘 수렴 | 83 | 2 | 85 |
-| 힘 미수렴 | 9 | 2 | 11 |
-| 계 | 92 | 4 | 96 |
+| Converged | 83 | 2 | 85 |
+| Unconverged | 9 | 2 | 11 |
+| Total | 92 | 4 | 96 |
 
-**구조 점수**는 DFT 최적화 구조와 모델의 최종 구조가 얼마나 가까운지 나타내요. 0점이어도 원자 대응을 찾은 경우가 있어요. 대응을 찾지 못한 물질만 보려면 **물질별 분석 → 구조 매칭 실패**를 누르세요.
+The structure score measures how closely the model's final structure matches the DFT-relaxed structure. An atom mapping may exist even when the score is zero. To see only cases where no mapping was found, filter for failed structure matches in **Materials**.
 
-## Discovery 전체 과제
+## All Discovery tasks
 
-HTML 데모의 **평가 결과** 상단에서 **Discovery 전체 과제**를 고르세요. WBM MAE **37.8766 meV/atom**은 산화물 3개로 계산했어요. 이원자 분자의 에너지 곡선과 MgO 열전도도는 각각 별도 지표로 비교해요. 구리 분자동역학은 기준 궤적을 구하지 못해 온도와 압력만 표시해요.
+At the top of **Results** in the demo, select the example with all Discovery tasks. The WBM MAE of **37.8766 meV/atom** comes from three oxides. Diatomic energy curves and MgO thermal conductivity have separate metrics. The copper molecular dynamics example shows only temperature and pressure because the reference trajectory was unavailable.
 
-![산화물 3개로 계산한 WBM MAE와 추가 과제별 예제 결과](media/discovery-tasks.png)
+![WBM MAE for three oxides and results from the additional example tasks](media/discovery-tasks.png)
 
-## 강철 항복 강도
+## Steel yield strength
 
-**평가 결과 → 강철과 산화물 3개 → 강철 항복 강도**를 여세요. **과소 예측**을 누르면 강철 312개 중 실험값보다 낮게 예측한 158개가 나와요. **물질별 분석 → 큰 회귀 오차**에서는 절대 오차 상위 5%인 16개를 볼 수 있어요.
+Under **Results**, choose the example with steel and three oxides, then open **Steel yield strength**. Select underpredictions to see the 158 of 312 samples where the predicted strength fell below the measured value. Filter for large regression errors in **Materials** to see the 16 samples in the top 5% by absolute error.
 
-![실험값에서 벗어난 방향과 크기별 강철 시료 수](media/steels-residuals.png)
+![Steel sample counts by direction and magnitude of error](media/steels-residuals.png)
 
-이 실험에서는 CHGNet 0.3.0의 원소 임베딩을 고정하고 각 훈련 폴드에서 선형 예측기를 학습했어요. MAE가 낮을수록 실험값에 가까워요.
+This run used frozen CHGNet 0.3.0 elemental embeddings and a linear predictor fitted on each training fold. A lower MAE means predictions are closer to the measurements.
 
-| 폴드 1 | 폴드 2 | 폴드 3 | 폴드 4 | 폴드 5 | 평균 ± 표준편차 |
+| Fold 1 | Fold 2 | Fold 3 | Fold 4 | Fold 5 | Mean ± standard deviation |
 |---:|---:|---:|---:|---:|---:|
 | 181.89 | 154.09 | 142.71 | 155.51 | 148.15 | **156.47 ± 13.50 MPa** |
 
-## 금속 여부 분류
+## Metal classification
 
-<strong>평가 결과 → Matbench 시각화 → 금속 여부(실험)</strong>를 여세요. 실험 분류와 ExtraTrees의 예측이 다른 558개 중 실험에서는 비금속이고 모델이 금속으로 예측한 시료는 251개예요. 표에서 **251개**를 눌러 시료별 금속 확률을 확인하세요.
+In **Results**, select the Matbench visualization example and open the experimental metal classification task. ExtraTrees disagreed with the experimental labels for 558 samples. Of these, 251 were nonmetals that the model classified as metals. Click **251** in the table to see the predicted probability for each sample.
 
-![실험과 모델의 금속 분류가 다른 558개 시료 선택](media/metal-confusion.png)
+![Selecting the 558 samples where experiment and model disagreed on metal classification](media/metal-confusion.png)
 
 <details>
-<summary>영상과 소규모 예제 내려받기</summary>
+<summary>Download the walkthrough or the small example</summary>
 
-- [결과 분석 영상 (29초, 1440p MP4)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Results.mp4?v=7ab85d0c51)
-- [산화물 3개 리포트 (ZIP)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Example.zip)
+- [Results analysis video (29 seconds, 1440p MP4)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Results.mp4?v=7ab85d0c51)
+- [Three-oxide report (ZIP)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Example.zip)
 
 </details>
 
-CPU에서 실행한 예제예요. 판정이 다른 사례를 보려고 고른 표본이라 WBM 전체의 정확도를 추정하기는 어려워요.
+These examples ran on a CPU. The sample was chosen to illustrate disagreements, so its accuracy cannot be generalized to all of WBM.
 
-[Janosh Riebesell의 Matbench Discovery 데이터](https://doi.org/10.6084/m9.figshare.22715158.v42)를 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)에 따라 가공했어요. [WBM 데이터 출처와 변경 내역](wbm.md#데이터-출처와-공유)을 확인하세요.
+The example adapts [Janosh Riebesell's Matbench Discovery data](https://doi.org/10.6084/m9.figshare.22715158.v42) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). See [WBM data sources and changes](wbm.md#data-sources-and-sharing).

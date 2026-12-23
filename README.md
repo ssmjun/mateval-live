@@ -1,29 +1,31 @@
 # MatEval Live
 
-[Read the English version →](https://github.com/ssmjun/matfm-live/tree/english)
+[한국어로 보기](https://github.com/ssmjun/matfm-live/tree/main)
 
-Matbench와 Matbench Discovery에서 소재 모델을 직접 평가하고 진행 상황을 실시간으로 확인하세요. 평가가 끝나면 체크포인트를 바꿨을 때 어떤 물질의 안정성 판정이 달라졌는지 비교할 수 있어요.
+Run materials models on Matbench and Matbench Discovery and watch predictions come in. After a run, compare checkpoints to see which materials changed from stable to unstable or vice versa.
 
-**[설치 없이 보기 · HTML 데모 내려받기 (ZIP)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Live-Preview.zip)**
+**[Download the HTML demo (ZIP) · No installation required](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Live-Preview.zip)**
 
-압축을 풀고 `MatEval-Live-Preview.html`을 여세요. **실험 실행 → 평가 범위**에서 **Matbench Discovery**만 켜고 **예제 결과 열기**를 누르세요.
+Studio and the demo open in Korean by default. Click **English** to switch languages. The screenshots and videos in this guide use Korean.
 
-**물질별 분석 → 판정 불일치**를 누르면 산화물 96개 중 DFT와 모델의 판정이 다른 4개만 남아요.
+Unzip the download and open `MatEval-Live-Preview.html`. Under **Run experiment → Benchmarks**, select only **Matbench Discovery** and click **Open example results**.
 
-![산화물 96개의 MAE를 50, 30, 20 meV/atom과 비교하고 DFT와 모델의 판정이 다른 물질을 찾는 29초 영상](docs/media/results-mae-a464ae7bdd.webp)
+Choose **Materials → Decision mismatch** to see the four oxides out of 96 where the model and DFT disagree on stability.
 
-## 시작하기
+![A 29-second walkthrough comparing MAE with targets of 50, 30 and 20 meV/atom and finding the four mismatches](docs/media/results-mae-a464ae7bdd.webp)
 
-데모와 첫 실험에서는 머신러닝 기반 원자 간 퍼텐셜(MLIP)의 예로 **CHGNet 0.3.0**을 사용하며, Studio에서는 다른 MLIP나 직접 학습한 모델의 체크포인트로도 평가할 수 있어요.
+## Get started
 
-HTML 데모에서는 저장된 결과를 보고, Studio에서는 직접 평가할 수 있어요. 두 화면 모두 오른쪽 위 **English** 버튼으로 언어를 바꿀 수 있어요.
+The demo and your first run use **CHGNet 0.3.0** as an example machine learning interatomic potential (MLIP). Studio also supports other MLIPs and checkpoints you trained yourself.
 
-### Studio 열기
+The HTML demo shows saved results. To run an evaluation, open Studio.
+
+### Open Studio
 
 <details>
-<summary><strong>처음 설치하고 열기</strong> (Linux, Conda, CPU)</summary>
+<summary><strong>Install and launch for the first time</strong> (Linux, Conda, CPU)</summary>
 
-이미 저장소를 복제했다면 `matfm-live` 폴더에서 `conda create`부터 실행하세요. 설치가 끝나면 CHGNet 0.3.0을 준비하고 브라우저가 열려요.
+If you already cloned the repository, start at `conda create` inside `matfm-live`. After installation, the launcher prepares CHGNet 0.3.0 and opens your browser.
 
 ```bash
 git clone https://github.com/ssmjun/matfm-live.git &&
@@ -38,9 +40,9 @@ python start.py
 </details>
 
 <details>
-<summary><strong>설치한 Studio 다시 열기</strong></summary>
+<summary><strong>Reopen Studio</strong></summary>
 
-다음부터는 `matfm-live` 폴더에서 실행하세요.
+Run this command from `matfm-live`.
 
 ```bash
 conda activate matfm-live && python start.py
@@ -48,83 +50,83 @@ conda activate matfm-live && python start.py
 
 </details>
 
-### 산화물 3개로 시작해 보세요
+### Start with three oxides
 
-1. **실험 실행**에서 모델이 **CHGNet 0.3.0**, 장치가 **CPU**인지 확인하세요.
-2. **평가 범위**에서 **Matbench Discovery**를 켜세요. **Discovery 과제 선택**은 <strong>WBM만 (기본 2개)</strong>로 두세요.
-3. **산화물 예제**에서 **물질 수**를 3개로 줄이세요. 실행 중 **예상 MAE**까지 보려면 기본값인 96개로 두세요.
-4. **실행 요약**에서 물질 수를 확인하고 **평가 시작**을 누르세요.
+1. In **Run experiment**, check that the model is **CHGNet 0.3.0** and the device is **CPU**.
+2. Under **Benchmarks**, select **Matbench Discovery**. Leave **Discovery tasks** set to **WBM only (2 tasks)**.
+3. In **Oxide example**, reduce the material count to 3 for a quick run. Keep the default of 96 to see **Estimated MAE** during the run.
+4. Check the count in **Run summary** and click **Start evaluation**.
 
-## 실시간 예측과 결과 분석
+## Live predictions and results analysis
 
-실행 중에는 **평가 결과**에서 남은 시간과 계산 실패, 에너지 이상치를 확인하세요.
+Open **Results** during a run to check the time remaining, failed calculations and energy outliers.
 
-WBM에서 유효한 예측이 30개 쌓이면 지금까지의 평균 절대 오차가 **예상 MAE**로 표시돼요. 이 항목을 펼쳐 **목표 MAE**를 입력하고 **적용**을 누르면 몇 가지 경우에 목표를 달성하는지 보여 줘요.
+After 30 valid WBM predictions, **Estimated MAE** shows the mean absolute error so far. Expand it, enter a **Target MAE** and click **Apply** to see how many scenarios meet your target.
 
-![산화물 96개 평가 예시. 실행 중에는 예상 MAE를 펼쳐 목표를 입력하고, 완료 후에는 결과 분석에서 취약점을 선택해 힘 수렴 여부에 따른 오차를 비교합니다.](docs/media/studio-forecast-results.png)
+![The 96-oxide run. Set an MAE target while the run is in progress, then compare errors by force convergence in Weak spots.](docs/media/studio-forecast-results.png)
 
-평가가 끝나면 **평가 결과 → 결과 분석**을 여세요.
+When the run finishes, open **Results → Results analysis**.
 
-### 어느 물질에서 오차가 컸나요?
+### Which materials had the largest errors?
 
-**취약점 → 먼저 확인할 시료**에서 ID를 누르세요. DFT와 모델의 안정성 판정이 다른 물질부터 보여 줘요.
+Open **Weak spots** and click a sample ID. Materials where DFT and the model disagree on stability appear first.
 
-![산화물 96개 중 wbm-4-26499를 선택한 예시. DFT 계산에 따르면 이 물질은 불안정하지만 모델은 안정하다고 예측했어요. 두 ΔE 값의 차이는 86.94 meV/atom이에요.](docs/media/studio-weakness.png)
+![For wbm-4-26499, DFT classifies the material as unstable and the model predicts stable. Their ΔE values differ by 86.94 meV/atom.](docs/media/studio-weakness.png)
 
-### 새 체크포인트가 더 좋은가요?
+### Did the new checkpoint improve predictions?
 
-Studio에서 체크포인트만 바꿔 다시 평가하세요. **모델 비교 → 비교 기준**에서 **직전 실행**을 고르고 **새로 틀린 시료**와 **새로 맞힌 시료**를 펼쳐 보세요.
+Repeat the evaluation in Studio, changing only the checkpoint. Under **Model comparison**, select the previous run as the baseline. Expand the lists of predictions that changed from correct to incorrect and vice versa.
 
-![산화물 3개의 테스트용 예측값으로 비교한 예시. MAE는 27.4983에서 11.0450 meV/atom으로 줄었지만 F1은 0.6667에서 0으로 떨어졌어요. 새로 틀린 시료는 wbm-1-40871이에요.](docs/media/studio-previous-run.png)
+![In a test with three oxides, MAE fell from 27.4983 to 11.0450 meV/atom, but F1 fell from 0.6667 to 0. The model got wbm-1-40871 wrong this time.](docs/media/studio-previous-run.png)
 
-HTML 데모에서는 저장된 예제와 공개 모델의 점수만 비교할 수 있어요.
+In the HTML demo, you can compare the saved examples with public model scores only.
 
-### 목표를 달성했나요?
+### Did the model meet your goals?
 
-**목표 설정**에서 MAE, F1, 힘 수렴률 중 필요한 값만 입력하고 **저장**하세요. 각 입력칸 아래에 **달성** 또는 **미달**이 표시돼요.
+Open **Goals**, enter targets for any of MAE, F1 and force convergence rate, then click **Save**. Each field shows whether the model met the target.
 
-![산화물 96개 평가에서 MAE 30 meV/atom 이하, F1 0.80 이상, 힘 수렴률 90% 이상을 목표로 설정한 예시. F1만 목표를 달성했어요.](docs/media/studio-goals.png)
+![The 96-oxide run met only the F1 target. The goals were MAE at most 30 meV/atom, F1 at least 0.80 and force convergence at least 90%.](docs/media/studio-goals.png)
 
-## 결과 읽는 법
+## Read the results
 
-산화물 96개 예제의 **WBM MAE**는 **32.53 meV/atom**이에요. **취약점**을 열어 보면 **힘 수렴** 85개의 MAE는 29.76, **힘 미수렴** 11개는 53.89로 차이가 나요. 이 점수는 해당 표본에만 적용돼요.
+The 96 oxides have a **WBM MAE of 32.53 meV/atom**. Open **Weak spots** to see the difference between the 85 structures whose forces converged (29.76 meV/atom) and the 11 whose forces did not (53.89 meV/atom). These scores apply only to this sample.
 
-[안정성 판정이 다른 4개 물질의 3D 구조 살펴보기](docs/example.md)
+[Explore the four stability mismatches in 3D](docs/example.md)
 
 ---
 
 <details>
-<summary><strong>다른 실험과 실행 환경</strong></summary>
+<summary><strong>Experiments and setup</strong></summary>
 
-- [첫 실험과 설치 환경 설정 (CPU·GPU·원격)](docs/first-run.md)
-- [모델과 체크포인트 바꾸기](docs/checkpoints.md)
-- [Discovery 5개 과제 실행하기](docs/discovery-extras.md)
-- [Studio에서 비교 기준 고정하기](docs/studio.md#결과-분석)
-
-</details>
-
-<details>
-<summary><strong>평가 기준과 계산 방법</strong></summary>
-
-- [Matbench 13개 과제와 채점 기준](docs/reference/matbench.md)
-- [WBM 표본과 전체 평가](docs/wbm.md)
-- [예상 순위와 공개 모델 비교](docs/reference/ranking.md)
-- [MD 시간 계산법](docs/reference/md.md)
-- [실행 구조와 기록 형식](docs/reference/design.md)
+- [First run on a CPU, GPU or remote server](docs/first-run.md)
+- [Switch models and checkpoints](docs/checkpoints.md)
+- [Run all five Discovery tasks](docs/discovery-extras.md)
+- [Pin a comparison baseline in Studio](docs/studio.md#results-analysis)
 
 </details>
 
 <details>
-<summary><strong>사용법 영상</strong></summary>
+<summary><strong>Scoring and methods</strong></summary>
 
-**산화물 3개와 강철 시료 312개로 첫 평가하기 (49초)**
+- [The 13 Matbench tasks and their metrics](docs/reference/matbench.md)
+- [WBM samples and full evaluations](docs/wbm.md)
+- [Estimated ranks and public model comparisons](docs/reference/ranking.md)
+- [Estimating MD runtime](docs/reference/md.md)
+- [How runs work and what gets recorded](docs/reference/design.md)
 
-![첫 실행부터 과제 선택과 DFT 판정 비교까지](docs/media/tutorial-mae-5c4e4b25bb.webp)
+</details>
 
-**영상 내려받기 (1440p MP4)**
+<details>
+<summary><strong>Video tutorials</strong></summary>
 
-- [첫 평가 (49초)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Live-Tutorial.mp4?v=eaac2a444c)
-- [Discovery 5개 과제 실행 방법 (36초)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Discovery-Extras.mp4?v=de271fdab6)
-- [목표 MAE와 물질별 분석 (29초)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Results.mp4?v=7ab85d0c51)
+**Your first run with three oxides and 312 steel samples (49 seconds)**
+
+![Launch Studio, select tasks and compare stability predictions with DFT](docs/media/tutorial-mae-5c4e4b25bb.webp)
+
+**Download videos (1440p MP4)**
+
+- [Your first evaluation (49 seconds)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Live-Tutorial.mp4?v=eaac2a444c)
+- [Run all five Discovery tasks (36 seconds)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Discovery-Extras.mp4?v=de271fdab6)
+- [Target MAE and individual materials (29 seconds)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Results.mp4?v=7ab85d0c51)
 
 </details>

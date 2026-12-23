@@ -1,26 +1,26 @@
-# MatEval Live 설계 메모
+# MatEval Live design notes
 
-실행 단위를 **모델 × 평가 과제 × 데이터 범위 × 최적화 설정**으로 정의한다. 사용자는 모델 모듈을 한 번 구현한다. CLI가 실행 가능한 작업을 고르고, 두 실행기가 같은 형식으로 기록을 남긴다. 같은 모델이라도 밴드갭 예측, 안정성 판정, 구조 최적화는 서로 다른 과제로 구분한다.
+Each run combines a **model, task, data scope and optimization settings**. You implement the model module once. The CLI selects compatible jobs, and both runners produce the same event format. Band gap prediction, stability classification and structure relaxation remain distinct tasks even when they use the same model.
 
-## 현재 구현
+## Components
 
-| 구성 | 책임 |
+| Component | Responsibility |
 |---|---|
-| `studio.py` | 등록 모델 선택, 실행 요청 검증, 하위 Python 프로세스 시작과 이력 조회 |
-| `audit.py`, `timing.py` | 지표 재검산, 점수와 실행 시간 CSV 저장 |
-| `md_speed.py` | 두 가지 셀 크기에서 별도로 MD 속도 측정 |
-| `__main__.py` | 모듈 검사, 실행 순서, 출력 폴더와 환경 메타데이터 |
-| `matbench_runner.py` | 분할, 파일 검증, 폴드마다 새 예측기 생성, 학습 및 테스트 평가 |
-| `discovery_runner.py` | 초기 구조 로딩, 계산기 호출, FIRE 최적화, DFT 참조 점수 |
-| `record.py` | 한 줄에 한 이벤트를 기록하고 브라우저에 새 이벤트만 전달 |
-| `static/` | 3D 셀, 경로 이동, 폴드별 시각화, 실행 기록과 오프라인 재생 |
+| `studio.py` | Registered model selection, request validation, Python subprocesses and run history |
+| `audit.py`, `timing.py` | Metric verification and CSV exports of scores and runtimes |
+| `md_speed.py` | Separate MD timings for two cell sizes |
+| `__main__.py` | Module checks, job order, output folders and environment metadata |
+| `matbench_runner.py` | Splits, file validation, fresh predictors for each fold, training and test evaluation |
+| `discovery_runner.py` | Initial structures, calculator calls, FIRE relaxation and scoring against DFT |
+| `record.py` | One event per line and incremental updates to the browser |
+| `static/` | 3D cells, trajectory navigation, fold visualizations, run logs and offline replay |
 
-학습과 구조 계산은 CLI에서 수행한다. Studio는 사전 등록한 모델과 허용된 옵션만 별도 Python 프로세스로 실행한다. 일반 run 명령이 여는 뷰어와 오프라인 HTML은 읽기 전용이다. 뷰어는 약 0.5초 간격으로 마지막 수신 위치 이후의 이벤트를 읽는다. 그래프의 각 점과 3D 프레임은 같은 이벤트를 참조한다. 계산 오류가 나면 성공한 것처럼 평균을 표시하지 않고 해당 작업의 오류를 기록한다. 실패한 작업의 상세 오류는 터미널에만 출력한다.
+The CLI handles training and structure calculations. Studio runs only registered models with approved options in separate Python processes. The standard `run` viewer and offline HTML are read-only. The viewer fetches events since the last update about every 0.5 seconds. Each plot point and its 3D frame refer to the same event. Failed jobs get an error record and no misleading average. Detailed error output stays in the terminal.
 
-## 기록 규약
+## Event format
 
-모든 이벤트에는 `job`, `type`, `t`가 있다. `t`는 실행 시작부터 잰 경과 초다. `start`와 `task`는 옵션 및 데이터 범위, `summary`는 완료된 집계, `error`는 중단을 뜻한다.
+Every event includes `job`, `type` and `t`, the elapsed time in seconds since the start of the run. The `start` and `task` events describe options and data scope. A `summary` reports completed aggregates, and an `error` marks an interruption.
 
-- Matbench는 `train`에 분할과 표본 수를 기록한다. `fold`는 해당 분할의 평가 점수와 시료별 `id, name, y, pred`를 보존한다.
-- Discovery는 `crystal`에 WBM ID와 원소 순서를 남긴다. `frame`에 실제 평가 번호, 셀, 좌표, 원자당 에너지, 최대 일반화 힘과 선택적인 hull 대비 에너지를 기록한다. `result`는 마지막 좌표를 채점한 결과다.
-- 실시간 화면에서 보이는 정답과 중간 점수는 모델 입력과 후보 선택에 전달하지 않는다. 실험 규칙과 모델은 결과를 보기 전에 고정한다. 반복 개발은 별도의 검증 세트에서 진행한다.
+- Matbench records the split and sample counts in `train`. Each `fold` stores its scores and the fields `id, name, y, pred` for each sample.
+- Discovery stores the WBM ID and element order in `crystal`. Each `frame` records the actual evaluation number, cell, coordinates, energy per atom, maximum generalized force and optional energy relative to the hull. The `result` event scores the final coordinates.
+- Keep reference targets and interim scores shown live out of model inputs and candidate selection. Fix the experimental protocol and model before reviewing results. Use a separate validation set for iterative development.

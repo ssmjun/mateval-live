@@ -1,98 +1,98 @@
-# 브라우저에서 실험 실행하기
+# Run experiments in your browser
 
-Conda로 설치한 Studio는 `matfm-live` 폴더에서 열 수 있어요.
+If you installed Studio with Conda, open it from the `matfm-live` folder. Select **English** in the dashboard to switch from Korean.
 
 ```bash
 conda activate matfm-live && python start.py
 ```
 
-## 첫 실행
+## First run
 
-1. **실험 실행**에서 모델이 **CHGNet 0.3.0**, 장치가 **CPU**인지 확인하세요.
-2. **평가 범위**에서 **Matbench Discovery**를 켜세요. **Discovery 과제 선택**은 <strong>WBM만 (기본 2개)</strong>로 두세요.
-3. **산화물 예제**에서 **물질 수**를 3개로 줄이세요. 실행 중 **예상 MAE**까지 보려면 기본값인 96개로 두세요.
-4. **실행 요약**에서 물질 수를 확인하고 **평가 시작**을 누르세요.
+1. In **Run experiment**, check that the model is **CHGNet 0.3.0** and the device is **CPU**.
+2. Under **Benchmarks**, select **Matbench Discovery**. Leave **Discovery tasks** set to **WBM only (2 tasks)**.
+3. In **Oxide example**, reduce the material count to 3 for a quick run. Keep the default of 96 to see **Estimated MAE** during the run.
+4. Check the count in **Run summary** and click **Start evaluation**.
 
-## 결과 확인하기
+## Monitor a run
 
-실행 중에는 **평가 결과**에서 남은 시간과 계산 실패, 에너지 이상치를 확인하세요. WBM에서 유효한 예측이 30개 쌓이면 **예상 MAE**를 펼쳐 **목표 MAE**를 입력하고 **적용**을 누르세요.
+Open **Results** to check the time remaining, failed calculations and energy outliers. After 30 valid WBM predictions, expand **Estimated MAE**, enter a **Target MAE** and click **Apply**.
 
 <details>
-<summary>예상 MAE와 목표 달성 여부 읽기</summary>
+<summary>How to read the estimate and the target scenarios</summary>
 
-**예상 MAE**는 지금까지의 평균 절대 오차(MAE)예요. 평가 순서대로 3~12개 구간을 나누고 각 구간의 평균 오차가 남은 물질에서도 이어진다고 가정해요. 이때 목표에 도달하는 경우의 수를 보여 줘요. 평가 순서에 따라 달라지므로 확률로 해석하지 마세요.
+**Estimated MAE** is the mean absolute error so far. Studio divides the predictions into 3–12 consecutive groups in evaluation order. Each scenario assumes that the remaining materials will have the same mean error as one of those groups. Studio shows how many scenarios meet your target. The count depends on evaluation order and does not represent a probability.
 
-남은 시간은 완료한 물질이나 폴드에 걸린 시간으로 과제별로 추정해요. MD 예열은 실측 시간에서 제외해요.
+Studio estimates time remaining for each task from completed materials or folds. Measured MD timings exclude warmup steps.
 
 </details>
 
-## 결과 분석
+## Results analysis
 
-평가가 끝나면 **평가 결과 → 결과 분석**을 여세요. 과제가 여러 개면 먼저 하나를 고르세요.
+After the run, open **Results → Results analysis**. If you evaluated multiple tasks, choose one first.
 
-![산화물 96개 예제. ① 결과 분석 → ② 모델 비교 → ③ 비교 기준에서 공개 모델 MACE-MP-0 선택 → ④ 이 기준 고정. CHGNet의 MAE는 1.1113 meV/atom 낮고 F1은 0.0421 낮아요.](media/studio-model-comparison.png)
+![For 96 oxides, open Results analysis, choose Model comparison, select the public model MACE-MP-0 as the baseline and pin it. CHGNet has a 1.1113 meV/atom lower MAE and a 0.0421 lower F1.](media/studio-model-comparison.png)
 
-| 하려는 일 | 누를 곳 |
+| Goal | How to do it |
 |---|---|
-| 같은 기준으로 계속 비교하기 | **모델 비교 → 비교 기준**에서 실행 기록이나 공개 모델을 고르고 **이 기준 고정**을 누르세요. |
-| 지금 결과를 다음 실험의 기준으로 쓰기 | **모델 비교 → 현재 실행을 기준으로 고정**을 누르세요. 체크포인트만 바꿔 다시 평가하면 돼요. |
-| 오차가 큰 물질 찾기 | **취약점 → 먼저 확인할 시료**에서 ID를 누르세요. |
-| 목표 달성 여부 확인하기 | **목표 설정**에서 필요한 값만 입력하고 **저장**하세요. 비워서 저장하면 목표가 해제돼요. |
+| Compare against a fixed baseline | Under **Model comparison → Baseline**, choose a saved run or public model and pin it. |
+| Use this run as the baseline for the next experiment | In **Model comparison**, pin the current run. Change only the checkpoint and repeat the evaluation. |
+| Find materials with large errors | Under **Weak spots**, click a sample ID. |
+| Check your targets | Under **Goals**, enter only the targets you need and click **Save**. To clear a target, leave it blank and save. |
 
-**내 실행끼리 비교할 때**는 판정이나 오차가 달라진 시료의 ID를 눌러 보세요. 양쪽 모두 WBM 구조를 저장했다면 **구조 비교**로 나란히 볼 수 있어요. 그림처럼 공개 모델을 고르면 집계 점수만 비교해요.
+When **comparing your own runs**, click the ID of a sample whose classification or error changed. If both runs saved WBM structures, **Compare structures** shows them side by side. Public model comparisons like the one above show aggregate metrics only.
 
 <details>
-<summary>비교 기준을 바꾸거나 이전 기록이 보이지 않을 때</summary>
+<summary>Switch baselines or find a previous run</summary>
 
-**비교 기준**의 기본값은 **직전 실행 · 같은 평가 조건**이에요. 기준을 고정했다면 **고정 해제**를 누르고 다른 실행이나 **이전 최고 기록**을 고르세요. 최고 기록은 WBM·회귀에서는 MAE가 가장 낮은 실행, 분류에서는 ROC AUC가 가장 높은 실행이에요.
+By default, **Baseline** uses the previous run with the same evaluation conditions. To change a pinned baseline, unpin it and choose another run or the previous best. The best run has the lowest MAE for WBM and regression, or the highest ROC AUC for classification.
 
-고정한 비교 기준과 목표는 과제별로 같은 브라우저와 접속 주소에 저장돼요. 서버 포트가 바뀌면 보이지 않을 수 있어요. 저장한 HTML 리포트에서는 다른 로컬 실행을 불러올 수 없어요.
+Studio stores pinned baselines and goals per task in the current browser at the current server address. Changing the port may hide them. Saved HTML reports cannot load other local runs.
 
-### 비교할 때 확인하는 조건
+### What makes two runs comparable?
 
-Studio는 완료된 두 실행의 점수를 다시 계산하고 과제, 시료 ID, 정답, 유효한 예측 목록을 대조해요. Matbench는 폴드, WBM은 평가 범위와 최적화 조건, 에너지 기준도 같아야 해요.
+Studio recalculates scores for both completed runs and checks the task, sample IDs, reference values and set of valid predictions. Matbench folds must match. WBM runs must also use the same scope, relaxation settings and energy convention.
 
-- **변화**는 현재 값에서 기준 값을 뺀 값이에요. 소요 시간은 같은 장치 유형에서만 비교하며 모델 준비 시간을 포함해요.
-- 두 실행에서 모두 누락된 시료는 제외하고, 절대 오차 변화가 큰 순서로 항목마다 최대 5개를 보여 줘요. 구조는 각 실행에서 마지막으로 저장한 좌표를 사용해요.
-- 공개 모델은 같은 WBM 표본의 점수 또는 전체 실행의 고유 원형 순위표를 사용해요. 최적화 조건은 다를 수 있어요.
+- **Change** is the current value minus the baseline. Runtime includes model setup and is comparable only on the same device type.
+- Studio excludes samples missing from both runs. Each category shows up to five samples with the largest changes in absolute error. Structure comparisons use the last saved coordinates from each run.
+- For public models, Studio uses scores on the same WBM sample or the unique-prototype leaderboard for a full run. Relaxation settings may differ.
 
 </details>
 
 <details>
-<summary>취약점에 표시되는 집단과 시료 수</summary>
+<summary>How Weak spots groups samples</summary>
 
-WBM은 힘 수렴 여부, DFT 안정성 경계 안팎(ΔE가 −20~+20 meV/atom이면 경계 안), 원소, 기록된 DFT 공간군별로 나눠요. Matbench는 폴드와 원소별로 나눠요.
+For WBM, Studio groups materials by force convergence, proximity to the DFT stability boundary (ΔE from −20 to +20 meV/atom), element and recorded DFT space group. For Matbench, it uses folds and elements.
 
-집단 안팎에 각각 시료가 5개 이상 있어야 비교해요. 원소·공간군·폴드별로 전체 평균을 넘는 집단 중 MAE나 오분류율이 가장 높은 집단만 표시해요. 한 물질이 여러 원소에 속할 수 있어요. Matbench의 집단별 수치는 시료 단위로 집계하므로 공식 폴드 평균과 다를 수 있어요.
+Comparisons require at least five samples inside and five outside each group. For elements, space groups and folds, Studio shows only the group with the highest MAE or misclassification rate above the overall average in each category. A material can belong to several element groups. Matbench group metrics pool samples, so they can differ from the official fold averages.
 
 </details>
 
-## 다른 모델로 평가하기
+## Evaluate a different model
 
-**실험 실행 → 모델**에서 **다른 모델 보기**를 누르세요. 가중치만 바꾸려면 **체크포인트**에서 파일을 고르세요.
+Under **Run experiment → Model**, open the model list. To change only the weights, choose a file in **Checkpoint**.
 
-[내 가중치 파일을 추가하는 방법](checkpoints.md)
+[Add your own weights](checkpoints.md)
 
-## 실행 설정
+## Run settings
 
-처음에는 두 벤치마크가 모두 꺼져 있어요. **평가 범위**에서 벤치마크를 켜면 해당 카드 안에 과제 설정이 열려요. 모델이 둘 다 지원하면 함께 켤 수 있어요.
+Both benchmarks start unchecked. Select one under **Benchmarks** to reveal its settings inside the same card. You can select both if the model supports them.
 
 ### Matbench Discovery
 
-Matbench Discovery는 5개 과제를 지원해요. 기본값인 <strong>WBM만 (기본 2개)</strong>를 유지하면 결정 안정성과 구조 최적화를 평가해요. 5개를 모두 소규모로 실행하려면 <strong>전체 과제 (5개)</strong>와 **산화물 예제**를 함께 고르세요.
+Matbench Discovery supports five tasks. The default **WBM only (2 tasks)** evaluates crystal stability and structure relaxation. Choose **All tasks (5)** with **Oxide example** to try all five on small datasets.
 
-**분자동역학(MD) 계산 속도 측정**은 별도 옵션이에요. 같은 물질에서 원자 수를 10개에서 80개로 늘리면 한 스텝을 계산하는 데 얼마나 더 걸리는지 볼 수 있어요.
+**Measure MD speed** is an optional timing test. It shows how the time per step changes when you increase the size of a cell from 10 to 80 atoms of the same material.
 
 ### Matbench
 
-**Matbench 과제 선택**에서 예측할 물성을 고르세요. 과제마다 공식 5개 폴드를 평가해요.
+Under **Matbench tasks**, select the properties to predict. Studio evaluates each task on its five official folds.
 
 <details>
-<summary>별도 모델 환경과 서버 실행 옵션</summary>
+<summary>Separate model environments and server options</summary>
 
-Discovery 5개 과제를 별도 모델 환경에서 실행하려면 그 환경에도 `python -m pip install -e ".[discovery-all]"`을 실행하세요.
+To run all five Discovery tasks in a separate model environment, run `python -m pip install -e ".[discovery-all]"` there too.
 
-조성 예제만 쓸 때는 아래 명령으로 시작하세요.
+For the composition example alone, use the following commands.
 
 ```bash
 python -m pip install -e ".[matbench]"
@@ -100,47 +100,47 @@ python scripts/prepare_checkpoints.py --only composition
 python -m matfm_live studio --models models.json
 ```
 
-브라우저를 직접 열려면 실행 명령에 `--no-open`을 붙이고 같은 컴퓨터에서 터미널에 표시된 주소를 여세요. 기본 저장 폴더는 `studio-runs/`예요. 바꾸려면 `--out 경로`를 지정하세요.
+To open the browser yourself, add `--no-open` to the launch command and open the printed address on the same computer. The default output folder is `studio-runs/`. Set another with `--out PATH`.
 
 </details>
 
-## 실행 기록과 종료
+## Run history and shutdown
 
-- **실험 실행 → 이전 실행 보기**에서 시작 시각으로 기록을 찾아 **결과 열기**를 누르세요.
-- **평가 결과 → 리포트**에서 내용을 확인하고 **내보내기 → 전체 HTML 리포트**로 저장하세요.
-- **삭제**를 확인하면 결과 파일과 기록이 영구 삭제돼요. 체크포인트는 남아요. 실행 중인 작업은 삭제할 수 없어요.
-- **브라우저를 닫아도 계산은 계속돼요.** 서버를 종료하려면 터미널에서 Ctrl+C를 누르세요. 실행 중 종료하면 계산이 중단될 수 있어요. 저장된 결과는 다시 열 수 있지만 자동으로 이어서 계산하지 않아요.
+- Under **Run experiment → Previous runs**, find a run by start time and click **Open results**.
+- Review **Results → Report** and save it with **Export → Full HTML report**.
+- Confirming **Delete** permanently removes the results and history for that run. Checkpoints remain available. You cannot delete an active run.
+- **Calculations continue when you close the browser.** Press Ctrl+C in the terminal to stop the server. Shutting down during a run can interrupt it. You can reopen saved results, but the calculations will not resume automatically.
 
 <details>
-<summary>저장 파일과 서버 관리</summary>
+<summary>Saved files and server management</summary>
 
-- 실행 폴더에는 과제별 JSONL과 `manifest.json`, `scores.json`, `scores.csv`, `timing.csv`, `report.html`이 남아요. MD를 측정하면 `md-timing.json`도 생겨요.
-- 이전 실행 목록과 상태를 보관하는 `<실행 ID>.studio.json`도 함께 유지하세요. 일반 CLI로 만든 결과는 Studio 목록에 자동으로 추가되지 않아요.
-- `20261222_18h26m`은 한국 시각으로 2026년 12월 22일 오후 6시 26분이에요. 시간대 정보가 없는 예전 기록에는 ‘서버 시각’이 표시돼요.
-- 서버는 한 번에 한 작업만 받아요. 127.0.0.1에 연결되고 매번 새 접속 경로를 만들어요. 접속 주소와 인증 정보, 실행 기록, 체크포인트, 개인 설정을 공개하지 마세요.
-- **물질별 분석**에서 **돌아가기**를 누르면 검색어와 필터, 보던 위치가 유지돼요. 오른쪽 위 **다크 모드** 설정은 같은 브라우저와 접속 주소에서 유지돼요. 인쇄와 PDF에는 밝은 배경을 사용해요.
+- The run folder contains task-specific JSONL files, `manifest.json`, `scores.json`, `scores.csv`, `timing.csv` and `report.html`. Measuring MD speed also produces `md-timing.json`.
+- Keep `<run ID>.studio.json` for run history and status. Results from the standard CLI do not appear in Studio automatically.
+- `20261222_18h26m` means December 22, 2026 at 18:26 Korean time. Older records without a time zone are marked as server time.
+- The server accepts one job at a time. It listens on 127.0.0.1 and generates a new URL path at each launch. Keep the address, credentials, run history, checkpoints and personal settings private.
+- Returning to **Materials** with the back button restores your search, filters and scroll position. **Dark mode** persists in the same browser at the same address. Printouts and PDFs use a light background.
 
 </details>
 
-## 오류가 나면
+## Troubleshooting
 
-파일이나 링크 오류는 입력란 아래에, 실행 오류는 **평가 결과**에 해결 방법이 나와요. 오류 원문은 서버 터미널에서 확인하세요. 외부 AI 서비스로 로그를 보내지 않아요.
+File and link errors appear below the input. **Results** suggests fixes for evaluation errors. Check the server terminal for the original error. Studio does not send logs to external AI services.
 
-## 고정 모델 등록
+## Register a fixed model
 
-모델 모듈은 로컬 사용자 권한으로 실행돼요. 검토한 코드만 등록하세요. 가중치를 바꿔 가며 실험한다면 [체크포인트를 받는 모델을 등록하세요](model-setup.md).
+Model modules run with your local user permissions. Register only code you have reviewed. To switch between weights, [register a model that accepts checkpoints](model-setup.md).
 
 <details>
-<summary>고정 모델을 models.json에 추가하기</summary>
+<summary>Add a fixed model to models.json</summary>
 
-아래는 모델 하나만 등록하는 예시예요. 설치된 예제도 유지하려면 기존 `models` 배열에 항목을 추가하세요.
+This example registers one model. To keep the bundled examples, append the entry to your existing `models` array.
 
 ```json
 {
   "models": [
     {
       "id": "our_model",
-      "label": "우리 모델",
+      "label": "Our model",
       "module": "examples.my_model",
       "suites": ["matbench", "discovery"]
     }
@@ -152,9 +152,9 @@ python -m matfm_live studio --models models.json
 python -m matfm_live studio --models models.json
 ```
 
-- 자체 모델은 `module`을 점으로 구분한 Python 모듈명으로 바꾸세요. 체크포인트와 실행 장치는 함수 안에서 설정하세요.
-- [Matbench](reference/matbench.md#우리-모델-연결)는 `make_model(task)` 또는 과제에 맞는 `make_regressor()`와 `make_classifier()`를 구현하세요. 물성 예측만 제공하면 `["matbench"]`를 쓰세요.
-- [ASE 계산기](wbm.md#내-모델-연결)만 제공한다면 `suites`는 `["discovery"]`로 지정하고 `make_calculator()`를 구현하세요.
-- `id`는 영문자로 시작하는 64자 이하의 영문, 숫자, 하이픈 및 밑줄로 구성해요. `baseline`, `chgnet`, `both`는 예약된 이름이에요. 등록 파일을 바꾸면 서버를 다시 시작하세요.
+- Set `module` to your dotted Python module name. Configure the checkpoint and device inside the factory function.
+- For [Matbench](reference/matbench.md#connect-your-model), implement `make_model(task)` or the appropriate `make_regressor()` and `make_classifier()` functions. Use `["matbench"]` if you only predict properties.
+- If you provide only an [ASE calculator](wbm.md#connect-your-model), set `suites` to `["discovery"]` and implement `make_calculator()`.
+- Start `id` with an English letter. Use up to 64 letters, digits, hyphens or underscores. The names `baseline`, `chgnet` and `both` are reserved. Restart the server after editing the registry.
 
 </details>
