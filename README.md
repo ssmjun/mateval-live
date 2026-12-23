@@ -23,26 +23,32 @@ The HTML demo shows saved results. To run an evaluation, open Studio.
 ### Open Studio
 
 <details>
-<summary><strong>Install and launch for the first time</strong> (Linux, Conda, CPU)</summary>
+<summary><strong>Install and launch for the first time</strong> (Linux, Conda, NVIDIA GPU)</summary>
 
-If you already cloned the repository, start at `conda create` inside `matfm-live`. After installation, the launcher prepares CHGNet 0.3.0 and opens your browser.
+If you already cloned the repository, start at `conda create` inside `matfm-live`. On the first launch, Studio prepares CHGNet 0.3.0 and opens your browser.
 
 ```bash
 git clone https://github.com/ssmjun/matfm-live.git &&
 cd matfm-live &&
 conda create -n matfm-live python=3.12 pip &&
-conda activate matfm-live &&
-python -m pip install --no-cache-dir torch==2.13.0 --index-url https://download.pytorch.org/whl/cpu &&
-python -m pip install --no-cache-dir -e ".[all]" &&
-python start.py
+conda activate matfm-live
 ```
+
+In the [PyTorch installation selector](https://pytorch.org/get-started/locally/), choose **Linux · Pip · Python** and a **CUDA** version compatible with the server driver. Run the suggested command in the active environment, then install Studio and check GPU access.
+
+```bash
+python -m pip install --no-cache-dir -e ".[all]" &&
+python -c "import torch; print(torch.version.cuda, torch.cuda.is_available())"
+```
+
+When you see a CUDA version and `True`, run `python start.py` to open Studio.
 
 </details>
 
 <details>
 <summary><strong>Reopen Studio</strong></summary>
 
-Run this command from `matfm-live`.
+Run this command from `matfm-live`. If you installed CPU-only PyTorch, [set up a CUDA environment](docs/first-run.md) first.
 
 ```bash
 conda activate matfm-live && python start.py
@@ -52,7 +58,7 @@ conda activate matfm-live && python start.py
 
 ### Start with three WBM materials
 
-1. In **Run experiment**, check that the model is **CHGNet 0.3.0** and the device is **CPU**.
+1. Under **Run experiment → Model**, select **CHGNet 0.3.0**. Studio runs it on GPU (CUDA).
 2. Under **Benchmarks**, select **Matbench Discovery**. Leave **Discovery tasks** set to **WBM only (2 tasks)**.
 3. Enter 3 under **Materials**. Keep the default of 96 to see **Estimated MAE** during the run.
 4. Check the count in **Run summary** and click **Start evaluation**. Studio downloads the WBM data on the first run.
@@ -98,7 +104,7 @@ The 96 oxides have a **WBM MAE of 32.53 meV/atom**. Open **Weak spots** to see t
 <details>
 <summary><strong>Experiments and setup</strong></summary>
 
-- [First run on a CPU, GPU or remote server](docs/first-run.md)
+- [First run, GPU setup and remote access](docs/first-run.md)
 - [Switch models and checkpoints](docs/checkpoints.md)
 - [Run all five Discovery tasks](docs/discovery-extras.md)
 - [Pin a comparison baseline in Studio](docs/studio.md#results-analysis)

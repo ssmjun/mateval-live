@@ -18,7 +18,7 @@ nav button,.overline,.overline span,.scopeGrid small,.openStructure,.outcomeSumm
 #home .disco>.scopeNote>summary,.paperIntro p,#provenance,.meter u,.mainTable .arrow,
 .mainTable td:nth-child(4) small,.mainTable td:first-child small,.reportGroup td:first-child small,
 #mxScroll td:last-child,.rankBadge small,.rankNote,.quickHelp,.stamp,.stamp code,.unit small,
-#myRuns p,.trail small,#weights small,#planList small,#nChosen,#addSDK small,#taskSet label small,
+#myRuns p,.trail small,#planList small,#nChosen,#addSDK small,#taskSet label small,
 .suiteToggle small{color:var(--low)}
 #studio .setupCard p,#studio .wbmInputs small,#studio #scopeHint,#studio #weightMeta,
 #studio #dropZone small,#flowPanel>summary,.outcomeSummary button[data-outcome],
@@ -35,7 +35,7 @@ nav button,.overline,.overline span,.scopeGrid small,.openStructure,.outcomeSumm
 #taskSet label:has(:checked:enabled),.running,
 #dropZone,#dropZone:enabled.drag,#dropZone:enabled:hover,.myRank{color:var(--green);background:var(--tint);border-color:#52ae9e}
 #dropZone:enabled:hover,#dropZone:enabled.drag,.myRank:hover{background:#185048}
-#importBox .btn,#fileCount,#importStatus:not(:empty),
+#importBox .btn,#importStatus:not(:empty),
 .recentLink button:first-child,.unit.complete small,.sampleRankNote a,.helpLinks a,.rankBadge,
 .outcomeSummary .correct button:first-child,.outcomeSummary .correct button:first-child b{color:var(--green)}
 .btn:not(.primary):not(#removeRun):enabled:hover,#mxCounts button:not([aria-pressed="true"]):hover,.wbmChip:hover,

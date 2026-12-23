@@ -4,20 +4,20 @@ Start with **CHGNet 0.3.0**, the default model. It supports both Matbench proper
 
 ## Change models in Studio
 
-Under **Run experiment → Model**, select **Other models**. To change only the weights, select a file under **Checkpoint**.
+Choose an entry under **Run experiment → Model**. The checkpoint filename appears below the list. Open **Add checkpoint** to upload a file or import a link.
 
-![Studio model picker with the model menu at the top right, checkpoints in the middle, and file upload and Hugging Face link controls below.](media/model-picker.png)
+![Studio showing CHGNet 0.3.0, its checkpoint filename and the GPU indicator.](media/model-picker.png)
 
 | Model or file | How to select it |
 |---|---|
-| CHGNet | Under **Checkpoint**, select `chgnet-0.3.0.safetensors` or `chgnet-r2scan.safetensors`. |
+| CHGNet | Select **CHGNet 0.3.0** or **CHGNet r²SCAN**. For custom weights, look for the filename next to the model name. |
 | MACE or MatterSim | Look under **Discovery only**. If the model requires installation, install its package and restart Studio. |
 | Your CHGNet weights or element embeddings | Drag in one file at a time or use the file picker. |
 | Public Hugging Face model | Paste the URL and click **Import**. If a list appears, choose one file and click **Import** again. |
 | `.pt` file | Studio stores uploads up to 512 MiB. To evaluate one, register a model on the server that can read the file. |
 | Other model | [Register a new model on the server](model-setup.md) |
 
-1. Choose a **Device** and enable a benchmark under **Benchmarks**. Unsupported tasks appear in gray.
+1. Enable a benchmark under **Benchmarks**. Unsupported tasks appear in gray.
 2. For a small WBM run, enter 3 under **Materials** in **Matbench Discovery**.
 3. Check the tasks and material count in **Run summary**, then click **Start evaluation**.
 
@@ -47,6 +47,8 @@ CHGNet r²SCAN was fine-tuned under different DFT conditions. Compare its struct
 </details>
 
 ## Install and download
+
+Studio runs CHGNet, MACE and MatterSim on GPU (CUDA) only. [Install CUDA-enabled PyTorch and check GPU access](first-run.md) in each model environment.
 
 <details>
 <summary><strong>Prepare CHGNet weights</strong></summary>
@@ -103,8 +105,7 @@ python -m matfm_live studio --models models.json --checkpoints checkpoints \
 
 Open the URL printed in the terminal. Studio checks each environment for required packages at startup. It runs one job at a time in a separate process for each model and saves results in a common format.
 
-- For GPU runs, install a server-compatible build of PyTorch in each environment and check CUDA availability.
-- To check the environment and reference data for all five Discovery tasks in advance, run `.venv-mace/bin/python -m matfm_live check-discovery` or `.venv-mattersim/bin/python -m matfm_live check-discovery`.
+To check the environment and reference data for all five Discovery tasks in advance, run `.venv-mace/bin/python -m matfm_live check-discovery` or `.venv-mattersim/bin/python -m matfm_live check-discovery`.
 
 </details>
 

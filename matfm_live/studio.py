@@ -102,7 +102,7 @@ def _availability(model, workers=None):
 def _models(path):
     models = {k: dict(id=k, label=s, suites=v, module=k, capability_source="builtin",
                       tasks=list(TASKS) if "matbench" in v else [],
-                      devices=["cpu","cuda"] if "discovery" in v else ["cpu"],
+                      devices=["cuda"] if "discovery" in v else ["cpu"],
                       **checkpoint_options({}))
               for k, s, v in _BUILTINS}
     if path is not None:
@@ -127,7 +127,10 @@ def _models(path):
             devices = entry.get("devices", ["cpu", "cuda"] if "checkpoint_dir" in entry else ["cpu"])
             _check(isinstance(devices, list) and devices and all(d in ("cpu", "cuda") for d in devices)
                    and len(set(devices)) == len(devices), "devices must be a list of cpu and/or cuda")
-            models[key] = dict(id=key, label=label, suites=suites, module=module, devices=devices,
+            # Studio fixes the device even when the adapter supports both. Only
+            # the worker can check CUDA in the model's own Python environment.
+            models[key] = dict(id=key, label=label, suites=suites, module=module,
+                               devices=["cuda" if "cuda" in devices else "cpu"],
                                tasks=tasks, **checkpoint_options(entry))
             narrow_capabilities(models[key], path)
     return models
@@ -150,8 +153,8 @@ def _command(req, models, folder, checkpoints=Path("checkpoints")):
     _check(suite == "discovery" or tasks, "Matbench 과제를 하나 이상 선택하세요.")
     _check(not tasks if suite == "discovery" else set(tasks) <= set(model["tasks"]),
            "이 모델이 지원하는 과제를 선택하세요.")
-    device = req.get("device", model["devices"][0])
-    _check(device in model["devices"], "지원하는 장치를 선택하세요.")
+    device = model["devices"][0]
+    _check(req.get("device", device) == device, "장치 설정이 변경됐어요. 화면을 새로고침하세요.")
     from .wbm_eval import scope_settings
     scope = req.get("wbm_scope", "preview")
     mode = req.get("discovery_tasks", "wbm")

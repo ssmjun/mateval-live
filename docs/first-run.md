@@ -4,7 +4,7 @@ Evaluate **312 steel samples and three WBM materials** with CHGNet, then find th
 
 ## Installation
 
-These steps use Linux, Conda and a CPU. If Studio is open, skip this section.
+Use a Linux terminal with an NVIDIA GPU allocated to your session. Studio runs CHGNet on GPU (CUDA) only.
 
 Clone the repository, or go to the `matfm-live` folder if you already have a copy.
 
@@ -13,15 +13,21 @@ git clone https://github.com/ssmjun/matfm-live.git
 cd matfm-live
 ```
 
-Create a Python 3.12 environment once and launch Studio.
+Create a Python 3.12 environment once.
 
 ```bash
 conda create -n matfm-live python=3.12 pip &&
-conda activate matfm-live &&
-python -m pip install --no-cache-dir torch==2.13.0 --index-url https://download.pytorch.org/whl/cpu &&
-python -m pip install --no-cache-dir -e ".[all]" &&
-python start.py
+conda activate matfm-live
 ```
+
+In the [PyTorch installation selector](https://pytorch.org/get-started/locally/), choose **Linux · Pip · Python** and a **CUDA** version compatible with the server driver. Run the suggested command in the active environment, then install Studio and check GPU access.
+
+```bash
+python -m pip install --no-cache-dir -e ".[all]" &&
+python -c "import torch; print(torch.version.cuda, torch.cuda.is_available())"
+```
+
+When you see a CUDA version and `True`, run `python start.py` to open Studio.
 
 The browser opens when the default weights are ready. Click **English** to switch from Korean. Keep the terminal open while the evaluation runs.
 
@@ -29,10 +35,10 @@ The browser opens when the default weights are ready. Click **English** to switc
 
 Under **Run experiment → Benchmarks**, enable both benchmarks and configure the tasks in each card.
 
-| Setting | Choose |
+| Setting | Value |
 |---|---|
 | Model and checkpoint | **CHGNet 0.3.0** · `chgnet-0.3.0.safetensors` |
-| Device | **CPU** |
+| Device | Fixed to GPU (CUDA) |
 | Discovery tasks | **WBM only (2 tasks)** |
 | WBM scope | Enter 3 under **Materials** · up to 500 steps per structure |
 | Measure MD speed | Off |
@@ -50,7 +56,7 @@ Three WBM materials are too few for **Estimated MAE** to appear during the run. 
 2. Under **Results → Results analysis**, choose **Steel yield strength** and open **Weak spots**. Click the first sample ID to see the fold and prediction for the largest error.
 3. Under **Materials**, filter for large regression errors to see the top 5% by absolute error.
 
-In the CPU example, the five-fold mean MAE was **156.47 MPa**, an estimated rank of 16th out of 17 as of December 22, 2026. This score reflects both the frozen CHGNet features and a linear predictor trained on the training split of each fold.
+In the saved CPU example, the five-fold mean MAE was **156.47 MPa**, an estimated rank of 16th out of 17 as of December 22, 2026. This score reflects both the frozen CHGNet features and a linear predictor trained on the training split of each fold.
 
 ## Inspect the WBM results
 
@@ -74,7 +80,7 @@ Find scores (`scores.csv`), timings (`timing.csv`) and model weights and environ
 
 1. Under **Results → Results analysis**, choose **Steel yield strength**.
 2. In **Model comparison**, pin the current run as your baseline.
-3. In **Run experiment → Model → Checkpoint**, change only the weights. Run the same evaluation again.
+3. Under **Run experiment → Model**, select **CHGNet r²SCAN** and run the same evaluation again.
 4. In **Model comparison**, see how the error changed for each steel sample.
 
 ## Reopen Studio
@@ -100,29 +106,23 @@ python start.py
 
 ## Other environments
 
-**venv** works on Linux or macOS with Python 3.12. On macOS, omit `--index-url https://download.pytorch.org/whl/cpu`.
+For **venv**, replace the Conda setup step with these commands. Install CUDA-enabled PyTorch and Studio in the activated environment using the steps above.
 
 ```bash
 python3.12 -m venv .venv &&
-.venv/bin/python -m pip install --no-cache-dir torch==2.13.0 --index-url https://download.pytorch.org/whl/cpu &&
-.venv/bin/python -m pip install --no-cache-dir -e ".[all]" &&
-.venv/bin/python start.py
+source .venv/bin/activate
 ```
 
 Reopen Studio with `.venv/bin/python start.py`.
 
-**GPU** users should create a fresh environment and replace the CPU torch installation line with the CUDA command from the [PyTorch installation selector](https://pytorch.org/get-started/locally/). Keep the trailing `&&`. With venv, use `.venv/bin/python -m pip` for installation and `.venv/bin/python` for the check below.
-
-Run the check in a terminal with a GPU allocation. If it prints `True`, set the device to **CUDA** in Studio.
-
-```bash
-python -c "import torch; print(torch.cuda.is_available())"
-```
+**On a CPU-only machine**, choose a CPU model such as **Element embeddings** in Studio. To run CHGNet on CPU, use `--device cpu` in the [WBM command-line examples](wbm.md).
 
 ## Installation errors
 
 | Message | What to do |
 |---|---|
+| `None False` | This PyTorch build has no CUDA support. Install CUDA-enabled PyTorch and Studio in a fresh environment such as `matfm-cuda`. |
+| CUDA version and `False` | Run `nvidia-smi` in the same terminal to check the GPU and driver. On a shared server, check the GPU allocation and `CUDA_VISIBLE_DEVICES` too. |
 | `python3.12: command not found` or missing `.venv/bin/activate` | Create a Python 3.12 environment with Conda. Avoid installing packages in `(base)`. |
 | `No space left on device` | Check free space, inode availability and the pip cache with the commands below. On a shared server, check your disk quota too. |
 | `No module named 'safetensors'` | If installation stopped, fix the underlying issue, activate the dedicated environment and resume from the failed step. |
@@ -147,7 +147,7 @@ Connect from your **laptop**.
 ssh -L 127.0.0.1:8765:127.0.0.1:8765 my-gpu
 ```
 
-On the **server**, replace the final `python start.py` line in the installation instructions with the following command.
+On the **server**, replace `python start.py` with the following command.
 
 ```bash
 python start.py --no-open --port 8765 --out "$HOME/matfm-runs"

@@ -8,7 +8,7 @@ conda activate matfm-live && python start.py
 
 ## First run
 
-1. In **Run experiment**, check that the model is **CHGNet 0.3.0** and the device is **CPU**.
+1. Under **Run experiment → Model**, select **CHGNet 0.3.0**. Studio runs it on GPU (CUDA).
 2. Under **Benchmarks**, select **Matbench Discovery**. Leave **Discovery tasks** set to **WBM only (2 tasks)**.
 3. Enter 3 under **Materials**. Keep the default of 96 to see **Estimated MAE** during the run.
 4. Check the count in **Run summary** and click **Start evaluation**. Studio downloads the WBM data on the first run.
@@ -71,7 +71,9 @@ Comparisons require at least five samples inside and five outside each group. Fo
 
 ## Evaluate a different model
 
-Under **Run experiment → Model**, open the model list. To change only the weights, choose a file in **Checkpoint**.
+Select **CHGNet 0.3.0** or **CHGNet r²SCAN** under **Run experiment → Model**. Studio loads the corresponding checkpoint. For custom weights, look for the filename next to the model name. Open **Add checkpoint** to upload a file or import a link.
+
+Studio runs CUDA-capable models on the GPU. The evaluation stops if the GPU is unavailable. CPU-only models such as element embeddings run on the CPU.
 
 [Add your own weights](checkpoints.md)
 

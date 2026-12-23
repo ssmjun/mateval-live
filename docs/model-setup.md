@@ -1,6 +1,6 @@
 # Connect a model on the server
 
-To switch weights for a registered model, select a file under **Run experiment → Model → Checkpoint**. For a new model, follow the steps below.
+To switch weights for a registered model, choose the entry with the matching filename under **Run experiment → Model**. For a new model, follow the steps below.
 
 ## Register a new model
 
@@ -38,6 +38,7 @@ Create `models.local.json` in the project folder. To keep the built-in models, c
 ```
 
 - `label` is the name shown in Studio. `module` is the Python module the server imports.
+- If `devices` includes `cuda`, Studio passes `device="cuda"` to the model. Use `["cpu"]` for CPU-only models.
 - Place weights in the folder specified by `checkpoint_dir`, here `checkpoints/lab_ase/`.
 - For a property predictor, include `matbench` in `suites`. If the model supports specific tasks only, list them explicitly, for example `"tasks": ["matbench_steels"]`. Studio cannot reliably infer task support from model code alone.
 
@@ -47,8 +48,8 @@ Create `models.local.json` in the project folder. To keep the built-in models, c
 python -m matfm_live studio --models models.local.json --checkpoints checkpoints
 ```
 
-1. If **Lab ASE** is missing under **Run experiment → Model**, select it from **Other models**.
-2. Check **Checkpoint** and **Device**, then enable **Matbench Discovery** under **Benchmarks**.
+1. Under **Run experiment → Model**, select the **Lab ASE** entry with the filename you want.
+2. Enable **Matbench Discovery** under **Benchmarks**.
 3. For a quick test, enter 1 under **Materials** and click **Start evaluation**.
 
 Restart Studio after editing the configuration. If you just added weights, click **Refresh**.
@@ -67,7 +68,7 @@ Studio stores uploaded `.pt` files in `checkpoints/uploads/`. It leaves them uno
 1. Use only files you trained yourself or whose origin you have verified. Provide code to construct the model and load its weights.
 2. In `models.local.json`, set `extensions` to `[".pt"]` and set `checkpoint_dir` to the name of your model's execution folder.
 3. For `lab_ase`, move the file from `checkpoints/uploads/` to `checkpoints/lab_ase/`.
-4. Restart Studio if you changed the configuration, then choose the registered model from **Other models**.
+4. Restart Studio if you changed the configuration, then choose the registered model under **Run experiment → Model**.
 
 If you set a custom path with `--checkpoints`, use that path in place of `checkpoints/`. Reserve `uploads/` for storage.
 
@@ -77,8 +78,8 @@ Studio rescans the default `checkpoints/` folder every five seconds.
 
 | File | Supported tasks | Device |
 |---|---|---|
-| `checkpoints/chgnet/chgnet-0.3.0.safetensors` | Matbench property prediction, WBM relaxation and crystal stability, MD speed | CPU or CUDA |
-| `checkpoints/chgnet/chgnet-r2scan.safetensors` | Matbench property prediction, WBM relaxation and force convergence, MD speed | CPU or CUDA |
+| `checkpoints/chgnet/chgnet-0.3.0.safetensors` | Matbench property prediction, WBM relaxation and crystal stability, MD speed | GPU (CUDA) |
+| `checkpoints/chgnet/chgnet-r2scan.safetensors` | Matbench property prediction, WBM relaxation and force convergence, MD speed | GPU (CUDA) |
 | `checkpoints/composition/periodic-pca-3.json` | Matbench property prediction | CPU |
 | `checkpoints/composition/periodic-pca-6.json` | Matbench property prediction | CPU |
 

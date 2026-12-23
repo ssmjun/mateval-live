@@ -4,6 +4,7 @@ import errno
 from io import StringIO
 import json
 from pathlib import Path
+import sys
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 import unittest
@@ -11,7 +12,7 @@ from unittest.mock import patch
 from urllib.error import HTTPError, URLError
 from urllib.request import urlopen
 
-from matfm_live.__main__ import main
+from matfm_live.__main__ import _check_cuda, main
 from matfm_live.diagnostics import issue_fields
 from matfm_live.studio import Studio, serve
 
@@ -23,7 +24,8 @@ class DiagnosticTest(unittest.TestCase):
             (PermissionError("secret"), "permission"),
             (MemoryError("secret"), "memory"),
             (RuntimeError("CUDA out of memory. secret"), "gpu_memory"),
-            (AssertionError("Torch not compiled with CUDA enabled"), "gpu_unavailable"),
+            (AssertionError("Torch not compiled with CUDA enabled"), "torch_no_cuda"),
+            (RuntimeError("Found no NVIDIA driver on your system"), "gpu_unavailable"),
             (ModuleNotFoundError("No module named secret"), "missing_dependency"),
             (FileNotFoundError(errno.ENOENT, "secret", "/secret/model.pt"), "checkpoint_missing"),
             (ValueError("secret: unexpected checkpoint SHA-256."), "checkpoint_invalid"),
@@ -77,6 +79,40 @@ class DiagnosticTest(unittest.TestCase):
         event = self.last_event()
         self.assertEqual((event["type"], event["issue"]), ("error", "checkpoint_missing"))
         self.assertIn("FileNotFoundError", event["message"])
+
+    def test_cuda_preflight_stops_before_evaluation(self):
+        checkpoint = self.root / "weights.safetensors"
+        checkpoint.write_bytes(b"test")
+        for model, version, issue in (("examples.chgnet_probe", None, "torch_no_cuda"),
+                                      ("chgnet", "12.8", "gpu_unavailable")):
+            self.out = self.root / model
+            args = ["run", "--headless", "--model", model, "--model-id", "local",
+                    "--suite", "discovery", "--device", "cuda", "--out", str(self.out)]
+            if model == "examples.chgnet_probe":
+                args.extend(["--checkpoint", str(checkpoint)])
+            torch = SimpleNamespace(version=SimpleNamespace(cuda=version),
+                                    cuda=SimpleNamespace(is_available=lambda: False))
+            with (self.subTest(model=model), patch.dict(sys.modules, {"torch": torch}),
+                  patch("matfm_live.__main__._run") as run,
+                  redirect_stdout(StringIO()), redirect_stderr(StringIO())):
+                self.assertEqual(main(args), 1)
+                run.assert_not_called()
+                event = self.last_event()
+                self.assertEqual((event["type"], event["issue"]), ("error", issue))
+                self.assertIn("GPU 확인", event["message"])
+                self.assertEqual(json.loads((self.out / "manifest.json").read_bytes())["device"], "cuda")
+
+    def test_cuda_preflight_respects_model_runtime(self):
+        torch = SimpleNamespace(version=SimpleNamespace(cuda="12.8"),
+                                cuda=SimpleNamespace(is_available=lambda: True))
+        with (patch.dict(sys.modules, {"torch": torch}), patch("matfm_live.__main__._run", return_value=0) as run):
+            self.assertEqual(main(self.argv + ["--device", "cuda"]), 0)
+            self.assertEqual(run.call_args.args[0].device, "cuda")
+        with patch.dict(sys.modules, {"torch": None}):
+            _check_cuda("lab.non_pytorch", {"discovery": None})
+            _check_cuda("both", {"matbench": None})
+            with self.assertRaises(ModuleNotFoundError):
+                _check_cuda("examples.mace_mpa", {"discovery": None})
 
     def test_runtime_and_md_history(self):
         with (patch("matfm_live.__main__.execute", side_effect=RuntimeError("CUDA out of memory. private_string")),
