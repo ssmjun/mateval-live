@@ -252,11 +252,13 @@ const callAPI=(path,payload)=>new Promise(resolve=>{calls.push([path,payload]);f
 const esc=String;
 assert.match(diagnosticCard('wbm_checksum'),/WBM 데이터 검증/);
 assert.match(diagnosticCard('torch_no_cuda'),/CUDA를 지원하지/);
+assert.ok(diagnosticCard('torch_no_cuda').includes('main/docs/first-run.md#cpu용-pytorch-교체'));
+assert.doesNotMatch(diagnosticCard('gpu_unavailable'),/first-run.md/);
 assert.match(diagnosticCard('gpu_unavailable'),/CUDA_VISIBLE_DEVICES/);
 assert.doesNotMatch(diagnosticCard('gpu_memory')+diagnosticCard('gpu_unavailable'),/CPU/);
 setLanguage('en');
 assert.match(diagnosticCard('wbm_checksum'),/WBM data verification failed/);
-assert.match(diagnosticCard('torch_no_cuda'),/pytorch.org\/get-started\/locally/);
+assert.ok(diagnosticCard('torch_no_cuda').includes('english/docs/first-run.md#replace-cpu-only-pytorch'));
 assert.match(diagnosticCard('gpu_unavailable'),/nvidia-smi/);
 assert.equal(serverMessage('GPU 확인 실패, RuntimeError, 서버 터미널을 확인하세요.'),'GPU check failed (RuntimeError). Check the server terminal.');
 setLanguage('ko');

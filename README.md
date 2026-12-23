@@ -32,11 +32,12 @@ conda create -n matfm-live python=3.12 pip &&
 conda activate matfm-live
 ```
 
-[PyTorch 설치 도구](https://pytorch.org/get-started/locally/)에서 **Linux · Pip · Python**과 서버 드라이버에 맞는 **CUDA** 버전을 고르세요. 이 환경에서 표시된 명령을 실행한 뒤 Studio를 설치하고 GPU 연결을 확인하세요.
+H200을 쓰는 Linux 서버에서 드라이버가 `580.65.06` 이상이면 아래 명령으로 **CUDA 13.0**용 PyTorch를 설치하세요. 다른 환경에서는 첫 줄을 [PyTorch 설치 도구](https://pytorch.org/get-started/locally/)에서 안내하는 명령으로 바꾸세요.
 
 ```bash
+python -m pip install --no-cache-dir "torch==2.13.0+cu130" --index-url https://download.pytorch.org/whl/cu130 &&
 python -m pip install --no-cache-dir -e ".[all]" &&
-python -c "import torch; print(torch.version.cuda, torch.cuda.is_available())"
+python -c "import torch; print(torch.__version__, torch.version.cuda, torch.cuda.is_available())"
 ```
 
 CUDA 버전과 `True`가 나오면 `python start.py`로 Studio를 여세요.
@@ -46,7 +47,7 @@ CUDA 버전과 `True`가 나오면 `python start.py`로 Studio를 여세요.
 <details>
 <summary><strong>설치한 Studio 다시 열기</strong></summary>
 
-`matfm-live` 폴더에서 실행하세요. 기존에 CPU용 PyTorch를 설치했다면 먼저 [CUDA 환경을 준비하세요](docs/first-run.md).
+`matfm-live` 폴더에서 실행하세요. PyTorch 버전에 `+cpu`가 붙어 있다면 먼저 [기존 환경에서 CUDA용으로 교체하세요](docs/first-run.md#cpu용-pytorch-교체).
 
 ```bash
 conda activate matfm-live && python start.py

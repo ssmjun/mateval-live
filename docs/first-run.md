@@ -20,11 +20,12 @@ conda create -n matfm-live python=3.12 pip &&
 conda activate matfm-live
 ```
 
-[PyTorch 설치 도구](https://pytorch.org/get-started/locally/)에서 **Linux · Pip · Python**과 서버 드라이버에 맞는 **CUDA** 버전을 고르세요. 이 환경에서 표시된 명령을 실행한 뒤 Studio를 설치하고 GPU 연결을 확인하세요.
+H200을 쓰는 Linux 서버에서 드라이버가 `580.65.06` 이상이면 아래 명령으로 **CUDA 13.0**용 PyTorch를 설치하세요. 다른 환경에서는 첫 줄을 [PyTorch 설치 도구](https://pytorch.org/get-started/locally/)에서 안내하는 명령으로 바꾸세요.
 
 ```bash
+python -m pip install --no-cache-dir "torch==2.13.0+cu130" --index-url https://download.pytorch.org/whl/cu130 &&
 python -m pip install --no-cache-dir -e ".[all]" &&
-python -c "import torch; print(torch.version.cuda, torch.cuda.is_available())"
+python -c "import torch; print(torch.__version__, torch.version.cuda, torch.cuda.is_available())"
 ```
 
 CUDA 버전과 `True`가 나오면 `python start.py`로 Studio를 여세요.
@@ -121,17 +122,38 @@ source .venv/bin/activate
 
 | 메시지 | 다음에 할 일 |
 |---|---|
-| `None False` | 현재 PyTorch가 CUDA를 지원하지 않아요. `matfm-cuda`처럼 다른 이름의 새 환경에 CUDA용 PyTorch와 Studio를 설치하세요. |
+| `+cpu` 또는 `None False` | 현재 PyTorch가 CUDA를 지원하지 않아요. 아래 **CPU용 PyTorch 교체** 절차를 따르세요. |
 | CUDA 버전과 `False` | 같은 터미널에서 `nvidia-smi`로 GPU와 드라이버를 확인하세요. 공유 서버라면 GPU 할당과 `CUDA_VISIBLE_DEVICES`도 확인하세요. |
 | `python3.12: command not found` 또는 `.venv/bin/activate` 없음 | Conda로 Python 3.12 환경을 만드세요. `(base)`에서 패키지 설치를 계속하지 마세요. |
-| `No space left on device` | 아래 명령으로 홈과 임시 폴더의 남은 공간, 파일 수 한도, pip 캐시 크기를 확인하세요. 공유 서버에서는 개인 저장 한도도 확인하세요. |
+| `No space left on device` | 아래에서 설치 폴더와 임시 폴더의 여유 공간, 파일 수 한도, pip 캐시 크기를 확인하세요. 공유 서버에서는 개인 저장 한도도 확인하세요. |
 | `No module named 'safetensors'` | 설치가 중단됐다면 원인을 해결한 뒤 전용 환경을 활성화하고 실패한 단계부터 재개하세요. |
 
+### CPU용 PyTorch 교체
+
+Studio를 종료하고 모델을 실행하던 가상환경을 그대로 사용하세요. `2.13.0+cpu`도 CHGNet의 버전 조건을 충족하므로 `pip install -e ".[all]"`만 다시 실행하면 CPU용이 남을 수 있어요.
+
 ```bash
-df -h . "$HOME" "${TMPDIR:-/tmp}"
-df -i . "$HOME" "${TMPDIR:-/tmp}"
 python -m pip cache info
+df -h "$HOME" "$(python -c 'import sys; print(sys.prefix)')" "${TMPDIR:-/tmp}"
+df -i "$HOME" "$(python -c 'import sys; print(sys.prefix)')" "${TMPDIR:-/tmp}"
 ```
+
+공간이 부족할 때만 pip 캐시를 비우세요. 같은 경로를 쓰는 모든 환경의 다운로드와 휠 캐시가 지워져요. 설치된 패키지, 체크포인트, WBM 데이터는 유지돼요. 캐시와 가상환경이 서로 다른 디스크에 있다면 설치 공간은 늘지 않을 수 있어요.
+
+```bash
+python -m pip cache purge
+df -h "$(python -c 'import sys; print(sys.prefix)')" "${TMPDIR:-/tmp}"
+```
+
+Linux 드라이버가 `580.65.06` 이상인 H200에서 PyTorch 2.13.0을 유지하려면 `+cu130`까지 지정하세요. GPU를 할당받은 터미널에서 교체한 뒤 작은 텐서 연산으로 확인해요.
+
+```bash
+python -m pip install --no-cache-dir "torch==2.13.0+cu130" --index-url https://download.pytorch.org/whl/cu130 &&
+python -m pip check &&
+python -c "import torch; print(torch.__version__, torch.version.cuda, torch.cuda.is_available()); print(torch.cuda.get_device_name(0), torch.ones(1, device='cuda').sum().item())"
+```
+
+`2.13.0+cu130 13.0 True`와 GPU 이름, 연산 결과 `1.0`을 확인한 뒤 `python start.py`로 Studio를 다시 여세요.
 
 ### 화면만 먼저 보기
 
