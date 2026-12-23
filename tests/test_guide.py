@@ -339,6 +339,7 @@ const run=code=>vm.runInContext(code,ctx);
         readme = (ROOT / "README.md").read_text(encoding="utf8")
         example = (DOCS / "example.md").read_text(encoding="utf8")
         for prefix, movie, pages in (
+                ("wbm-relaxation", "MatEval-Structures.mp4", [readme]),
                 ("results-mae", "MatEval-Results.mp4", [readme, example]),
                 ("discovery-extras", "MatEval-Discovery-Extras.mp4",
                  [(DOCS / "discovery-extras.md").read_text(encoding="utf8")]),
@@ -373,6 +374,8 @@ const run=code=>vm.runInContext(code,ctx);
 
     def test_results_walkthrough_and_stills(self):
         readme = (ROOT / "README.md").read_text(encoding="utf8")
+        previews = re.findall(r"!\[[^\]]+\]\(docs/media/([^)]+\.webp)\)", readme)
+        self.assertTrue(previews and previews[0].startswith("wbm-relaxation-"))
         self.assertIn("](docs/media/results-mae-", readme)
         self.assertIn("](docs/media/tutorial-mae-", readme)
         for name in ("results", "rank", "materials", "overlay", "md", "cps"):

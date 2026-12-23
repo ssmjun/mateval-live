@@ -2,15 +2,17 @@
 
 [Read the English version →](https://github.com/ssmjun/matfm-live/tree/english)
 
-Matbench와 Matbench Discovery에서 소재 모델을 직접 평가하고 진행 상황을 실시간으로 확인하세요. 평가가 끝나면 체크포인트를 바꿨을 때 어떤 물질의 안정성 판정이 달라졌는지 비교할 수 있어요.
+Matbench와 Matbench Discovery에서 소재 모델을 평가하고 예측값과 오차를 실시간으로 확인하세요.
+
+![CHGNet으로 최적화한 산화물 6개의 구조와 에너지 변화, 마지막에는 모델과 DFT의 원자 위치 비교](docs/media/wbm-relaxation-e2e7702fe7.webp)
+
+산화물 6개의 구조 최적화 기록을 한 화면에 모았어요. 마지막에 보이는 청록색 고리는 DFT로 계산한 원자 위치예요.
 
 **[설치 없이 열 수 있는 HTML 데모 내려받기 (ZIP)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Live-Preview.zip)**
 
 압축을 풀고 `MatEval-Live-Preview.html`을 여세요. **실험 실행 → 평가 범위**에서 **Matbench Discovery**만 켜고 **예제 결과 열기**를 누르세요.
 
 **물질별 분석 → 판정 불일치**를 누르면 산화물 96개 중 DFT와 모델의 판정이 다른 4개만 남아요.
-
-![목표 MAE를 설정하고 판정이 다른 물질 4개를 골라 모델과 DFT 구조를 비교하는 29초 영상](docs/media/results-mae-c745d638b2.webp)
 
 ## 시작하기
 
@@ -130,12 +132,17 @@ HTML 데모에서는 저장된 예제와 공개 모델의 점수만 비교할 �
 <details>
 <summary><strong>사용법 영상</strong></summary>
 
+<strong>목표 MAE 설정과 물질별 분석 (29초)</strong>
+
+![목표 MAE를 설정하고 판정이 다른 물질 4개를 골라 모델과 DFT 구조를 비교하는 29초 영상](docs/media/results-mae-c745d638b2.webp)
+
 <strong>산화물 3개와 강철 시료 312개로 보는 예제 (49초)</strong>
 
 ![데모에서 두 벤치마크를 선택하고 강철 항복 강도와 산화물의 3D 구조를 확인하는 과정](docs/media/tutorial-mae-346e5fc232.webp)
 
 **영상 내려받기 (1440p MP4)**
 
+- [산화물 6개의 구조 최적화 (6초)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Structures.mp4?v=8935853021)
 - [강철과 산화물 예제 (49초)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Live-Tutorial.mp4?v=9a50b89f71)
 - [Discovery 5개 과제 예제 (36초)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Discovery-Extras.mp4?v=b8217e9c7a)
 - [목표 MAE와 물질별 분석 (29초)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Results.mp4?v=f471b892bb)
