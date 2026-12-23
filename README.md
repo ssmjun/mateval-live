@@ -4,7 +4,7 @@
 
 Matbench와 Matbench Discovery에서 소재 모델을 평가하고 예측값과 오차를 실시간으로 확인하세요.
 
-**[49초 사용법 영상 보기](docs/media/tutorial-mae-346e5fc232.webp)**　 **[HTML 데모 내려받기 (ZIP)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Live-Preview.zip)**
+**[WBM 사용법 영상 보기 (49초)](docs/media/tutorial-mae-9a14452bef.webp)**　 **[HTML 데모 내려받기 (ZIP)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Live-Preview.zip)**
 
 ![산화물 6개의 구조 최적화 과정에서 원자 위치와 에너지가 변해요. 마지막에는 DFT로 계산한 원자 위치가 청록색 고리로 보여요.](docs/media/wbm-relaxation-2787ee8f2f.webp)
 
@@ -17,11 +17,11 @@ Studio의 **실험 실행**에서 모델과 체크포인트, 벤치마크를 선
 - **Matbench**에서는 각 평가 구간(폴드)이 끝날 때마다 점수와 시료별 예측 오차를 볼 수 있어요.
 - **Matbench Discovery**의 WBM 예제에서는 구조 최적화 중 원자의 움직임을 3D로 보고 에너지와 최대 힘의 변화를 확인해요.
 
-아래 **49초 사용법 영상**에서는 HTML 데모에 저장된 강철 시료 312개의 항복 강도 예측값과 산화물 3개의 결정 구조를 살펴봐요.
+**49초 사용법 영상**에서는 Matbench Discovery의 WBM 산화물 96개 중 모델과 DFT의 안정성 판정이 다른 4개를 찾아요. Yb₂CrSbO₆를 열어 모델의 판정이 바뀐 71회차를 살펴보고 최종 원자 위치를 비교해 보세요.
 
-![데모에서 두 벤치마크를 선택하고 강철 항복 강도와 산화물의 3D 구조를 확인하는 과정](docs/media/tutorial-mae-346e5fc232.webp)
+![Matbench Discovery에서 WBM만 선택하고 판정 불일치 4개를 찾은 뒤 Yb₂CrSbO₆의 최적화 과정을 재생하고 모델과 DFT의 최종 구조를 겹쳐 보는 과정](docs/media/tutorial-mae-9a14452bef.webp)
 
-ZIP 파일의 압축을 풀고 `MatEval-Live-Preview.html`을 여세요. **Matbench Discovery**를 켜고 **물질 수**에 3을 입력하세요. **Matbench**도 켠 다음 **예제 결과 열기**를 누르세요.
+ZIP 파일의 압축을 풀고 `MatEval-Live-Preview.html`을 여세요. **Matbench Discovery**만 켜고 **물질 수**가 96개인지 확인하세요. **예제 결과 열기**를 누르면 영상과 같은 저장된 결과가 보여요.
 
 데모와 첫 실험에서는 머신러닝 기반 원자 간 퍼텐셜(MLIP)의 예로 **CHGNet 0.3.0**을 사용해요. Studio에서는 다른 MLIP나 직접 학습한 모델의 체크포인트로도 평가할 수 있어요. 두 화면 모두 오른쪽 위 **English** 버튼으로 언어를 바꿀 수 있어요.
 
@@ -107,7 +107,7 @@ HTML 데모에서는 저장된 예제와 공개 모델의 점수만 비교할 �
 
 ## 결과 읽는 법
 
-HTML 데모에서 **Matbench Discovery**만 켜고 **물질 수**를 96으로 설정한 뒤 **예제 결과 열기**를 누르세요. **물질별 분석 → 판정 불일치**를 선택하면 산화물 96개 중 모델과 DFT의 안정성 판정이 다른 4개만 보여요.
+**물질별 분석 → 판정 불일치**를 선택하면 모델과 DFT의 안정성 판정이 다른 산화물 4개만 보여요.
 
 산화물 96개 예제의 **WBM MAE**는 **32.53 meV/atom**이에요. **취약점**을 열어 보면 **힘 수렴** 85개의 MAE는 29.76, **힘 미수렴** 11개는 53.89로 차이가 나요. 이 점수는 해당 표본에만 적용돼요.
 
@@ -146,7 +146,7 @@ HTML 데모에서 **Matbench Discovery**만 켜고 **물질 수**를 96으로 �
 **영상 내려받기 (1440p MP4)**
 
 - [산화물 6개의 구조 최적화 (6초)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Structures.mp4?v=58fd7f5a19)
-- [강철과 산화물 예제 (49초)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Live-Tutorial.mp4?v=9a50b89f71)
+- [WBM 산화물 96개의 안정성 판정과 구조 비교 (49초)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Live-Tutorial.mp4?v=c385c8eee2)
 - [Discovery 5개 과제 예제 (36초)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Discovery-Extras.mp4?v=b8217e9c7a)
 - [목표 MAE와 물질별 분석 (29초)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Results.mp4?v=f471b892bb)
 
