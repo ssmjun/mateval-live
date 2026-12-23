@@ -90,6 +90,7 @@ const run=code=>vm.runInContext(code,ctx);
   assert.equal(run('view'),'studio');
   assert.equal(run('runID'),'');
   assert.equal(el('studio').hidden,false);
+  assert.equal(el('studioExit').hidden,true);
   assert.equal(el('home').hidden,true);
   assert.equal(run('items().length'),0);
   for(const id of ['enableWBM','enableMB']){
@@ -174,6 +175,19 @@ const run=code=>vm.runInContext(code,ctx);
 
   // Replay actual archived data, including shuffled model/DFT atom orders.
   const crystals=run('wbms()[0].crystals');
+  run('openExplorer(ix(wbms()[0]))');
+  const first=()=>el('mxResults').innerHTML.match(/<small>(wbm-[^<]+)<\/small>/)[1];
+  const extreme=(field,asc)=>crystals.reduce((a,b)=>
+    (asc?1:-1)*(a.result[field]-b.result[field])<=0?a:b).id;
+  assert.equal(first(),extreme('mae',false));
+  for(const [column,field] of [['mxReference','target'],['mxPrediction','hull'],['mxError','mae']]){
+    for(const asc of [field!=='mae',field==='mae']){
+      el(column).onclick();
+      assert.equal(first(),extreme(field,asc));
+      assert.ok(el(column).innerHTML.includes(asc?'↑':'↓'));
+    }
+  }
+  run("showView('overview')");
   const geometry=run('geometryFor');
   for(const c of crystals){
     const a=geometry(c);
@@ -195,7 +209,16 @@ const run=code=>vm.runInContext(code,ctx);
   ctx.ResizeObserver=class{observe(){}disconnect(){}};
   ctx.drawLine=()=>{};
   el('content').scrollIntoView=el('structureViewer').scrollIntoView=()=>{};
+  const modelHelp=el('modelCaption').textContent;
   run('choose(ix(wbms()[0]),0)');
+  // Studio stays mounted in the background. Its model help and the 3D label
+  // must have distinct IDs or getElementById can update the hidden control.
+  const ids=markup=>Array.from(markup.matchAll(/\sid="([^"]+)"/g),m=>m[1]);
+  const setupIds=new Set(ids(el('studio').innerHTML));
+  assert.deepEqual(ids(el('content').innerHTML).filter(key=>setupIds.has(key)),[]);
+  assert.equal(el('crystalModelCaption').textContent,'모델이 예측한 구조');
+  assert.equal(el('crystalModelName').textContent,'CHGNet 0.3.0');
+  assert.match(el('content').innerHTML,/DFT로 계산한 최종 구조.*?왼쪽 모델 구조만 바뀌어요/s);
   assert.equal(el('dftPane').hidden,false);
   assert.equal(el('viewModes').hidden,false);
   assert.equal(drawn.crystal.group,drawn.dftCrystal.group);
@@ -210,6 +233,8 @@ const run=code=>vm.runInContext(code,ctx);
   assert.equal(drawn.dftCrystal.args[0],dft);
   assert.equal(drawn.crystal.args[2],drawn.dftCrystal.args[2]);
   assert.equal(el('stepnum').textContent,'13 / 80');
+  assert.equal(el('crystalStep').textContent,'13회차');
+  assert.equal(el('modelCaption').textContent,modelHelp);
   el('next').onclick();
   assert.equal(drawn.crystal.args[0],crystals[0].frames[13]);
   el('overlayFinal').onclick();
@@ -230,6 +255,8 @@ const run=code=>vm.runInContext(code,ctx);
   assert.match(el('geometryScore').innerHTML,/0\.9929/);
   toggle();
   assert.match(el('geometryScore').innerHTML,/Normalized RMSD/);
+  assert.equal(el('crystalModelCaption').textContent,'Model prediction');
+  assert.match(el('content').innerHTML,/Final structure from DFT/);
   assert.doesNotMatch(el('content').innerHTML,/[가-힣]/);
   select('materials','i',11);
   assert.equal(el('viewModes').hidden,true);

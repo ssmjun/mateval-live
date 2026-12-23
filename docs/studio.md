@@ -15,9 +15,11 @@ conda activate matfm-live && python start.py
 
 ## Monitor a run
 
-After you confirm **Stop run**, Studio keeps your progress in **Previous runs**, marks the run **Interrupted** and won’t resume it automatically.
+Confirm **Stop run** to stop only the current evaluation. Studio stays open and saves the run as **Interrupted** in **Previous runs**. It won’t resume automatically.
 
 Open **Results** to check the time remaining, failed calculations and energy outliers. After 30 valid WBM predictions, expand **Estimated MAE**, enter a **Target MAE** and click **Apply**.
+
+In **Materials**, click the reference, prediction or absolute error column heading to sort by that value. Click again to reverse the order.
 
 <details>
 <summary>How to read the estimate and the target scenarios</summary>
@@ -114,8 +116,9 @@ To open the browser yourself, add `--no-open` to the launch command and open the
 
 - Under **Run experiment → Previous runs**, find a run by start time and click **Open results**.
 - Review **Results → Report** and save it with **Export → Full HTML report**.
+- The terminal displays the path when Studio saves `report.html`, whether the browser is open or closed.
 - Confirming **Delete** permanently removes the results and history for that run. Checkpoints remain available. You cannot delete an active run.
-- **Calculations continue when you close the browser.** Press Ctrl+C in the terminal to stop the server. Shutting down during a run can interrupt it. You can reopen saved results, but the calculations will not resume automatically.
+- **Calculations continue when you close the browser.** To shut down Studio, press `Ctrl+C` in the terminal that launched it. This can interrupt an active evaluation.
 
 <details>
 <summary>Saved files and server management</summary>

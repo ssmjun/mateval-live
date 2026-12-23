@@ -194,9 +194,9 @@ function serverMessage(text){
   if(text.startsWith('기록 검증 실패, '))return 'Log verification failed. '+serverMessage(text.slice('기록 검증 실패, '.length));
   return text.replace(/^폴드 (\d+)의 공식 ID 및 정답과 불일치$/,'Fold $1 does not match the official IDs and targets')
     .replace(/^폴드 (\d+) 점수 불일치$/,'Score mismatch in fold $1')
-    .replace(/^(.*) 거리, 각도, 진동 분포 비교$/,'$1 · comparing distance, angle and vibration distributions')
+    .replace(/^(.*) 거리, 각도, 진동 분포 비교$/,'Comparing distance, angle and vibration distributions for $1')
     .replace(/^(.+) (변위|열전도도|에너지 곡선) (\d+\/\d+)$/,(_,id,k,n)=>
-      id+' · '+({'변위':'displacement','열전도도':'thermal conductivity','에너지 곡선':'energy curve'})[k]+' '+n)
+      id+', '+({'변위':'displacement','열전도도':'thermal conductivity','에너지 곡선':'energy curve'})[k]+' '+n)
     .replace(/^(.+?) 실패, (.+?), 서버 터미널을 확인하세요\.$/,(_,task,error)=>
       (task==='과제 실행'?'Evaluation':serverMessage(task))+' failed ('+error+'). Check the server terminal.');
 }

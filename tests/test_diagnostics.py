@@ -74,8 +74,11 @@ class DiagnosticTest(unittest.TestCase):
         return json.loads((self.out / "discovery.jsonl").read_text().splitlines()[-1])
 
     def test_preflight_error(self):
-        with redirect_stdout(StringIO()), redirect_stderr(StringIO()):
+        with redirect_stdout(StringIO()) as output, redirect_stderr(StringIO()):
             self.assertEqual(main(self.argv + ["--checkpoint", str(self.root / "gone.pt")]), 1)
+        self.assertTrue((self.out / "report.html").is_file())
+        self.assertIn("리포트 저장 완료 " + str((self.out / "report.html").resolve()), output.getvalue())
+        self.assertNotIn("평가 완료", output.getvalue())
         event = self.last_event()
         self.assertEqual((event["type"], event["issue"]), ("error", "checkpoint_missing"))
         self.assertIn("FileNotFoundError", event["message"])

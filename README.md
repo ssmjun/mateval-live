@@ -4,7 +4,7 @@
 
 Run materials models on Matbench and Matbench Discovery and watch predictions come in. After a run, compare checkpoints to see which materials changed from stable to unstable or vice versa.
 
-**[Download the HTML demo (ZIP) · No installation required](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Live-Preview.zip)**
+**[Download the standalone HTML demo (ZIP)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Live-Preview.zip)**
 
 Studio and the demo open in Korean by default. Click **English** to switch languages. The screenshots and videos in this guide use Korean.
 
@@ -63,6 +63,8 @@ conda activate matfm-live && python start.py
 2. Under **Benchmarks**, select **Matbench Discovery**. Leave **Discovery tasks** set to **WBM only (2 tasks)**.
 3. Enter 3 under **Materials**. Keep the default of 96 to see **Estimated MAE** during the run.
 4. Check the count in **Run summary** and click **Start evaluation**. Studio downloads the WBM data on the first run.
+
+Studio keeps running after you close the browser. Once the evaluation finishes, press `Ctrl+C` in the terminal that launched Studio to stop it.
 
 ## Live predictions and results analysis
 

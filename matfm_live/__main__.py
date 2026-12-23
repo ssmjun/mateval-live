@@ -302,6 +302,12 @@ def _recorder(args, folder):
     return Recorder(folder, info)
 
 
+def _save_report(log, args):
+    target = log.finish()
+    label = "오프라인 리포트 저장 완료" if args.model_id else "Offline report"
+    print(label, target.resolve(), flush=True)
+
+
 def _preflight_failed(args, folder, stage, exc):
     from .matbench_runner import TASKS
     kind = safe_kind(type(exc).__name__)
@@ -319,7 +325,7 @@ def _preflight_failed(args, folder, stage, exc):
         emit("queued", suite=suite, task=task, model=args.model, limit=args.limit, steps=args.steps)
         emit("start", **dict(log.meta, suite=suite, task=task))
         emit("error", message=f"{stage} 실패, {kind}, 서버 터미널을 확인하세요.", **fields)
-    log.finish()
+    _save_report(log, args)
     return 1
 
 
@@ -379,8 +385,7 @@ def _run(args, folder, jobs):
             log.extra['md_error'] = 'Interrupted'
         failed = True
     finally:
-        target = log.finish()
-        print("Offline report", target.resolve(), flush=True)
+        _save_report(log, args)
     if server:
         try:
             if not failed or any(r["status"]=="complete" for r in log.reports.values()):

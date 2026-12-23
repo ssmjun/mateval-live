@@ -68,7 +68,7 @@ const analysisPanel=(()=>{
       forecastJob=running;
       $('forecastForm').elements.namedItem('mae').value=maeGoal()??'';
     }
-    $('forecastLine').textContent=[data.summary,data.warning].filter(Boolean).join(' · ');
+    $('forecastLine').textContent=[data.summary,data.warning].filter(Boolean).join('　');
     $('forecastLine').classList.toggle('hasWarning',!!data.warning);
     $('forecastNote').textContent=data.detail||tr('최종 점수는 평가가 끝난 뒤 확인하세요.','Final scores will appear when the run ends.');
     $('forecastForm').hidden=!data.detail;
@@ -85,7 +85,7 @@ const analysisPanel=(()=>{
     const row=config?.runs?.find(r=>r.id===id);
     if(!row)return id;
     const {title,date}=historyLabel(row);
-    return [title,date,id.slice(-6)].filter(Boolean).join(' · ');
+    return [title,date].filter(Boolean).join(', ')+' ('+id.slice(-6)+')';
   }
   const option=(key,label)=>'<option value="'+esc(key)+'">'+esc(label)+'</option>';
   const boardFor=j=>isDiscovery(j)?localBoard(j):null;
@@ -115,7 +115,7 @@ const analysisPanel=(()=>{
         metrics[key==='score'?'f1':key]={baseline,current,delta:current-baseline};
       }
     }
-    return `<p class="muted">${esc(board.caption)} · ${esc(board.date)}${tr(' 기준. 공개 모델의 최적화 조건은 다를 수 있어요. 집계 점수만 비교합니다.','. Public models may use different relaxation settings. Only aggregate scores are compared.')}</p>`+
+    return `<p class="muted">${esc(board.caption)} (${esc(board.date)}${tr(' 기준)',')')} ${tr('공개 모델마다 최적화 조건이 다를 수 있어 집계 점수만 비교해요.','Public models may use different relaxation settings, so only aggregate scores are compared.')}</p>`+
       (Object.keys(metrics).length?scoreTable(metrics,'meV/atom'):tr('공통 지표가 없습니다.','No shared metrics.'));
   }
 
@@ -128,7 +128,7 @@ const analysisPanel=(()=>{
     const frames=framePair(id);
     if(!frames)return;
     const dialog=$('pairDialog');
-    $('pairTitle').textContent=id+tr(' · 최종 구조',' · Final structures');
+    $('pairTitle').textContent=tr(id+'의 최종 구조','Final structures for '+id);
     dialog.showModal();
     const camera={},material={frames};
     const viewers=['baselineFrame','currentFrame'].map((name,i)=>{
@@ -160,8 +160,8 @@ const analysisPanel=(()=>{
     const task=currentTask(),board=boardFor(job),goals=goalsFor(task);
     const options=new Map(),pub=new Map(),local=canCompare();
     if(local){
-      options.set('previous',tr('직전 실행 · 같은 평가 조건','Previous run · Same conditions'));
-      options.set('best',tr('이전 최고 기록 · ','Previous best · ')+(kind(job)==='classification'?'ROC AUC':'MAE'));
+      options.set('previous',tr('같은 평가 조건의 직전 실행','Previous run under the same conditions'));
+      options.set('best',tr('이전 최고 기록','Previous best')+' ('+(kind(job)==='classification'?'ROC AUC':'MAE')+')');
       for(const r of config.runs){
         if(r.status!=='complete'||r.id===runID)continue;
         if(isDiscovery(job)?r.suite==='matbench':r.suite==='discovery'||r.tasks?.length&&!r.tasks.includes(task))continue;
@@ -170,7 +170,7 @@ const analysisPanel=(()=>{
     }
     for(const row of board?.rows||[])if(!row.current){
       const id='public:'+(row.key||row.name);
-      pub.set(id,row);options.set(id,tr('공개 · ','Public · ')+row.name);
+      pub.set(id,row);options.set(id,row.name+tr(' (공개 모델)',' (public model)'));
     }
     if(!options.size){
       body.textContent=tr('같은 조건의 완료 기록이 두 개 있으면 Studio에서 비교할 수 있어요.','Complete two runs under the same conditions to compare them in Studio.');
@@ -188,7 +188,7 @@ const analysisPanel=(()=>{
       goals.pin=id;
       const stored=save(task);
       $('unpinChoice').hidden=false;
-      if(!stored)$('unpinChoice').textContent=tr('이 화면에서만 고정됨 · 해제','Pinned on this page only · Unpin');
+      if(!stored)$('unpinChoice').textContent=tr('이 화면에서만 고정한 기준 해제','Unpin this page’s baseline');
     };
     if(local){
       $('pinCurrent').hidden=pin===runID;
@@ -226,8 +226,8 @@ const analysisPanel=(()=>{
         if(token!==revision||current!==runID||!canCompare())return;
         if(result.current_id!==current||result.task!==task)throw Error(tr('실행 기록이 바뀌었습니다. 다시 선택하세요.','The run history changed. Select a run again.'));
         pair=result;
-        const missing=result.missing?tr(' · 공통 누락 '+number(result.missing)+'개',' · Missing in both: '+number(result.missing)):'';
-        report.innerHTML=`<p><b>${esc(runName(result.baseline_id))}</b>${tr(' 기준 · 공통 유효 시료 ',' · Valid samples in both runs: ')}${number(result.paired)}${tr('개','')}${missing}</p>`+
+        const missing=result.missing?tr(', 두 실행 모두에서 예측이 누락된 시료 '+number(result.missing)+'개',', missing in both runs ('+number(result.missing)+')'):'';
+        report.innerHTML=`<p><b>${esc(runName(result.baseline_id))}</b>${tr(' 기준',' as baseline')}<br>${tr('두 실행 모두에서 예측이 유효한 시료 '+number(result.paired)+'개','Valid predictions in both runs ('+number(result.paired)+')')}${missing}</p>`+
           scoreTable(result.metrics,result.unit)+changes(result);
         lock(result.baseline_id);
         if(previous?.expanded)report.querySelectorAll('details').forEach((el,i)=>{el.open=!!previous.expanded[i]});

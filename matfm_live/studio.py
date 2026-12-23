@@ -38,6 +38,7 @@ _MODULE = re.compile(r"[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*", re.ASCII)
 _RUN = re.compile(r"\d{8}-\d{6}-[a-f0-9]{12}")
 _DOWNLOAD = {"report": ("report.html", "text/html"), "scores": ("scores.json", "application/json"),
              "csv": ("scores.csv", "text/csv")}
+_EXIT_HINT = "Studio 서버를 종료하려면 이 터미널에서 Ctrl+C를 누르세요."
 
 
 def _check(condition, message="Invalid request"):
@@ -514,6 +515,11 @@ class Studio:
             self.active = self.process = None
             self.stopping = False
             self._save(run_id)
+        # Even an interrupted or failed worker may have saved a report.
+        if not self.closed:
+            outcome = {"complete": "평가 완료", "partial": "일부 과제만 완료",
+                       "failed": "평가 실패", "interrupted": "평가 중단"}[status]
+            print(f"{outcome}  {_EXIT_HINT}", flush=True)
 
     def events(self, run_id, after, *, all_checks=False):
         with self.lock:
@@ -738,6 +744,8 @@ def main(argv=None):
     except (OSError, ValueError, OverflowError) as exc:
         parser.error(str(exc))
     print("MatEval Live Studio", url, flush=True)
+    print("브라우저를 닫아도 Studio와 진행 중인 평가는 계속 실행됩니다.", flush=True)
+    print(f"{_EXIT_HINT} 진행 중인 평가도 중단됩니다.", flush=True)
     try:
         if not args.no_open:
             webbrowser.open(url)
@@ -747,6 +755,7 @@ def main(argv=None):
     finally:
         server.shutdown()
         server.server_close()
+    print("Studio 서버를 종료했습니다.", flush=True)
     return 0
 
 

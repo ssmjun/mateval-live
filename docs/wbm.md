@@ -52,7 +52,7 @@ Both sample and full runs download WBM data on first use. The default cache is `
 
 Find **RMSD AUC** under **Results → Matbench Discovery**. It averages the individual structure scores. Values closer to 1 mean the predicted atomic positions agree more closely with DFT. During a run, Studio shows a provisional average once it has a valid comparison.
 
-In **View structures**, select a completed material with a recorded 3D trajectory. **Side by side** shows both structures at the same scale. Drag either view to rotate both. Playback and the slider move only the model because the DFT data provide just the final structure.
+In **View structures**, select a completed material with a recorded 3D trajectory. **Side by side** shows the model’s predicted structure on the left and the final DFT structure on the right at the same scale. Drag either view to rotate both. Playback and the slider move only the model because the DFT data provide just the final structure.
 
 - **Overlay final structures** shows the model’s final atomic positions as spheres and DFT positions as cyan rings. This option is available only when the alignment reproduces the recorded RMSD.
 - **Atomic displacements** lists the largest position differences first. Select a row to jump to the last step and highlight that atom in orange.

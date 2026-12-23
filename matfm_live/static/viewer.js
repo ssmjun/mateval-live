@@ -144,7 +144,7 @@ function renderDetail(){
   const notes=disc?
     (t.scope==='full'||t.scope==='sample'?tr(
       wbmScopeText(j)+' '+number(t.total)+'개를 FIRE로 최적화합니다. 구조당 최대 '+number(t.steps)+'스텝까지 진행하며 힘 수렴 기준은 '+forceTolerance(t)+'&nbsp;eV/Å입니다. 초기 구조도 평가 횟수에 포함합니다. ',
-      `${wbmScopeText(j)} · ${number(t.total)} ${t.total===1?'structure':'structures'}. FIRE runs for up to ${number(t.steps)} steps per structure with a force threshold of ${forceTolerance(t)}&nbsp;eV/Å. The evaluation count includes the initial structure. `):
+      `${wbmScopeText(j)}, ${number(t.total)} ${t.total===1?'structure':'structures'}. FIRE runs for up to ${number(t.steps)} steps per structure with a force threshold of ${forceTolerance(t)}&nbsp;eV/Å. The evaluation count includes the initial structure. `):
     tr('WBM 산화물 96개 중 선택한 개수만큼 순서대로 평가합니다. 처음 세 물질은 서로 다른 예측 결과를 비교할 수 있도록 골랐습니다. 이 예제의 점수는 공식 순위에 사용할 수 없습니다. ','The selected materials are evaluated in order from a set of 96 WBM oxides. The first three illustrate different outcomes. Scores from this example do not qualify for the official leaderboard. '))+
     esc(hullRule)+tr(' F1은 DFT와 모델의 안정성 판정을 비교합니다. RMSD AUC는 DFT 최적화 구조와 모델이 얻은 구조의 일치도를 나타냅니다. 힘 수렴은 최종 최대 힘으로 따로 판단합니다.</p><p>원자 크기는 실제 비율과 다릅니다. 선은 같은 셀에서 1.2–2.75&nbsp;Å 떨어진 금속 원자와 산소 원자를 잇습니다. 나란히 볼 때는 두 구조의 셀 크기를 유지합니다. 최종 구조를 겹칠 때는 두 셀의 변 길이와 각도를 평균해 원자 위치를 비교합니다.',' F1 compares DFT and model stability decisions. RMSD AUC measures agreement between DFT and model relaxations. The final maximum force determines force convergence independently.</p><p>Atom sizes are illustrative. Lines connect metal and oxygen atoms 1.2–2.75&nbsp;Å apart in the same cell. Side by side, each cell retains its dimensions. The final overlay compares atomic positions using the mean cell lengths and angles.'):
     tr('Matbench v0.1의 공식 분할에 따라 폴드마다 모델을 새로 학습하고 각 테스트 시료를 한 번씩 예측합니다. 최종 점수는 5개 폴드 점수의 평균입니다. 분류 과제에서는 모델이 예측한 확률로 ROC AUC를 계산합니다. 테스트 결과를 학습에 다시 사용하지 마세요.','Each official Matbench v0.1 fold uses a newly trained predictor. Each test sample gets one prediction. The final score averages all five folds. ROC AUC uses predicted probabilities for classification. Keep test results out of training.');
@@ -222,9 +222,18 @@ function initCrystal(){
      </div>
     </div>
     <div class="structurePair">
-     <div><b id="modelCaption"></b><div class="stage"><canvas aria-labelledby="modelCaption" id="crystal"></canvas></div></div>
-     <div id="dftPane" hidden><b id="dftCaption">${tr('DFT 최종 구조 · 고정','Final DFT structure · fixed')}</b>
-      <div class="stage"><canvas aria-labelledby="dftCaption" id="dftCrystal"></canvas></div></div>
+     <div>
+      <div class="structureLabel"><b id="crystalModelCaption"></b>
+       <div id="modelStep"><span id="crystalModelName"></span><span id="crystalStep"></span></div>
+      </div>
+      <div class="stage"><canvas aria-labelledby="crystalModelCaption" aria-describedby="modelStep" id="crystal"></canvas></div>
+     </div>
+     <div id="dftPane" hidden>
+      <div class="structureLabel"><b id="dftCaption">${tr('DFT로 계산한 최종 구조','Final structure from DFT')}</b>
+       <div id="dftPlayback">${tr('재생하면 왼쪽 모델 구조만 바뀌어요','Only the model on the left changes during playback.')}</div>
+      </div>
+      <div class="stage"><canvas aria-labelledby="dftCaption" aria-describedby="dftPlayback" id="dftCrystal"></canvas></div>
+     </div>
      <button id="reset" class="reset" title="${tr('시점 초기화','Reset view')}">↺</button>
     </div>
     <div id="legend" class="legend"></div>
@@ -236,7 +245,7 @@ function initCrystal(){
     <h2>${tr('최종 구조와 DFT 비교','Final structure vs. DFT')}</h2>
     <div id="geometryScore"></div>
     <div id="atomSection" hidden>
-     <div class="line"><h3>${tr('원자별 위치 차이','Atomic displacements')}</h3><small>${tr('평균 셀 기준 · 원자를 눌러 위치 확인','Mean cell · Select an atom to locate it')}</small></div>
+     <div class="line"><h3>${tr('원자별 위치 차이','Atomic displacements')}</h3><small>${tr('평균 셀에서 비교한 값이에요. 원자를 눌러 위치를 확인하세요.','Select an atom to see its position in the mean cell.')}</small></div>
      <div id="atomRows"></div>
     </div>
    </div>
@@ -385,6 +394,11 @@ function drawCrystals(){
     return;
   }
   $('formula').innerHTML=sub(c.name); $('ident').textContent=c.id;
+  const checkpoint=j.meta.checkpoint;
+  const label=checkpoint&&j.meta.model==='examples.chgnet_probe'
+    ?choiceLabel({id:'chgnet_probe'},{name:checkpoint}):checkpoint||modelName(j);
+  $('crystalModelName').textContent=label;
+  $('crystalModelName').title=label;
   showGeometry(c);
   refreshFrame();
 }
@@ -420,7 +434,7 @@ function showGeometry(c){
   const model=volumePerAtom(c.frames.at(-1)),dft=volumePerAtom(ref);
   const volume=Number.isFinite(model)&&Number.isFinite(dft)&&dft>0?
     `<div class="cellSize"><b>${tr('원자당 부피','Volume per atom')}</b>
-      <span>${tr('모델','Model')} ${fixed(model,2)} · DFT ${fixed(dft,2)} Å³</span><b>${signed((model/dft-1)*100)}%</b></div>`:'';
+      <span>${tr('모델','Model')} ${fixed(model,2)} Å³</span><span>DFT ${fixed(dft,2)} Å³</span><b>${signed((model/dft-1)*100)}%</b></div>`:'';
   const caption=!Number.isFinite(r.rms)?structureUnavailableNote:r.rms>=.05?
     tr('정규화 RMSD가 0.05 이상이면 원자 위치 차이가 커서 구조 점수는 0점이에요.',
        'A normalized RMSD of 0.05 or more gives a structure score of zero.'):
@@ -448,8 +462,10 @@ function drawPair(c,f){
     $(id).className=on?'active':'';
     $(id).setAttribute('aria-pressed',String(on));
   }
-  $('modelCaption').textContent=overlayMode?tr('모델 최종 구조와 DFT · 평균 셀','Final model and DFT · mean cell'):
-    tr('모델 · '+f.step+'회차','Model · step '+f.step);
+  $('crystalModelCaption').textContent=overlayMode?tr('모델과 DFT의 최종 구조','Final model and DFT structures'):
+    tr('모델이 예측한 구조','Model prediction');
+  $('crystalStep').textContent=overlayMode?tr('평균 셀에서 비교','Compared in the mean cell'):
+    tr(f.step+'회차','Step '+f.step);
   const legend=[...new Set(c.symbols)].map(sym=>`<span><i style="background:${crystalViewer.color(sym)}"></i>${esc(sym)}</span>`);
   if(overlayMode){
     viewer.model.draw(pair.frame,c.symbols,pair.overlay,{xyz:pair.reference.xyz,highlight:pair.highlight});
@@ -463,10 +479,10 @@ function drawPair(c,f){
   if(pair){
     const i=pair.highlight;
     const detail=i===pair.order[0]&&pair.distances[i]>.0005?tr('최종 위치 차이가 가장 큰 원자','Largest final displacement'):tr('선택한 원자','Selected atom');
-    legend.push(`<span class="selectedRing">${detail} · ${esc(c.symbols[i])} #${i+1}</span>`);
+    legend.push(`<span class="selectedRing">${detail} (${esc(c.symbols[i])} #${i+1})</span>`);
     for(const button of $('atomRows').children)button.setAttribute('aria-pressed',String(+button.dataset.atom===i));
   }
-  legend.push('<span class="hint">'+(dual?tr('같은 배율 · 어느 쪽을 드래그해도 함께 회전해요','Same scale · Drag either view to rotate both'):
+  legend.push('<span class="hint">'+(dual?tr('두 구조의 배율은 같아요. 어느 쪽을 드래그해도 함께 회전해요.','Both views use the same scale. Drag either to rotate both.'):
     !c.result&&fetching?tr('이 물질의 계산이 끝나면 DFT 구조가 함께 표시돼요','DFT appears when this material finishes'):
     tr('드래그로 회전','Drag to rotate'))+'</span>');
   $('legend').innerHTML=legend.join('');
@@ -642,7 +658,7 @@ function drawMBGroups(j,cls){
 }
 function mbLegend(j){
   if(j.task.metric!=='ROC AUC')return tr('점을 누르면 아래 표에서 해당 시료를 볼 수 있어요.','Select a point to see that sample in the table below.');
-  if(isEnglish())return `${mbReference(j)} · Teal indicates ${mbClass(j,1)} (1), orange indicates ${mbClass(j,0)} (0).`;
+  if(isEnglish())return `${mbReference(j)}. Teal indicates ${mbClass(j,1)} (1), orange indicates ${mbClass(j,0)} (0).`;
   return `${mbReference(j)} 기준으로 청록색은 ${mbClass(j,1)}(1), 주황색은 ${mbClass(j,0)}(0)입니다.`;
 }
 function initMB(){
@@ -823,7 +839,7 @@ function historyList(){
       case 'frame': return e.id+tr(' ',' evaluation ')+e.step+tr('회차  ','  ')+fixed(e.energy,5)+tr(' eV/atom, 최대 힘 ',' eV/atom, max force ')+fixed(e.fmax,4)+' eV/Å';
       case 'result': return e.id+(e.failure?tr(' 계산 실패 (',' calculation failed (')+serverMessage(e.failure)+')':tr(' 최적화 종료 (구조 점수 ',' relaxation complete (structure score ')+fixed(e.auc,4)+')');
       case 'train': return tr('폴드 '+e.fold+' 학습 '+number(e.ntrain)+'개, 테스트 '+number(e.ntest)+'개',
-        `Fold ${e.fold} · ${number(e.ntrain)} training samples, ${number(e.ntest)} test samples`);
+        `Fold ${e.fold} (${number(e.ntrain)} training samples, ${number(e.ntest)} test samples)`);
       case 'fold': return tr('폴드 ','Fold ')+e.fold+tr(' 평가 결과  ',' score  ')+active.task.metric+' '+fixed(e.score,5);
       case 'summary': return tr('전체 평가 완료','Evaluation complete');
       case 'error': return serverMessage(e.message);

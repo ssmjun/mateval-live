@@ -1,6 +1,6 @@
 # Which oxides did DFT and CHGNet classify differently?
 
-**[Download the HTML demo (ZIP) · No installation required](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Live-Preview.zip)**
+**[Download the standalone HTML demo (ZIP)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Live-Preview.zip)**
 
 Unzip the file, open `MatEval-Live-Preview.html` and click **English**. Under **Run experiment → Benchmarks**, select only **Matbench Discovery**. Click **Open example results** to load saved results for **96 WBM oxides**.
 
@@ -45,7 +45,7 @@ Open the leaderboard, select **MAE** and click your MAE rank to jump to your res
 
 ## When did the prediction change?
 
-**Yb₂CrSbO₆** (`wbm-4-26499`) opens in **Side by side**, showing the model’s relaxation path alongside the final DFT structure. Click evaluation **71** below the **Model ΔE** plot in **Relaxation path**. The dashed line is the DFT reference and the curve shows the model prediction.
+**Yb₂CrSbO₆** (`wbm-4-26499`) opens in **Side by side**. The model’s predicted structure appears on the left and the final DFT structure on the right. Click evaluation **71** below the **Model ΔE** plot in **Relaxation path**. The dashed line is the DFT reference and the curve shows the model prediction.
 
 ![The stability prediction changes at evaluation 71 during an 80-evaluation relaxation of Yb₂CrSbO₆.](media/relaxation.webp)
 

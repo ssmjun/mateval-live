@@ -76,7 +76,7 @@ def make_model(task: str, *, checkpoint: Path, device: str):
     estimator = ExtraTreesClassifier if task in CLASSIFICATION else ExtraTreesRegressor
     readout = estimator(n_estimators=32, max_depth=16, random_state=42, n_jobs=1)
     vectors = _read(checkpoint)
-    readout.feature_method = f"Element vectors ({vectors.shape[1]}D) · mean and standard deviation"
+    readout.feature_method = f"Mean and standard deviation of {vectors.shape[1]}D element vectors"
     readout.head_method = type(readout).__name__
     readout.build_frozen_encoder = lambda: partial(_encode, vectors=vectors)
     return readout

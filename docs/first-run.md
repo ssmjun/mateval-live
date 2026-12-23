@@ -38,10 +38,10 @@ Under **Run experiment → Benchmarks**, enable both benchmarks and configure th
 
 | Setting | Value |
 |---|---|
-| Model and checkpoint | **CHGNet 0.3.0** · `chgnet-0.3.0.safetensors` |
+| Model and checkpoint | **CHGNet 0.3.0** (`chgnet-0.3.0.safetensors`) |
 | Device | Fixed to GPU (CUDA) |
 | Discovery tasks | **WBM only (2 tasks)** |
-| WBM scope | Enter 3 under **Materials** · up to 500 steps per structure |
+| WBM scope | Enter 3 under **Materials** (up to 500 steps per structure) |
 | Measure MD speed | Off |
 | Matbench tasks | **Steel yield strength** only |
 
