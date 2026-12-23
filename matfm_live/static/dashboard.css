@@ -41,8 +41,9 @@ button.btn:disabled,.seg button:disabled,.folds button:disabled,#downloadMenu bu
 #downloadMenu button:enabled:hover{background:var(--tint);color:var(--green)}
 .kicker{font-size:11px;letter-spacing:.06em}
 #highlights{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(235px,100%),1fr));gap:15px;margin-bottom:16px}
-.overviewCard{text-align:left;background:white;border-radius:15px;border:1px solid var(--line);padding:18px 21px;min-height:150px;box-shadow:0 3px 6px #20476304;transition:border .15s,transform .15s}
-.linkcard:hover{border-color:#75bfae;transform:translateY(-2px)}
+.overviewCard{text-align:left;background:white;border-radius:15px;border:1px solid var(--line);padding:18px 21px;min-height:150px;box-shadow:0 3px 6px #20476304;transition:border-color .15s}
+.linkcard:hover{border-color:var(--green)}
+@media(prefers-reduced-motion:reduce){.overviewCard{transition:none}}
 .overline{font-weight:600;font-size:13px;color:#53677a;display:flex;justify-content:space-between;gap:8px;align-items:center}
 .overline span{color:var(--low);font-size:15px}
 .big{margin:9px 0;font-size:30px;letter-spacing:-.045em;line-height:1.1;font-weight:670;color:var(--ink)}
@@ -101,10 +102,13 @@ button.btn:disabled,.seg button:disabled,.folds button:disabled,#downloadMenu bu
 .refs>div{background:#f4f7f9;border-radius:10px;padding:15px;font-size:12px}
 .refs .line{margin-top:9px}
 .tileband{padding:16px 20px;background:white;border:1px solid var(--line);border-radius:12px;margin:0 0 16px;grid-template-columns:repeat(auto-fit,minmax(136px,1fr))}
-.tileband>div{border-left:2px solid #d6efe8;padding-left:13px}
+.tileband>div{min-width:0;overflow-wrap:anywhere;border-left:2px solid #d6efe8;padding-left:13px}
 .tileband small{margin-left:0}
-.tileband b{font-size:20px;display:inline-block;margin-right:6px}
+.tileband b{font-size:22px;display:inline-block;margin-right:6px}
 .tileband small:first-child{display:block}
+.scoreScope{align-self:center;font-size:16px;line-height:1.45}
+.scoreScope small{display:block;font-weight:500;font-size:13px;margin-top:3px;letter-spacing:normal}
+.tileband>div>small:first-child{font-size:13px;font-weight:600}
 .detailnav{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding-top:24px}
 .detailnav select{min-width:0;max-width:100%}
 .detailnav #points{margin-left:auto}
@@ -166,7 +170,7 @@ button.btn:disabled,.seg button:disabled,.folds button:disabled,#downloadMenu bu
  .dual>div{padding:15px}.dual>div>div{font-size:17px}.dual>div>div b{font-size:24px}
  .measure-head .flex{gap:7px}.controls select{font-size:12px;padding:6px}
  .detailnav{gap:9px}.detailnav select{order:3;width:100%}.inputs label{flex-wrap:wrap;max-width:100%}.inputs input{width:82px;padding:8px}
- .tileband{grid-template-columns:1fr 1fr;gap:10px}.tileband b{font-size:17px}.discoNums{grid-template-columns:1fr 1fr}
+ .tileband{grid-template-columns:1fr 1fr;gap:10px}.tileband b{font-size:20px}.discoNums{grid-template-columns:1fr 1fr}
  #runInfo{margin-top:6px}.disco,.external{padding:16px}.grayline{font-size:12px}.mainTable td:nth-child(2),.mainTable th:nth-child(2),.mainTable td:nth-child(3),.mainTable th:nth-child(3){display:none}
  nav{font-size:12px;gap:11px}.tools .btn span{display:none}.nav .brand{font-size:19px}
  .launchGrid{display:block}.launchGrid select{max-width:100%}.calculator .seg button{font-size:11px}
@@ -199,6 +203,8 @@ button.btn:disabled,.seg button:disabled,.folds button:disabled,#downloadMenu bu
 .structureMetric>span{color:var(--low);overflow-wrap:anywhere}
 .structureMetric:last-child{margin-bottom:0}
 #home .discoHead h2{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:19px}
+.discoActions{display:flex;flex-shrink:0;max-width:100%;align-items:center;gap:16px;flex-wrap:wrap}
+.discoActions .btn[data-samples]{display:inline-flex;align-items:center;gap:7px;font-size:14px;color:var(--green);border-color:currentColor}
 #home .discoHead .pill{margin:0;font-size:12px;background:#f1f4f7;color:#34495c;padding:5px 10px;white-space:normal;line-height:1.5}
 .openStructure,.boardOpen{font-size:13px;font-weight:650;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;padding:6px 0}
 .openStructure{color:#476174}
@@ -335,7 +341,8 @@ button.btn:disabled,.seg button:disabled,.folds button:disabled,#downloadMenu bu
  .quickRanks{grid-template-columns:repeat(2,1fr)}
  .quickRanks>*{font-size:12px;gap:6px}
  .quickRanks b{font-size:13px}
- #home .disco{padding:18px 16px 0}#home .pendingDisco{padding-bottom:18px}#home .discoHead{display:flex;align-items:flex-start;flex-wrap:nowrap}
+ #home .disco{padding:18px 16px 0}#home .pendingDisco{padding-bottom:18px}#home .discoHead{display:flex;align-items:flex-start;flex-wrap:wrap}
+ .scoreScope{grid-column:1/-1;display:flex;align-items:baseline;gap:5px 12px;flex-wrap:wrap}
  #home .discoHead h2{font-size:17px;gap:5px 9px}
  #home .discoHead .pill{font-size:11px;padding:3px 6px}
  .wbmTop{gap:30px}.wbmRank small{font-size:16px}.wbmTop>div>span{font-size:13px}

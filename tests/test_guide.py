@@ -75,7 +75,8 @@ function el(id){
     addEventListener(){},replaceChildren(...a){this.children=this.options=a},querySelector(){return el('stub')},
     querySelectorAll(){return []},getContext(){return null}};
 }
-const document={documentElement:{},getElementById:el,addEventListener(){},querySelectorAll(){return []}};
+const clicks=[];
+const document={documentElement:{},getElementById:el,addEventListener(name,cb){if(name==='click')clicks.push(cb)},querySelectorAll(){return []}};
 const storage=new Map();
 const ctx=vm.createContext({document,console,URL,URLSearchParams,atob,Blob,Response,DecompressionStream,
   localStorage:{getItem:key=>storage.get(key),setItem:(key,value)=>storage.set(key,value)},
@@ -91,6 +92,7 @@ const run=code=>vm.runInContext(code,ctx);
   assert.equal(run('runID'),'');
   assert.equal(el('studio').hidden,false);
   assert.equal(el('studioExit').hidden,true);
+  assert.match(el('studio').innerHTML,/목록에서 이 예제를 숨길까요/);
   assert.equal(el('home').hidden,true);
   assert.equal(run('items().length'),0);
   for(const id of ['enableWBM','enableMB']){
@@ -153,7 +155,8 @@ const run=code=>vm.runInContext(code,ctx);
   assert.equal(metric.toFixed(4),'0.6007');
   const firstCard=el('discoPanel').innerHTML.split('<details')[0];
   assert.match(firstCard,/RMSD AUC.*0\.6007/s);
-  assert.doesNotMatch(firstCard,/Provisional/);
+  assert.match(firstCard,/data-samples="\d+">Materials/);
+  assert.doesNotMatch(firstCard,/Provisional|Stability decisions/);
   const tally=run('wbmTally(wbms()[0])');
   assert.equal(tally.done,96);
   assert.equal(tally.matched,94);
@@ -175,6 +178,16 @@ const run=code=>vm.runInContext(code,ctx);
 
   // Replay actual archived data, including shuffled model/DFT atom orders.
   const crystals=run('wbms()[0].crystals');
+  const samples=el('discoPanel').innerHTML.match(/data-samples="(\d+)">물질별 분석/)[1];
+  for(const click of clicks)click({target:{closest:s=>s==='[data-samples]'?{dataset:{samples}}:null}});
+  assert.equal(run('view'),'explorer');
+  assert.equal(el('mxTask').value,samples);
+  const overall=el('mxScore').innerHTML;
+  assert.match(overall,/이번 평가 전체 점수.*WBM 물질 96개.*F1.*0\.8000.*RMSD AUC.*0\.6007.*MAE.*32\.5280/s);
+  assert.ok(el('explorer').innerHTML.indexOf('id="mxScore"')<el('explorer').innerHTML.indexOf('id="mxControls"'));
+  run("openExplorer(ix(wbms()[0]),'wrong')");
+  assert.match(el('mxTotal').textContent,/판정 불일치 4건/);
+  assert.equal(el('mxScore').innerHTML,overall);
   run('openExplorer(ix(wbms()[0]))');
   const first=()=>el('mxResults').innerHTML.match(/<small>(wbm-[^<]+)<\/small>/)[1];
   const extreme=(field,asc)=>crystals.reduce((a,b)=>
@@ -218,6 +231,19 @@ const run=code=>vm.runInContext(code,ctx);
   assert.deepEqual(ids(el('content').innerHTML).filter(key=>setupIds.has(key)),[]);
   assert.equal(el('crystalModelCaption').textContent,'모델이 예측한 구조');
   assert.equal(el('crystalModelName').textContent,'CHGNet 0.3.0');
+  const totalScores=el('summaryMetrics').innerHTML;
+  assert.match(totalScores,/이번 평가 전체 점수.*96개.*RMSD AUC.*0\.6007/s);
+  assert.match(el('content').innerHTML,/다른 물질 결과 보기/);
+  assert.doesNotMatch(el('content').innerHTML,/id="stats"|물질별 최종 결과/);
+  const checkReadout=(c,i)=>{
+    const panel=el('readout').innerHTML;
+    assert.match(panel,/모델 ΔE.*DFT ΔE/s);
+    const signed=run('signed');
+    for(const value of [c.frames[i].hull,c.result.target]){
+      assert.ok(panel.includes('<b>'+signed(value)+'</b> <small>meV/atom</small>'));
+    }
+  };
+  checkReadout(crystals[0],79);
   assert.match(el('content').innerHTML,/DFT로 계산한 최종 구조.*?왼쪽 모델 구조만 바뀌어요/s);
   assert.equal(el('dftPane').hidden,false);
   assert.equal(el('viewModes').hidden,false);
@@ -229,6 +255,13 @@ const run=code=>vm.runInContext(code,ctx);
   assert.match(el('atomRows').innerHTML,/0\.524 Å/);
   const step=i=>el('slider').oninput({target:{value:String(i)}});
   step(12);
+  checkReadout(crystals[0],12);
+  run("metric='fmax';refreshFrame()");
+  assert.match(el('readout').innerHTML,/최대 힘.*수렴 기준.*≤ 0\.05.*eV\/Å/s);
+  run("metric='energy';refreshFrame()");
+  assert.match(el('readout').innerHTML,/초기 구조의 원자당 에너지/);
+  assert.doesNotMatch(el('readout').innerHTML,/DFT/);
+  run("metric='hull';refreshFrame()");
   assert.equal(drawn.crystal.args[0],crystals[0].frames[12]);
   assert.equal(drawn.dftCrystal.args[0],dft);
   assert.equal(drawn.crystal.args[2],drawn.dftCrystal.args[2]);
@@ -252,11 +285,15 @@ const run=code=>vm.runInContext(code,ctx);
   assert.equal(run('idx'),79);
   for(const id of ['crystal','dftCrystal'])assert.equal(drawn[id].args[3].highlight,2);
   select('materials','i',1);
+  checkReadout(crystals[1],79);
+  assert.equal(el('summaryMetrics').innerHTML,totalScores);
   assert.match(el('geometryScore').innerHTML,/0\.9929/);
   toggle();
   assert.match(el('geometryScore').innerHTML,/Normalized RMSD/);
   assert.equal(el('crystalModelCaption').textContent,'Model prediction');
   assert.match(el('content').innerHTML,/Final structure from DFT/);
+  assert.match(el('summaryMetrics').innerHTML,/Overall task scores.*96 WBM materials/s);
+  assert.match(el('readout').innerHTML,/Model ΔE.*DFT ΔE/s);
   assert.doesNotMatch(el('content').innerHTML,/[가-힣]/);
   select('materials','i',11);
   assert.equal(el('viewModes').hidden,true);
@@ -273,12 +310,18 @@ const run=code=>vm.runInContext(code,ctx);
   el('exampleMenu').value='matbench';el('exampleMenu').onchange();
   await pending;
   assert.ok(run('mbs().length>0 && mbs().every(ready)'));
+  run("openExplorer(ix(mbs()[0]))");
+  assert.match(el('mxScore').innerHTML,/이번 평가 전체 점수.*시료.*(MAE|ROC AUC)/s);
+  run("openExplorer(-1)");
+  assert.equal(el('mxScore').innerHTML,'');
+  run("showView('overview')");
   toggle();
   assert.match(el('tableMain').innerHTML,/Steel yield strength/);
   assert.doesNotMatch(el('tableMain').innerHTML,/[가-힣]/);
   el('exampleMenu').value='extras';el('exampleMenu').onchange();
   await pending;
   assert.match(el('discoPanel').innerHTML,/DynaMat/);
+  assert.match(el('discoPanel').innerHTML,/class="discMeasure"><span>Predicted thermal conductivity.*class="discMeasure"><span>DFT thermal conductivity/s);
   assert.doesNotMatch(el('discoPanel').innerHTML,/[가-힣]/);
 })().catch(e=>{console.error(e);process.exitCode=1});
 """

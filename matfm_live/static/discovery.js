@@ -11,16 +11,19 @@ function discStatus(key){
 function discCard(key){
   const t=extra.extended.tasks[key]||{status:'queued'},m=t.metrics||{};
   const measure=(label,k,n=2)=>Number.isFinite(m[k])?
-    `<small>${label}</small><div class="discMeasure">${fixed(m[k],n)} <span>${discUnits[k]||''}</span></div>`:'';
-  const sub=(label,k,n=3)=>Number.isFinite(m[k])?`<small>${label} <b>${fixed(m[k],n)} ${discUnits[k]||''}</b></small>`:'';
+    `<div class="discMeasure"><span>${label}</span>${fixed(m[k],n)}${discUnits[k]?' <span>'+discUnits[k]+'</span>':''}</div>`:'';
+  const sub=(label,k,n=3)=>Number.isFinite(m[k])?`<div class="discDetail">${label} <b>${fixed(m[k],n)} ${discUnits[k]||''}</b></div>`:'';
+  const condition=Number.isFinite(m.cmds)?sub:measure;
   const values=key==='diatomics'?measure(tr('PBE 대비 곡선 평균 절대 오차','Curve MAE vs. PBE'),'curve_mae_ev',4):
-    key==='phonons'?measure(tr('모델 열전도도','Predicted thermal conductivity'),'kappa_model')+sub(tr('DFT 기준','DFT reference'),'kappa_dft',2)+sub(tr('대칭 상대 차이','Symmetric relative difference'),'kappa_srd',4)+sub(tr('평균 절대 대칭 상대 차이','Mean absolute symmetric relative difference'),'kappa_abs_srd',4):
-    measure('CMDS','cmds',4)+measure(tr('평균 온도','Mean temperature'),'temperature_k')+sub(tr('평균 압력','Mean pressure'),'pressure_gpa')+
+    key==='phonons'?measure(tr('모델 열전도도','Predicted thermal conductivity'),'kappa_model')+
+    measure(tr('DFT 열전도도','DFT thermal conductivity'),'kappa_dft')+
+    sub(tr('대칭 상대 차이','Symmetric relative difference'),'kappa_srd',4)+sub(tr('평균 절대 대칭 상대 차이','Mean absolute symmetric relative difference'),'kappa_abs_srd',4):
+    measure('CMDS','cmds',4)+condition(tr('평균 온도','Mean temperature'),'temperature_k',2)+condition(tr('평균 압력','Mean pressure'),'pressure_gpa',3)+
     sub(tr('압력 평균 절대 오차','Pressure MAE'),'pressure_mae')+sub(tr('진동 상태밀도 오차','Vibrational density of states error'),'vdos_error')+sub(tr('방사 분포 오차','Radial distribution error'),'rdf_error')+sub(tr('각도 분포 오차','Angular distribution error'),'adf_error');
   const count=t.total>1?number(t.n)+' / '+number(t.total)+tr('개',''):'';
   const foot=[count,Number.isFinite(t.elapsed_s)?formatTime(t.elapsed_s):''].filter(Boolean).join('  ');
   return `<article><header><b>${discoveryLabels[key]}</b><span class="${t.status==='complete'?'':'incomplete'}">${discStatus(key)}</span></header>
-    ${values}${t.status==='running'?'<progress aria-label="'+tr(tr('계산 중','Running'),'Running')+'"></progress>':''}
+    ${values}${t.status==='running'?'<progress aria-label="'+tr('계산 중','Running')+'"></progress>':''}
     <p>${esc(serverMessage(t.note)||'')}</p>${foot?'<small>'+foot+'</small>':''}</article>`;
 }
 function discPanel(){
@@ -28,7 +31,7 @@ function discPanel(){
   const e=extra.extended;
   return `<section class="discMore"><h3>${e.preview?tr('추가 과제 예제','Additional task examples'):tr('추가 과제','Additional tasks')}</h3>
     <div class="discCards">${Object.keys(discoveryLabels).map(discCard).join('')}</div>
-    ${e.archived?'<p class="discNote">'+tr('별도 CHGNet 예제에서 기록한 요약값입니다. 실행 시간과 구조 기록은 WBM에 해당합니다.','These summaries come from a separate CHGNet example. The runtime and structures are for WBM.')+'</p>':''}</section>`;
+    ${e.archived?'<p class="discNote">'+tr('추가 과제는 별도의 CHGNet 예제 결과예요. 실행 시간과 구조는 WBM 기준이에요.','These summaries come from a separate CHGNet example. The runtime and structures are for WBM.')+'</p>':''}</section>`;
 }
 function discStage(){
   const tasks=extra.extended?.tasks;

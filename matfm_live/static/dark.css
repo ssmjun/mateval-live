@@ -1,6 +1,6 @@
 /* Activated only for screen media. Exported and printed pages retain the light palette. */
 :root{
-  color-scheme:only dark;--bg:#0e1620;--surface:#172331;--raised:#223244;--hover:#2b4156;
+  color-scheme:only dark;--focus:#8ad5ff;--bg:#0e1620;--surface:#172331;--raised:#223244;--hover:#2b4156;
   --ink:#f0f5fa;--low:#bdcbd9;--line:#354759;--green:#64ebce;--dark:#ebf5ff;
   --tint:#123d39;--orange:#ffb580;--peach:#422d24;--blue:#a4ceff;--navy:#1b3350;
   --field-bg:#101c29;--field-text:#f4f8ff;--field-edge:#8196aa;--field-muted:#bfcedb;
@@ -9,7 +9,7 @@
   --field-focus:#7fe6ca;--field-selected:#13584f;--field-selected-text:#efffff
 }
 body{background:var(--bg)}
-dialog,#rankDialog{color-scheme:only dark;background:var(--surface);color:var(--ink)}
+dialog,#rankDialog{color-scheme:only dark;--focus:#8ad5ff;background:var(--surface);color:var(--ink)}
 #rankDialog::backdrop,#removeDialog::backdrop{background:rgba(0,6,14,.7)}
 header,.card:not(.dark),.overviewCard:not(.timed),#details,#history,.tileband,.mdline,
 .mainTable td:first-child,.rankScroll td,#mxScroll td:first-child,#downloadMenu{background:var(--surface);border-color:var(--line)}
@@ -39,7 +39,7 @@ nav button,.overline,.overline span,.scopeGrid small,.openStructure,.outcomeSumm
 .recentLink button:first-child,.trail .past>span,.unit.complete small,.sampleRankNote a,.helpLinks a,.rankBadge,
 .outcomeSummary .correct button:first-child,.outcomeSummary .correct button:first-child b{color:var(--green)}
 .btn:not(.primary):not(#removeRun):enabled:hover,#mxCounts button:not([aria-pressed="true"]):hover,.wbmChip:hover,
-#presets button:hover,.recentLink button:hover,.outcomeSummary button[data-outcome]:hover,
+.recentLink button:hover,.outcomeSummary button[data-outcome]:hover,
 tr.pick:hover,.taskRow:hover td,.taskRow:focus-visible td,#mxScroll tr:hover td,
 #mxScroll tr:focus-visible td,.rankScroll tbody tr:hover td,.folds button.active,.folds button:enabled:hover{background:var(--hover)}
 .rankScroll td.byMetric{background:#193536}

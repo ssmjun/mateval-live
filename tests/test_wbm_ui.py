@@ -102,7 +102,17 @@ for(const scope of ['wbm_sample','wbm_subset']){
 }
 for(const print of [false,true]){
   const html=disco(job,print);
-  if(print)assert.ok(html.includes('DFT 판단: 불안정, 모델 판단: 안정 (FP) 2건'));
+  if(print){
+    assert.ok(html.includes('DFT 판단: 불안정, 모델 판단: 안정 (FP) 2건'));
+    assert.doesNotMatch(html,/data-samples=|data-job=/);
+    assert.match(html,/DFT 기준면/);
+  }else{
+    const [main,details]=html.split('<details');
+    assert.match(main,/data-samples="0">물질별 분석/);
+    assert.match(main,/data-job="0".*구조 보기/);
+    assert.doesNotMatch(main,/DFT 기준면/);
+    assert.match(details,/세부 지표와 평가 기준.*DFT 기준면/s);
+  }
   assert.equal(html.split('class="sampleRankNote"').length-1,1);
   assert.match(html.split('<details')[0],/0\.0374%.*54위.*42위 \/ 58/s);
 }
@@ -159,7 +169,7 @@ assert.match(wbmComparison({failure:'MP2020',converged:true}),/보정에 실패/
 assert.equal(wbmComparison(null),'');
 for(const result of [{failure:'FIRE'},{excluded:true},{target:null},{hull:null},{hull:NaN}]){
   const text=wbmComparison({target:1,hull:-1,...result});
-  assert.doesNotMatch(text,/예측했습니다|<b>안정|<b>불안정/);
+  assert.doesNotMatch(text,/예측했|<b>안정|<b>불안정/);
 }
 """
         subprocess.run(["node", "-"], input=(STATIC / "locale.js").read_text(encoding="utf8") + code, text=True, check=True, timeout=15)
@@ -219,6 +229,7 @@ const document = {getElementById: id => nodes[id] ??= {
 }};
 const items=()=>[...jobs.values()], ix=()=>0, taskName=()=> 'WBM', taskID=taskName, modelName=()=> 'test';
 const ready=()=>true, kind=j=>isDiscovery(j)?'discovery':'regression', showView=()=>{};
+const scoreTiles=()=>''; // Full score panels are exercised in the packaged demo.
 const reportOf=()=>({status:'complete',metrics:{},energy_compatible:true});
 """ + (STATIC / "viewer.js").read_text(encoding="utf8") + "\n" + (
             STATIC / "explorer.js"
@@ -314,6 +325,7 @@ renderExplorer();
 assert.equal($('explorer').innerHTML.match(/data-mx-sort=/g).length,3);
 assert.equal($('mxErrorHeader')['aria-sort'],'descending');
 assert.match($('mxReference').innerHTML,/DFT ΔE.*↕/);
+assert.match($('mxReference')['aria-label'],/DFT ΔE.*작은 값부터 정렬/);
 assert.deepEqual(ids(),['c','a','b','d','e']);
 $('mxError').onclick();
 assert.equal($('mxErrorHeader')['aria-sort'],'ascending');
@@ -321,6 +333,7 @@ assert.deepEqual(ids(),['b','a','c','d','e']);
 $('mxReference').onclick();
 assert.equal($('mxErrorHeader')['aria-sort'],undefined);
 assert.equal($('mxReferenceHeader')['aria-sort'],'ascending');
+assert.match($('mxReference')['aria-label'],/DFT ΔE.*큰 값부터 정렬/);
 assert.deepEqual(ids(),['b','c','a','d','e']);
 $('mxReference').onclick();
 assert.deepEqual(ids(),['d','a','c','b','e']);

@@ -258,8 +258,8 @@ function render(){
   }
   if(view==='studio'){
     updateStudio();
-    $('clock').textContent=extra.demo?tr('저장된 예제만 표시합니다.','Saved examples only.'):
-      studio?tr('실행 결과는 서버의 출력 폴더에 자동 저장됩니다.','Results are saved automatically on the server.'):tr('오프라인 리포트 설정','Offline report settings');
+    $('clock').textContent=extra.demo?'':
+      studio?tr('실행 결과는 서버에 자동으로 저장돼요.','Results are saved automatically on the server.'):tr('오프라인 리포트 설정','Offline report settings');
     return;
   }
   if(view==='overview')overview();
@@ -333,7 +333,13 @@ function overview(){
   $('timePair').innerHTML=mdStatic();
   $('mbPanel').hidden=!list.length;
   $('mblabel').textContent=tr('v0.1 공식 5개 분할','v0.1 with 5 official folds');
-  $('scaleNote').innerHTML=tr('표시된 예상 순위는 해당 날짜에 공개된 같은 과제와 지표의 점수와 내 결과를 합친 비교입니다. 분류 ROC AUC는 확률을 제출한 모델만 포함합니다. 예측 차이에서 최대 절대 오차가 발생한 시료나 분류 불일치 건수를 선택하면 물질별 결과가 열립니다. 상대 오차는 <b>1.0이 기준</b>이며 작을수록 좋습니다. 회귀는 MAE ÷ 전체 기준값의 평균 절대편차(MAD), 분류는 (1 − 균형 정확도) ÷ 0.5입니다. 행을 누르면 개별 예측과 폴드별 결과가 열립니다.','Estimated ranks compare your score with published scores for the same task and metric on the date shown. ROC AUC includes only models that reported probabilities. Click the largest absolute error or the number of classification mismatches to inspect individual samples. Lower relative error is better, with <b>1.0 as the baseline</b>. For regression, relative error is MAE divided by the mean absolute deviation (MAD) of all reference values. For classification, it is (1 − balanced accuracy) ÷ 0.5. Click a row to see individual predictions and fold scores.');
+  $('scaleNote').innerHTML=tr(
+    '<p>과제를 누르면 폴드별 점수와 예측값을 볼 수 있어요. ‘예측 차이’에서는 오차가 가장 큰 시료나 분류가 다른 시료를 확인하세요.</p>'+
+    '<p><b>상대 오차</b>는 1.0이 기준이고 작을수록 좋아요. 회귀는 MAE를 전체 기준값의 평균 절대편차(MAD)로 나눠요. 분류는 (1 − 균형 정확도) ÷ 0.5로 계산해요.</p>'+
+    '<p><b>예상 순위</b>는 표시된 날짜에 같은 과제와 지표로 공개된 점수와 내 점수를 비교해요. ROC AUC는 예측 확률을 공개한 모델만 포함해요.</p>',
+    '<p>Select a task for fold scores and predictions. Under Errors, select the largest error or the number of misclassified samples to inspect them.</p>'+
+    '<p>Lower <b>relative error</b> is better. The baseline is 1.0. Regression uses MAE divided by the mean absolute deviation (MAD) of all reference values. Classification uses (1 − balanced accuracy) ÷ 0.5.</p>'+
+    '<p><b>Estimated ranks</b> compare scores for the same task and metric on the date shown. ROC AUC includes only models that reported probabilities.</p>');
   drawTable();
   const expanded=new Set([...$('discoPanel').querySelectorAll('[data-scope][open]')].map(el=>el.dataset.scope));
   $('discoPanel').innerHTML=wbms().map(j=>disco(j,false)).join('');
@@ -369,14 +375,24 @@ function drawTable(){
     <td>${flag?`<div class="meter ${scale>1?'weak':''}"><span><i style="width:${100*scale/cap}%"></i><u style="left:${100/cap}%"></u></span><b>${fixed(scale,3)}</b></div>`:'—'}</td>
     <td data-duration="${ix(j)}">${formatTime(duration(j))}</td><td>${diagnosticLink(j)}</td></tr>`;
   }).join('');
-  $('tableMain').innerHTML=`<div class="roll"><table class="mainTable"><thead><tr><th>${tr('과제','Task')}</th><th>${tr('폴드 진행 상황','Folds')}</th><th>${tr('시료 수','Samples')}</th><th>${tr('주 지표','Metric')}</th><th><span class="desktopMetric">${tr('평균 ± 표준편차','Mean ± SD')}</span><span class="mobileMetric">${tr('주 지표','Metric')}</span></th><th>${tr('상대 오차 ↓','Relative error ↓')}</th><th>${tr('소요 시간','Runtime')}</th><th>${tr('예측 차이','Errors')}</th></tr></thead><tbody>${rows||'<tr><td colspan="8">'+tr('해당하는 과제가 없습니다.','No matching tasks.')+'</td></tr>'}</tbody></table></div>`;
+  $('tableMain').innerHTML=`<div class="roll"><table class="mainTable"><thead><tr><th>${tr('과제','Task')}</th><th>${tr('폴드 진행 상황','Folds')}</th><th>${tr('시료 수','Samples')}</th><th>${tr('주 지표','Metric')}</th><th><span class="desktopMetric">${tr('평균 ± 표준편차','Mean ± SD')}</span><span class="mobileMetric">${tr('주 지표','Metric')}</span></th><th>${tr('상대 오차 ↓','Relative error ↓')}</th><th>${tr('소요 시간','Runtime')}</th><th>${tr('예측 차이','Errors')}</th></tr></thead><tbody>${rows||'<tr><td colspan="8">'+tr('해당하는 과제가 없어요. 필터에서 ‘전체’를 선택하세요.','No matching tasks. Select All to see every task.')+'</td></tr>'}</tbody></table></div>`;
 }
-function scoreTiles(j){
-  const a=reportOf(j);
+function scoreTiles(j,compact=false){
   if(!ready(j))return '';
-  const names=isDiscovery(j)?(a.energy_compatible?['rmsd_auc','mae','f1','convergence']:['rmsd_auc','convergence']):metricKeys(kind(j));
-  return `<div class="tileband">${names.map(k=>`<div><small>${a.scope==='wbm_full'&&k==='f1'?tr('전체 F1 ↑','Full F1 ↑'):mLabels[k]} ${['mae','max_error'].includes(k)?esc(isDiscovery(j)?a.unit:mbUnit(j)):''}</small><b>${fmt(a,k)}</b>
-    ${a.std?.[k]!=null?'<small>± '+metricVal(k,a.std[k])+'</small>':''}${rankBadge(a,k==='f1'?'full_test_set':k)}</div>`).join('')}<div><small>${tr('소요 시간','Runtime')}</small><b>${formatTime(duration(j))}</b></div></div>`;
+  const a=reportOf(j),disc=isDiscovery(j);
+  const names=disc?(a.energy_compatible?['f1','rmsd_auc','mae','convergence']:['rmsd_auc','convergence']):metricKeys(kind(j));
+  const keys=compact?names.slice(0,disc?3:1):names;
+  const count=!Number.isInteger(a.n)?'':disc?tr('WBM 물질 '+number(a.n)+'개',number(a.n)+' WBM '+(a.n===1?'material':'materials')):
+    tr('시료 '+number(a.n)+'개',number(a.n)+(a.n===1?' sample':' samples'));
+  const heading=`<h2 class="scoreScope">${tr('이번 평가 전체 점수','Overall task scores')}<small>${count}</small></h2>`;
+  const scores=keys.map(k=>{
+    const unit=['mae','max_error'].includes(k)?' ('+esc(disc?a.unit:mbUnit(j))+')':'';
+    const spread=a.std?.[k]!=null?'<small>± '+metricVal(k,a.std[k])+'</small>':'';
+    const label=a.scope==='wbm_full'&&k==='f1'?tr('전체 F1 ↑','Full F1 ↑'):mLabels[k];
+    return `<div><small>${label}${unit}</small><b>${fmt(a,k)}</b>${spread}${compact?'':rankBadge(a,k==='f1'?'full_test_set':k)}</div>`;
+  }).join('');
+  const runtime=compact?'':`<div><small>${tr('소요 시간','Runtime')}</small><b>${formatTime(duration(j))}</b></div>`;
+  return `<div class="tileband">${heading}${scores}${runtime}</div>`;
 }
 function rankBadge(report,key,label=''){
   const comp=report?.comparison,r=comp?.ranks?.[key];if(!r)return '';
@@ -426,7 +442,7 @@ function sampleRankNote(a){
      !Number.isFinite(a.metrics.f1)||!Number.isFinite(r?.score))return '';
   // A direct lookup is never a rank on the same materials. Keep it outside the leaderboard.
   const date=c.matched?'':esc(c.as_of)+tr(' 기준, ',', ');
-  return `<p class="sampleRankNote">${date}${tr('표본 F1을 ','Inserting your sample F1 into the ')}<a target="_blank" rel="noopener noreferrer" href="https://matbench-discovery.materialsproject.org/?sort=-F1">${tr('공식 고유 원형 F1 표','official unique prototypes F1 table')}</a>${tr('에 대입하면 ',' gives a rank of ')}<b>${rankText(r)} / ${number(r.total)}</b>${tr('입니다. 평가 대상이 달라 ','. The evaluation sets differ. ')}<strong>${tr('WBM 전체 순위로 볼 수 없어요.','This is not a full WBM rank.')}</strong></p>`;
+  return `<p class="sampleRankNote">${date}${tr('표본 F1을 ','Inserting your sample F1 into the ')}<a target="_blank" rel="noopener noreferrer" href="https://matbench-discovery.materialsproject.org/?sort=-F1">${tr('공식 고유 원형 F1 표','official unique prototypes F1 table')}</a>${tr('에 대입하면 ',' gives a rank of ')}<b>${rankText(r)} / ${number(r.total)}</b>${tr('예요. 평가 대상이 달라 ','. The evaluation sets differ. ')}<strong>${tr('WBM 전체 순위로 볼 수 없어요.','This is not a full WBM rank.')}</strong></p>`;
 }
 // "Best" always gets rank 1, even when the user reverses the display order.
 const boardMetrics=[
@@ -518,10 +534,10 @@ function showBoard(j,key){
     const speed=extra.md?.cases?.[0];
     if(isMD&&speed)$('boardStatus').textContent=tr('내 MD ','Your MD run, ')+number(speed.atoms)+tr('원자, ',' atoms, ')+fixed(speed.mean_s,4)+tr('초/step, CMDS 미평가',' s/step, CMDS unavailable');
     const cmds=extra.extended?.tasks?.md?.metrics?.cmds;
-    if(isMD&&Number.isFinite(cmds))$('boardStatus').textContent=tr('내 모델의 로컬 CMDS ','Local CMDS for your model, ')+fixed(cmds,4)+tr('. 공개 순위에는 포함하지 않습니다.','. The public ranking excludes local scores.');
-    if(group==='cps'&&extra.extended)$('boardStatus').textContent=tr('CPS에는 WBM 전체와 모드별 열전도도 오차가 필요합니다. 이번 실행은 총 열전도도를 비교합니다.','CPS requires all WBM materials and mode-resolved thermal conductivity errors. This run compares total thermal conductivity.');
-    $('rankFoot').textContent=isLocal?tr('MAE 단위는 meV/atom입니다.','MAE is in meV/atom.')+(info.rows.some(m=>m.missing_preds)?tr(' 누락값은 오차 계산에서 제외합니다.',' Missing values are excluded from the error calculation.'):''):
-      isMD?tr('압력 MAE는 GPa 단위입니다. GPU는 모델마다 다르며 추정 시간에는 *를 표시합니다.','Pressure MAE is in GPa. GPUs vary by model. An asterisk (*) marks estimated runtimes.'):
+    if(isMD&&Number.isFinite(cmds))$('boardStatus').textContent=tr('내 모델의 로컬 CMDS ','Local CMDS for your model, ')+fixed(cmds,4)+tr('. 공개 순위에는 포함하지 않아요.','. The public ranking excludes local scores.');
+    if(group==='cps'&&extra.extended)$('boardStatus').textContent=tr('CPS에는 WBM 전체 결과와 모드별 열전도도 오차가 필요해요. 이번에는 총 열전도도를 비교했어요.','CPS requires all WBM materials and mode-resolved thermal conductivity errors. This run compares total thermal conductivity.');
+    $('rankFoot').textContent=isLocal?tr('MAE 단위는 meV/atom이에요.','MAE is in meV/atom.')+(info.rows.some(m=>m.missing_preds)?tr(' 누락값은 오차 계산에서 제외해요.',' Missing values are excluded from the error calculation.'):''):
+      isMD?tr('압력 MAE 단위는 GPa예요. GPU는 모델마다 달라요. 예상 시간에는 별표(*)를 붙였어요.','Pressure MAE is in GPa. GPUs vary by model. An asterisk (*) marks estimated runtimes.'):
       'CPS = 0.5 × F1 + 0.1 × RMSD AUC + 0.4 × (1 − κ SRME / 2)';
     renderBoard(info,initialKey);
   }
@@ -599,7 +615,7 @@ function maeLeaderMessage(a,mae){
   const gap=mae-ref.best;
   if(ref.score<=ref.best){
     if(isEnglish())return `${context}  <b>${ref.score===ref.best?'Tied for first':'First place'}</b>. The best public MAE is ${best} meV/atom.`;
-    return `${context} <b>${ref.score===ref.best?'공동 ':''}1위</b>예요. 공개 모델 최고 기록은 ${best} meV/atom이에요.`;
+    return `${context} <b>${ref.score===ref.best?'공동 ':''}1위</b>예요. 공개 모델의 최고 기록은 ${best} meV/atom이에요.`;
   }
   const reduction=gap<.0001?tr('0.0001 meV/atom 미만','less than 0.0001 meV/atom'):tr('약 ','about ')+fixed(gap,4)+' meV/atom';
   if(isEnglish())return `${context}. Best score <b>${best} meV/atom</b>. Lower MAE by <b>${reduction}</b> to tie for first.`;
@@ -657,29 +673,33 @@ function disco(j,print){
   const a=reportOf(j),v=a.metrics,yes=ready(j),t=j.task,scope=t.scope||j.meta.wbm_scope;
   const standard=scope==='full'||scope==='sample';
   const protocol=standard?tr('FIRE 최대 500스텝, ','FIRE, up to 500 steps, ')+forceTolerance(t)+' eV/Å':tr('구조당 ','')+number(a.steps||t.steps||0)+tr('회',' evaluations per structure');
+  const canInspect=!print&&(yes||(!['invalid','skipped'].includes(a.status)&&wbmTally(j).done>0));
   const title=`<div class="line discoHead"><h2>Matbench Discovery ${pill((yes&&wbmCoverage(a.n))||wbmScopeText(j),'neutral')}</h2>
-    ${print?'':`<button data-job="${ix(j)}" class="openStructure">${tr('구조 보기','View structures')} <span aria-hidden="true">›</span></button>`}</div>`;
+    ${print?'':`<div class="discoActions">
+      ${canInspect?`<button type="button" class="btn" data-samples="${ix(j)}">${tr('물질별 분석','Materials')} <span aria-hidden="true">›</span></button>`:''}
+      <button type="button" data-job="${ix(j)}" class="openStructure">${tr('구조 보기','View structures')} <span aria-hidden="true">›</span></button>
+    </div>`}</div>`;
   if(!yes)return `<section class="card disco pendingDisco">${title}<p class="muted">${esc(a.reason?serverMessage(a.reason):statusNames[a.status])}</p>${print?'':wbmOutcomeLinks(j)}${structureSummary(j)}${discPanel()}</section>`;
   const labels=a.energy_compatible?['mae','convergence','precision','recall','accuracy','daf',...(standard?['r2']:[])]:[];
   if(scope==='full'&&a.energy_compatible)labels.unshift('f1');
   const nums=labels.length?`<div class="discoNums">${labels.map(k=>`<div><small>${k==='f1'?tr('전체 F1 ↑','Full F1 ↑'):mLabels[k]}${k==='mae'?' (meV/atom)':''}</small><b>${fmt(a,k)}</b></div>`).join('')}</div>`:'';
-  const reference=scope==='full'?`<div class="rankBand">${rankBadge(a,'full_test_set',tr('전체 F1','Full F1'))}${rankBadge(a,'rmsd_auc','RMSD AUC')}</div><p class="rankNote"><a target="_blank" rel="noreferrer" href="https://matbench-discovery.materialsproject.org/?sort=-F1">${tr('공식 F1 표 ↗','Official F1 leaderboard ↗')}</a>${tr(', 고유 원형, 힘 예측 모델, 동점은 공동 순위입니다.',' for unique prototypes and force-predicting models. Tied scores share a rank.')}</p>`:'';
+  const reference=scope==='full'?`<div class="rankBand">${rankBadge(a,'full_test_set',tr('전체 F1','Full F1'))}${rankBadge(a,'rmsd_auc','RMSD AUC')}</div><p class="rankNote"><a target="_blank" rel="noreferrer" href="https://matbench-discovery.materialsproject.org/?sort=-F1">${tr('공식 F1 표 ↗','Official F1 leaderboard ↗')}</a>${tr(', 힘을 예측하는 모델을 고유 원형 기준으로 비교해요. 동점은 공동 순위예요.',' for unique prototypes and force-predicting models. Tied scores share a rank.')}</p>`:'';
   const basis=a.energy_compatible?`<p class="wbmBasis"><b>${tr('안정성 판정','Stability decisions')}</b>　${tr(
-    'DFT와 모델의 최종 에너지를 같은 DFT 기준면과 비교합니다. ΔE ≤ 0이면 안정, ΔE > 0이면 불안정입니다.',
+    'DFT와 모델의 최종 에너지를 같은 DFT 기준면과 비교해요. ΔE ≤ 0이면 안정, ΔE > 0이면 불안정으로 봐요.',
     'Compare the final DFT and model energies against the same DFT hull. A material is stable for ΔE ≤ 0 and unstable for ΔE > 0.'
   )}</p>`:'';
-  const body=`${basis}<div class="wbmBody">${wbmHeadline(j,print)}${print?'':wbmSummary(j)}</div>${sampleRankNote(a)}${structureSummary(j)}`;
+  const body=`<div class="wbmBody">${wbmHeadline(j,print)}${print?'':wbmSummary(j)}</div>${sampleRankNote(a)}${structureSummary(j)}`;
   const personal=!print&&typeof analysisPanel!=='undefined'?analysisPanel.maeGoal():null;
   const goal=wbmProgress(a,personal);
   const extended=typeof extra!=='undefined'&&extra.extended;
-  const scopeNote=extended?'<p class="discNote">'+(goal?tr('대표 MAE는 WBM에서 DFT와 비교 가능한 ','The main MAE uses only the ')+number(stabilityComparisons(a))+tr('개로만 계산합니다. 추가 과제의 오차는 포함하지 않습니다.',' WBM materials with energies comparable to DFT. Errors from additional tasks are excluded.'):tr('비교 가능한 WBM 에너지가 없어 대표 MAE를 계산하지 않았습니다.','No comparable WBM energies were available to calculate the main MAE.'))+'</p>':'';
-  const detail=`${discoveryScope(j)}${nums}
+  const scopeNote=extended?'<p class="discNote">'+(goal?tr('MAE는 DFT와 비교할 수 있는 WBM 물질 ','The main MAE uses only the ')+number(stabilityComparisons(a))+tr('개로만 계산해요.',' WBM materials with energies comparable to DFT. Errors from additional tasks are excluded.'):tr('DFT와 비교할 WBM 에너지가 없어 MAE를 계산하지 않았어요.','No comparable WBM energies were available to calculate the main MAE.'))+'</p>':'';
+  const detail=`${discoveryScope(j)}${nums}${basis}
     ${goal?tr('<p class="goalLimits">WBM MAE 목표  ','<p class="goalLimits">WBM MAE target  ')+(personal??wbmMaeTargets.join(' → '))+tr(' meV/atom 이하</p>',' meV/atom or less</p>'):''}
     <p class="muted">${wbmScopeText(j)}, ${esc(modelName(j))}, ${protocol}, ${tr('총 ','')}${number(a.calls)}${tr('회 평가, ',' evaluations, ')}${formatTime(duration(j))}, ${tr('DFT와 원자 위치 비교 가능 ','Comparable with DFT ')}${number(v.matched)}${tr('개, 최종 힘 수렴 ',', force convergence ')}${number(v.n_converged)}${tr('개','')}</p>
-    <p class="muted">${tr('힘 수렴률은 최종 최대 힘이 ','Force convergence is the fraction with a final maximum force ')}${isEnglish()?(standard?'below ':'at or below '):''}${forceTolerance(t)} eV/Å${isEnglish()?'.':standard?' 미만인 비율입니다.':' 이하인 비율입니다.'}${a.energy_compatible?tr(' F1은 안정성 분류를, MAE는 DFT와 모델의 ΔE 차이를 평가합니다.',' F1 scores stability classification. MAE measures the difference in ΔE between DFT and the model.'):''}</p>
+    <p class="muted">${tr('힘 수렴률은 최종 최대 힘이 ','Force convergence is the fraction with a final maximum force ')}${isEnglish()?(standard?'below ':'at or below '):''}${forceTolerance(t)} eV/Å${isEnglish()?'.':standard?' 미만인 물질의 비율이에요.':' 이하인 물질의 비율이에요.'}${a.energy_compatible?tr(' F1은 안정성 판정을, MAE는 DFT와 모델의 ΔE 차이를 평가해요.',' F1 scores stability classification. MAE measures the difference in ΔE between DFT and the model.'):''}</p>
     ${reference}
     ${Object.entries(a.symmetry||{}).map(([key,x])=>'<p class="muted">'+esc(key)+tr(', 공간군 일치 ',', space group match ')+metricVal('convergence',x.symmetry_match)+tr(', 유지 ',', preservation ')+metricVal('convergence',x.symmetry_preservation)+tr(', 복원 ',', recovery ')+metricVal('convergence',x.symmetry_recovery)+'</p>').join('')}
-    ${standard&&a.energy_compatible?tr('<p class="muted">누락값과 이상치는 분류 점수에서 불안정 예측으로 집계하고 회귀 오차와 네 가지 직접 판정에서 제외합니다.</p>','<p class="muted">Missing values and outliers count as unstable predictions for classification. Regression errors and the four direct decision counts exclude them.</p>'):''}`;
+    ${standard&&a.energy_compatible?tr('<p class="muted">누락값과 이상치는 분류 점수에서만 불안정으로 처리해요. 회귀 오차와 판정 일치 및 불일치 건수에서는 제외해요.</p>','<p class="muted">Missing values and outliers count as unstable predictions for classification. Regression errors and the four direct decision counts exclude them.</p>'):''}`;
   const counts=print&&a.energy_compatible?`<p>${tr('안정성 채점 집계','Stability counts')}<br>${['tp','fn','fp','tn'].map(key=>
     wbmLabels[key]+' ('+key.toUpperCase()+') '+(Number.isFinite(v[key])?number(v[key])+tr('건',''):'—')).join('<br>')}<br>${tr('누락','Missing')} ${v.missing_preds||0}${tr('건','')}</p>`:'';
   return `<section class="card disco">${title}${extended?goal+scopeNote+body:body+goal}${extended?discPanel():''}${quickRanks(j,print)}${counts}${print?detail:`<details class="scopeNote" data-scope="${ix(j)}"><summary>${tr('세부 지표와 평가 기준','Metrics and evaluation criteria')}</summary>${detail}</details>`}</section>`;
@@ -690,7 +710,7 @@ function referenceCard(){
   // The Python importer stores human-readable labels alongside the reported values.
   const term=s=>esc(serverMessage(s));
   return `<details class="card external"><summary>${tr('공개 모델 카드 보기, ','Public model card, ')}${esc(card.model)} ${card.version==='버전 미기재'?term(card.version):esc(card.version)} <span class="pill neutral">${tr('외부 보고값','Reported values')}</span></summary>
-    <p class="muted">${tr('이 표는 모델 카드에서 읽었습니다. 이 실행에서 계산한 점수와 합산하지 않습니다.','These values come from the model card and are kept separate from this run’s scores.')} <a target="_blank" rel="noreferrer" href="${esc(card.source)}">${tr('출처 ↗','Source ↗')}</a></p>
+    <p class="muted">${tr('모델 카드에 공개된 점수예요. 이번 평가 점수와 합산하지 않아요.','These values come from the model card and are kept separate from this run’s scores.')} <a target="_blank" rel="noreferrer" href="${esc(card.source)}">${tr('출처 ↗','Source ↗')}</a></p>
     <div class="refs">${card.groups.map(q=>`<div><h3>${term(q.title)}</h3>${q.metrics.filter(r=>!r.label.includes('RMSE')).map(r=>`<div class="line"><span>${term(r.label)}</span><b>${esc(r.value)} ${isEnglish()&&['건','개'].includes(r.unit)?'':term(r.unit)}</b></div>`).join('')}</div>`).join('')}</div></details>`;
 }
 
@@ -732,7 +752,7 @@ function mdCalc(){
   if(!c)return;
   const steps=+$('stepsInput').value,dt=+$('dtInput').value;
   if(!Number.isInteger(steps)||steps<1||steps>1e10||!Number.isFinite(dt)||dt<1e-6||dt>10000){
-    $('calculated').innerHTML=tr('<p>양의 정수 스텝 수와 유효한 시간 간격을 입력하세요.</p>','<p>Enter a positive integer for the number of steps and a valid time step.</p>');return;
+    $('calculated').innerHTML=tr('<p>스텝 수는 1~10,000,000,000 사이의 정수로, Δt는 0.000001~10,000 fs로 입력하세요.</p>','<p>Enter 1–10,000,000,000 whole steps and a time step of 0.000001–10,000 fs.</p>');return;
   }
   requestedSteps=steps;requestedDt=dt;
   const exact=steps===c.steps&&dt===c.dt_fs;
@@ -744,8 +764,8 @@ function mdCalc(){
     </div>
     ${check?`<div class="callout">${isEnglish()?
       `Based on ${number(c.steps)} steps at ${fixed(c.mean_s,4)} s/step, the estimate is <b>${fixed(steps*c.mean_s,2)} s</b>. It differs from the measured time by ${fixed(Math.abs(check.measured_wall_s-steps*c.mean_s),2)} s.`:
-      `${number(c.steps)}스텝 측정치(평균 ${fixed(c.mean_s,4)}초/step)로 예측한 시간은 <b>${fixed(steps*c.mean_s,2)}초</b>입니다. 위 실측값과 ${fixed(Math.abs(check.measured_wall_s-steps*c.mean_s),2)}초 차이입니다.`}</div>`:''}
-    <p class="muted">${dt!==c.dt_fs?tr('실측 시간 간격은 ','The measured time step was ')+c.dt_fs+tr(' fs입니다. 변경한 Δt에서도 계산 속도가 같다는 가정으로 추정합니다. ',' fs. The estimate assumes the same speed at the new Δt. '):''}${tr('모델 로딩, 최초 힘 계산, 예열과 출력 저장 시간은 제외했습니다. 스텝 수가 같으면 시간 간격을 바꿔도 추정 계산 시간은 같습니다.','Timings exclude model loading, the initial force calculation, warm-up and saving results. For a fixed step count, changing Δt leaves the estimated runtime unchanged.')}</p>`;
+      `${number(c.steps)}스텝 측정치(평균 ${fixed(c.mean_s,4)}초/step)로 예측한 시간은 <b>${fixed(steps*c.mean_s,2)}초</b>예요. 위 실측값과 ${fixed(Math.abs(check.measured_wall_s-steps*c.mean_s),2)}초 차이가 나요.`}</div>`:''}
+    <p class="muted">${dt!==c.dt_fs?tr('실측 시간 간격은 ','The measured time step was ')+c.dt_fs+tr(' fs예요. Δt를 바꿔도 계산 속도는 같다고 가정해요. ',' fs. The estimate assumes the same speed at the new Δt. '):''}${tr('모델 로딩, 첫 힘 계산, 예열, 결과 저장 시간은 제외해요. 스텝 수가 같으면 Δt를 바꿔도 예상 시간은 같아요.','Timings exclude model loading, the initial force calculation, warm-up and saving results. For a fixed step count, changing Δt leaves the estimated runtime unchanged.')}</p>`;
 }
 function mdTables(){
   const d=extra.md;
@@ -757,7 +777,7 @@ function mdTables(){
     <td><strong>${fixed(c.mean_s,4)}</strong></td><td>${fixed(c.median_s,4)}</td><td>${fixed(c.p90_s,4)}</td><td>${fixed(c.steps_per_s,3)}</td><td>${fixed(c.measured_wall_s,2)}${tr('초',' s')}</td></tr>`).join('')}</tbody></table></div>
     <div class="baseNote">${esc(d.model)}, ${esc(d.integrator)}, ${esc(d.ensemble)}, ${tr('초기 ','initial ')}${+d.temperature_K} K, ${esc(d.cpu||d.device)}, ${d.threads?+d.threads+tr(' 스레드',' threads'):tr('스레드 수 미기록','Thread count unavailable')}<br>
     ${isEnglish()?`Simulated time and wall time exclude ${+d.cases[0].warmup_steps} warm-up steps. ${extra.check?'The last row is a separate check using the same model. ':''}Times depend on the hardware and other workloads.`:
-      `예열 ${+d.cases[0].warmup_steps}스텝을 뺀 측정 구간의 물리 시간과 실제 경과 시간입니다. ${extra.check?'마지막 행은 같은 모델로 별도 실행한 검증 측정입니다.':''} 기기와 다른 작업의 부하에 따라 달라집니다.`}</div></section>`;
+      `물리 시간과 실제 경과 시간에서 예열 ${+d.cases[0].warmup_steps}스텝을 뺐어요. ${extra.check?'마지막 행은 같은 모델로 한 번 더 측정한 값이에요.':''} 실행 시간은 장비와 다른 작업의 부하에 따라 달라져요.`}</div></section>`;
 }
 function timingRows(){
   return items().filter(j=>j.meta.t!=null||j.task.task).map(j=>{
@@ -782,7 +802,7 @@ function timePage(){
     <section class="card pad mdCurve"><div class="line"><h2>${tr('스텝별 경과 시간, ','Time per step, ')}${+c.atoms}${tr('원자, ',' atoms, ')}${number(c.steps)}${tr('스텝',' steps')}${c.steps>2500?tr(' (2,500개 시점 표시)',' (2,500 points shown)'):''}</h2><span class="muted">${tr('평균 ','Mean ')}${fixed(c.mean_s,4)}${tr('초, 주황색 점선',' s, dashed orange line')}</span></div>
     <div class="graph">${traceSVG(c.times_s)}<div class="line muted"><span>${tr('1번째','1')}</span><span>${tr('최소 ','Min ')}${fixed(c.times_s.reduce((a,b)=>Math.min(a,b)),4)}${tr('초 / 최대 ',' s / max ')}${fixed(c.times_s.reduce((a,b)=>Math.max(a,b)),4)}${tr('초',' s')}</span><span>${+c.steps}${tr('번째','')}</span></div></div>
     <p class="muted">${tr('모델 로딩 ','Model load ')}${fixed(d.model_load_s,2)}${tr('초, 최초 힘 계산 ',' s, initial force calculation ')}${fixed(c.initial_force_s,3)}${tr('초, 예열 ',' s, warm-up ')}${+c.warmup_steps}${tr('스텝 ',' steps in ')}${fixed(c.warmup_s,2)}${tr('초, 측정 ',' s, timed run ')}${+c.steps}${tr('스텝 ',' steps in ')}${fixed(c.measured_wall_s,2)}${tr('초',' s')}</p></section>`:
-    tr('<div class="card pad">이 기록에는 별도로 측정한 MD 속도가 없습니다. MD 속도를 추가하려면 계산기 모델 실행 시 <code>--md-steps 60</code>을 지정하세요.</div>','<div class="card pad">This run has no separate MD timing. To measure speed, add <code>--md-steps 60</code> when running a calculator model.</div>')}
+    tr('<div class="card pad">이번에는 MD 속도를 측정하지 않았어요. 다음 평가에서 ‘분자동역학(MD) 계산 속도 측정’을 켜세요. 명령줄에서는 <code>--md-steps 60</code>을 추가하세요.</div>','<div class="card pad">MD speed was not measured. Turn on “Measure MD speed” for the next run or add <code>--md-steps 60</code> on the command line.</div>')}
     <section class="card"><div class="line section"><h2>${tr('과제별 소요 시간','Runtime by task')}</h2><small>${tr('개별 실행 기준','Per run')}</small></div>
     <div class="roll"><table><thead><tr><th>${tr('과제','Task')}</th><th>${tr('전체 경과','Total')}</th><th>${tr('측정 단위','Units')}</th><th>${tr('단위당 평균','Mean per unit')}</th><th>${tr('최소','Min')}</th><th>${tr('최대','Max')}</th><th>${tr('상세','Details')}</th></tr></thead><tbody>
     ${times.map(({j,series,unit,average,first,last})=>`<tr data-job="${ix(j)}" class="pick"><td><b>${esc(taskName(j))}</b></td>
@@ -791,7 +811,7 @@ function timePage(){
     ${extendedTimes.map(([key,t])=>`<tr><td><b>${discoveryLabels[key]}</b></td>
       <td><div class="meter tmeter"><span><i style="width:${100*t.elapsed_s/max}%"></i></span><b>${formatTime(t.elapsed_s)}</b></div></td>
       <td>${t.n||0}${tr('개','')}</td><td colspan="4">${discStatus(key)}</td></tr>`).join('')}</tbody></table></div>
-    <div class="baseNote">${tr('과제별 경과 시간에는 준비 시간이 포함됩니다. 폴드는 학습 시작부터 평가 완료까지, 물질은 구조 완화 시작부터 채점까지입니다. 병렬 작업은 시간이 겹칩니다. 전체 경과 시간을 단순 합산하지 않습니다. 구조 최적화와 학습에는 MD 물리 시간이 적용되지 않습니다.','Task runtimes include setup. Fold timing runs from the start of training to the end of evaluation. Material timing runs from the start of relaxation to scoring. Parallel tasks overlap, so their runtimes do not add up to total elapsed time. Simulated MD time does not apply to relaxation or training.')}</div></section>`;
+    <div class="baseNote">${tr('과제별 시간에는 준비 시간도 포함돼요. 폴드는 학습부터 평가까지, 물질은 구조 최적화부터 채점까지 걸린 시간이에요. 병렬 작업은 시간이 겹쳐서 합계와 전체 경과 시간이 다를 수 있어요. MD 물리 시간은 구조 최적화와 학습에 적용하지 않아요.','Task runtimes include setup. Fold timing runs from the start of training to the end of evaluation. Material timing runs from the start of relaxation to scoring. Parallel tasks overlap, so their runtimes do not add up to total elapsed time. Simulated MD time does not apply to relaxation or training.')}</div></section>`;
   $('timeCSV').onclick=timingCSV;
   if(c){$('dtInput').oninput=mdCalc;$('stepsInput').oninput=mdCalc;mdCalc()}
 }
@@ -823,21 +843,21 @@ function paper(){
     }).join('');
     return `<section class="card reportGroup"><div class="line section"><h2>Matbench ${groupNames[k]}</h2><small>${group.length}${tr('개',group.length===1?' task':' tasks')}, ${esc(unique(group.map(modelName)).join(' / '))}</small></div>
      <div class="roll"><table><thead><tr><th>${tr('과제','Task')}</th><th>${tr('시료 수','Samples')}</th><th>${tr('단위','Unit')}</th>${keys.map(m=>'<th>'+mLabels[m]+'</th>').join('')}</tr></thead><tbody>${rows}</tbody></table></div>
-     <div class="baseNote">${k==='regression'?tr('MAE와 최대 오차는 과제별 단위로 표시했습니다. MAPE는 |기준값| > 10⁻⁵인 시료만 포함한 백분율입니다.','MAE and maximum error use the units of each task. MAPE is a percentage computed only for samples with |reference| > 10⁻⁵.'):tr('ROC AUC는 예측 확률을 그대로 사용합니다. 나머지 지표에서는 금속 또는 완전 비정질 형성 확률이 0.5를 초과할 때 해당 분류(1)를 부여했습니다.','ROC AUC uses the predicted probabilities directly. Other metrics assign class 1 only when the probability of being metallic or fully amorphous exceeds 0.5.')}</div></section>`;
+     <div class="baseNote">${k==='regression'?tr('MAE와 최대 오차는 과제별 단위로 표시해요. MAPE는 |기준값| > 10⁻⁵인 시료만 포함한 백분율이에요.','MAE and maximum error use the units of each task. MAPE is a percentage computed only for samples with |reference| > 10⁻⁵.'):tr('ROC AUC는 예측 확률을 그대로 사용해요. 나머지 지표에서는 금속 또는 완전 비정질 형성 확률이 0.5를 초과할 때 1로 분류했어요.','ROC AUC uses the predicted probabilities directly. Other metrics assign class 1 only when the probability of being metallic or fully amorphous exceeds 0.5.')}</div></section>`;
   }).join('');
   $('paper').innerHTML=`<div class="heading"><div><h1>${tr('소재 모델 평가 리포트','Materials model evaluation report')}</h1></div><button id="printReport" class="btn noprint">${tr('인쇄 또는 PDF 저장','Print or save as PDF')}</button></div>
     <div class="card pad paperIntro"><h2>${tr('평가 범위','Benchmarks')}</h2>
-    <p ${mbs().length?'':'hidden'}>${tr('Matbench v0.1에서 ','Completed ')}${unique(done.map(taskID)).length}${tr('개 과제를 완료했습니다. 총 ',' Matbench v0.1 tasks. Verified ')}${number(done.reduce((s,j)=>s+reportOf(j).n,0))}${tr('건의 예측과 ',' predictions across ')}${done.length*5}${tr('개 공식 테스트 분할을 확인했습니다. 점수는 각 과제의 5개 폴드 평균 ± 모집단 표준편차입니다.',' official test splits. Each task shows the mean ± population standard deviation over five folds.')}</p>
-    <p>${mbs().length?tr('Matbench는 시료 ID와 기준값을 공식 분할별로 대조한 뒤 예측을 다시 채점합니다. ','Matbench verifies sample IDs and reference values against each official split before rescoring predictions. '):''}${wbms().length?tr('Discovery는 선택한 WBM 범위의 구조와 에너지를 집계합니다. ','Discovery summarizes structures and energies for the selected WBM scope. '):''}${tr('이 결과는 연구용 로컬 평가이며 공식 리더보드 순위가 아닙니다.','This local evaluation is for research. The results do not establish an official leaderboard rank.')}</p>
+    <p ${mbs().length?'':'hidden'}>${tr('Matbench v0.1에서 ','Completed ')}${unique(done.map(taskID)).length}${tr('개 과제를 마쳤어요. 총 ',' Matbench v0.1 tasks. Verified ')}${number(done.reduce((s,j)=>s+reportOf(j).n,0))}${tr('건의 예측과 ',' predictions across ')}${done.length*5}${tr('개 공식 테스트 분할을 확인했어요. 점수는 각 과제의 5개 폴드 평균 ± 모집단 표준편차예요.',' official test splits. Each task shows the mean ± population standard deviation over five folds.')}</p>
+    <p>${mbs().length?tr('Matbench는 시료 ID와 기준값을 공식 분할별로 대조한 뒤 예측을 다시 채점해요. ','Matbench verifies sample IDs and reference values against each official split before rescoring predictions. '):''}${wbms().length?tr('Discovery는 선택한 WBM 범위의 구조와 에너지를 집계해요. ','Discovery summarizes structures and energies for the selected WBM scope. '):''}${tr('이 결과는 연구용으로, 공식 리더보드 순위에 반영되지 않아요.','This local evaluation is for research. The results do not establish an official leaderboard rank.')}</p>
     ${failed.length?tr('<p class="bad">최종 집계에서 제외한 과제  ','<p class="bad">Excluded from final scores  ')+failed.map(j=>esc(taskName(j))+' ('+statusNames[reportOf(j).status]+')').join(', ')+'</p>':''}
     </div>${sections}${wbms().map(j=>disco(j,true)).join('')}
     ${extra.md?`<div class="paperBlock">${mdTables()}${mdStatic()}</div>`:''}
     <div class="card pad paperIntro"><h2>${tr('재현 정보','Reproducibility')}</h2>
     ${unique(items().filter(j=>j.meta.checkpoint).map(j=>weightStamp(j))).map(t=>'<p class="stamp">'+t+'</p>').join('')}
-    ${items().some(j=>j.raw.some(e=>e.type==='features'))?tr('<p>고정된 특징을 사용한 물성 과제는 해당 체크포인트와 폴드별 예측기의 결합 성능입니다. 사전학습 데이터와 평가 데이터의 중복은 별도 확인이 필요합니다.</p>','<p>For property tasks using frozen features, the scores reflect the checkpoint and each fold’s predictor together. Check for overlap between pretraining and evaluation data separately.</p>'):''}
+    ${items().some(j=>j.raw.some(e=>e.type==='features'))?tr('<p>특징을 고정한 물성 과제의 점수에는 체크포인트와 폴드별 예측기의 성능이 함께 반영돼요. 사전 학습 데이터와 평가 데이터가 겹치는지 따로 확인하세요.</p>','<p>For property tasks using frozen features, the scores reflect the checkpoint and each fold’s predictor together. Check for overlap between pretraining and evaluation data separately.</p>'):''}
     <p>${esc(runInfo.filter(Boolean).join(', '))}</p>
     <p>${esc(unique(items().flatMap(j=>Object.entries(j.meta.versions||{}).map(([k,v])=>k+' '+v))).join(', '))}</p>
-    <p>${esc(items().filter(j=>j.task.model==='ExtraTrees').length?tr('기본 예측기는 원소의 원자 비율을 사용하는 ExtraTrees 64개 트리로, 난수 시드는 42입니다. ','The baseline fits 64 ExtraTrees using atomic fractions and random seed 42. '):'')}${wbms().length?tr('WBM은 ASE FIRE로 원자와 셀을 최적화했습니다. WBM 표본과 전체 평가에는 모델별 수렴 기준을 적용했어요.','WBM relaxes atomic positions and the cell with ASE FIRE. Sample and full WBM runs use model-specific convergence criteria.'):''}</p>
+    <p>${esc(items().filter(j=>j.task.model==='ExtraTrees').length?tr('기본 예측기는 원소별 원자 비율을 입력으로 받는 ExtraTrees예요. 트리 64개와 난수 시드 42를 사용했어요. ','The baseline fits 64 ExtraTrees using atomic fractions and random seed 42. '):'')}${wbms().length?tr('WBM은 ASE FIRE로 원자와 셀을 최적화했어요. WBM 표본과 전체 평가에는 모델별 수렴 기준을 적용했어요.','WBM relaxes atomic positions and the cell with ASE FIRE. Sample and full WBM runs use model-specific convergence criteria.'):''}</p>
     <p class="muted">Dunn et al., doi.org/10.1038/s41524-020-00406-3<br>J. Riebesell, Matbench Discovery, adapted WBM data, doi.org/10.6084/m9.figshare.22715158.v42, CC BY 4.0</p></div>`;
   $('printReport').onclick=()=>window.print();
 }
@@ -1007,7 +1027,7 @@ async function start(){
       data=await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
     }
     absorb(JSON.parse(data));loading=false;configureOffline();render();
-  }catch(e){$('loading').textContent=tr('보고서를 여는 중 오류가 발생했습니다. ','Could not open the report. ')+serverMessage(e.message); console.error(e)}
+  }catch(e){$('loading').textContent=tr('리포트를 열지 못했어요. ','Could not open the report. ')+serverMessage(e.message); console.error(e)}
 }
 setInterval(()=>{
   for(const timer of document.querySelectorAll('[data-wait-since]')){

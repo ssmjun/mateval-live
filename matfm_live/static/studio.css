@@ -12,7 +12,7 @@
 #studio select{font-size:14px}
 #studio #model{display:block;width:100%;min-width:0;max-width:100%;margin-top:12px;padding:10px 11px;text-overflow:ellipsis}
 .modelHeader{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
-.modelHeader .pill{font-size:11px}
+.modelHeader .pill{font-size:12px}
 .modelHeader #rescan{margin-left:auto;font-size:13px}
 #studio #weightMeta{display:block;font-size:12px;margin-top:8px;overflow-wrap:anywhere}
 .addCheckpoint{margin-top:14px;border-top:1px solid var(--line)}
@@ -23,9 +23,9 @@
 .addCheckpoint[open]>summary:after,#flowPanel[open] summary:after,.suiteToggle:has(:checked):after{transform:rotate(225deg);margin-bottom:0}
 #flowPanel summary:hover{color:var(--green)}
 #nChosen{font-weight:500;color:var(--low);margin-left:6px;font-size:12px;white-space:nowrap}
-#studio #taskSet{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0}
-#studio #taskSet label{gap:5px;min-height:52px;padding:8px;font-size:12px;overflow-wrap:anywhere}
-#taskSet label small{font-size:11px;margin-top:1px;color:var(--field-muted,#41586c)}
+#studio #taskSet{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+#studio #taskSet label{gap:6px;min-height:52px;padding:9px;font-size:13px;overflow-wrap:anywhere}
+#taskSet label small{font-size:12px;margin-top:1px;color:var(--field-muted,#41586c)}
 #studio #pickCrystal .inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:13px 0 0}
 #studio .inputs label{display:flex;gap:9px;min-width:0;font-size:13px;color:var(--ink);align-items:center;white-space:nowrap}
 #studio .inputs input{width:100%;min-width:0;flex:1;padding:9px 10px}
@@ -33,7 +33,7 @@
 .planCover{position:relative;overflow:hidden;isolation:isolate;background:linear-gradient(115deg,#112c40,#105251);color:#c0e8de;padding:23px 26px;font-size:13px;font-weight:550}
 .planCover svg{position:absolute;z-index:-1;right:-20px;top:-2px;height:125px;opacity:.36}
 #planModel{display:block;font-size:22px;letter-spacing:-.025em;color:#fff;overflow-wrap:anywhere;margin-top:9px}
-#planDevice{margin-left:10px;border:1px solid #9fdee058;border-radius:5px;font-size:10px;letter-spacing:.03em;padding:2px 5px}
+#planDevice{margin-left:10px;border:1px solid #9fdee058;border-radius:5px;font-size:12px;letter-spacing:.03em;padding:2px 5px}
 #planList{list-style:none;margin:0;padding:0}
 #planList li{position:relative;padding-bottom:18px;display:flex;align-items:flex-start;gap:13px}
 #planList li:last-child{padding-bottom:0}
@@ -65,7 +65,7 @@
 .scopeGrid{grid-template-columns:repeat(5,minmax(0,1fr));font-size:13px}
 .pathSteps{display:flex;flex-wrap:wrap;gap:7px;margin-top:16px}
 .unit{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;letter-spacing:-.01em;padding:6px 10px 6px 7px;border:1px solid #e0e9eb;border-radius:8px}
-.unit small{font-size:11px;color:inherit} .unit.complete small{color:#008370}
+.unit small{font-size:12px;color:inherit} .unit.complete small{color:var(--green)}
 .unit:hover,.unit:focus-visible{border-color:#088e78}
 .unit.running,.doing>span{background:#e5f2ff;color:#1c5489}
 .unit.failed,.unit.partial,.unit.invalid,.unit.skipped,.fault>span{background:#fcf0e8;color:#a85427}
@@ -82,7 +82,7 @@
 #flowPanel>summary small{font-size:12px;font-weight:400}
 #flow .pathBlock{margin:10px 0}
 #mbPanel .baseNote{font-size:12px;padding:12px 22px}
-#scaleNote{margin-top:9px}
+#scaleNote p{margin-top:9px}
 .scopeNote{font-size:12px;color:#53697b;margin-top:13px}
 #home .disco .flex{gap:14px}
 #home .discoNums{margin:15px 0;gap:14px}
@@ -131,31 +131,31 @@
   .shell{width:92%}
   #studio select,#studio #model{font-size:13px;padding:10px 6px}
   .modelHeader{gap:6px}
-  .modelHeader .pill{font-size:10px;padding:4px 6px}
+  .modelHeader .pill{padding:4px 6px}
   #studio .setupCard p{font-size:12px}
   #studio #suite{font-size:12px;max-width:64%}
-  #studio #taskSet label{font-size:11.5px}
+  #studio #taskSet label{font-size:12px}
   #studio .pad{padding:16px}
-  .scopeGrid{font-size:11px}
+  .scopeGrid{font-size:12px}
   .trail{grid-template-columns:minmax(0,1fr);gap:12px}
   #home .overviewCard{min-height:116px;padding:12px}
   #home .big{font-size:22px}
   #home .mainTable :is(th,td):nth-child(4){display:none}
   #home .mainTable td:nth-child(5) small{display:none}
   #home .desktopMetric{display:none}
-  #home .mobileMetric{display:block;font-size:10px;color:var(--low)}
+  #home .mobileMetric{display:block;font-size:12px;color:var(--low)}
   #home .mainTable{table-layout:fixed;width:100%;min-width:0}
-  #home .mainTable :is(th,td){padding:11px 6px;font-size:11px;white-space:normal;overflow-wrap:anywhere}
+  #home .mainTable :is(th,td){padding:11px 6px;font-size:12px;white-space:normal;overflow-wrap:anywhere}
   #home .mainTable :is(th,td):first-child{width:38%;padding-left:12px}
   #home .mainTable :is(th,td):last-child{width:30%;padding-right:12px}
-  #home .mainTable .bySample{max-width:100%;font-size:11px}
+  #home .mainTable .bySample{max-width:100%;font-size:12px}
   #home .mainTable td:first-child b{font-size:12px}
-  #home .mainTable td:first-child small{font-size:10px}
+  #home .mainTable td:first-child small{font-size:12px}
   #home .disco>.line{gap:10px}#home .discoNums b{font-size:18px}
   #home .controls{width:100%;justify-content:space-between}
   #home .seg button{padding:6px 8px}
   #home .disco .flex{flex-wrap:wrap}
-  #home .mainTable td:nth-child(5) strong{font-size:13px}
+  #home .mainTable td:nth-child(5) strong{font-size:15px}
   .nav nav{gap:10px;justify-content:space-around}
 }
 @media(max-width:370px){#state:not(.live){display:none}.nav nav{gap:4px}}
@@ -193,33 +193,32 @@
 #chooseSuites input[type=checkbox]{flex-shrink:0}
 .suiteOptions{border-top:1px solid var(--line);padding:16px}
 .suiteOptions .line{flex-wrap:wrap}
-#studio #discoveryTasks{margin:0 0 12px;color:var(--ink)}
+#studio #discoveryTasks{margin:0 0 12px;color:var(--low)}
 .mdOption{border-top:1px solid var(--line);margin-top:16px;padding-top:14px}
-.mdOption>label{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;cursor:pointer}
-#studio #mdHelp{margin:6px 0 0 26px;font-size:12px;color:var(--low)}
+.mdOption>label{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;cursor:pointer}
+#studio #mdHelp{max-width:60ch;margin:6px 0 0 26px;font-size:13px;color:var(--low)}
 .wbmInputs{grid-template-columns:repeat(2,minmax(0,1fr))}
-.wbmInputs label{font-size:13px;color:var(--ink);font-weight:550}
+.wbmInputs label{font-size:14px;color:var(--ink);font-weight:550}
 .fixedTag,#views button:disabled{
   position:relative;display:inline-flex;align-items:center;gap:4px;vertical-align:middle;white-space:nowrap;
   background:var(--field-disabled);color:var(--locked-ink)
 }
-.fixedTag{margin-left:5px;padding:2px 5px;border-radius:4px;line-height:1.25;font-size:11px;font-weight:600}
+.fixedTag{margin-left:5px;padding:2px 5px;border-radius:4px;line-height:1.25;font-size:12px;font-weight:600}
 #views button:disabled{align-self:center;height:auto;min-height:30px;padding:4px 7px;border:1px dashed var(--locked-edge);border-radius:7px;--shackle-left:8px;gap:6px}
 :is(.fixedTag,#views button:disabled)::before{content:"";width:8px;height:6px;margin-top:3px;border-radius:1px;background:currentColor}
 :is(.fixedTag,#views button:disabled)::after{content:"";position:absolute;left:var(--shackle-left,6px);top:calc(50% - 5px);width:6px;height:6px;box-sizing:border-box;border:1.5px solid currentColor;border-bottom:0;border-radius:4px 4px 0 0}
 @media(max-width:420px){
-  .wbmInputs label{font-size:12px}
-  .wbmInputs .fixedTag{margin-left:3px;padding-inline:4px;font-size:10px}
+  .wbmInputs{grid-template-columns:1fr}
+  .wbmInputs .fixedTag{margin-left:3px;padding-inline:4px;font-size:12px}
   .wbmInputs .fixedTag::before,.wbmInputs .fixedTag::after{display:none}
 }
 .wbmInputs input{width:100%;appearance:textfield;-moz-appearance:textfield;display:block;margin-top:6px;padding:9px 12px;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;border:1px solid var(--field-edge);border-radius:8px}
 .wbmInputs input::-webkit-inner-spin-button,.wbmInputs input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
-#presets:not(:empty){display:flex;gap:5px;flex-wrap:wrap;margin:10px 0}
-#presets button{padding:5px 9px;border-radius:6px;background:#eff4f5;color:#456277;font-size:12px}
-#presets button:hover{background:var(--tint);color:var(--green)}
-#presets button.fullDataset{background:var(--tint);color:var(--green);font-weight:650;box-shadow:inset 0 0 0 1px currentColor}
-#presets button[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--green)}
-#presets button.fullDataset:is(:hover,[aria-pressed="true"]){background:var(--green);color:var(--field-bg,#fff);box-shadow:none}
+#presets:not(:empty){display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+#presets button{position:relative;min-height:var(--control-height);min-width:44px;padding:6px 16px;border-radius:8px;background:#eff4f5;color:#40586c;font-size:13px;font-weight:600}
+#presets button[aria-pressed="false"]:hover{background:var(--hover,#dfe8ed);color:var(--ink)}
+#presets button[aria-pressed="true"]{background:var(--green);color:var(--field-bg,#fff);padding-left:22px;padding-right:10px}
+#presets button[aria-pressed="true"]:before{content:"";position:absolute;left:8px;top:50%;width:8px;height:4px;border:solid currentColor;border-width:0 0 2px 2px;transform:translateY(-70%) rotate(-45deg)}
 #recentRuns:focus{outline:2px solid #198570;outline-offset:2px}
 #myRuns{max-height:390px}
 .recentItem{position:relative;margin:0 2px}
@@ -237,7 +236,7 @@
 #removeDialog .flex{justify-content:flex-end;margin-top:22px}
 #removeRun{background:#aa3c3a;color:#fff;border-color:transparent}
 .rankBadge{color:#096b59;font-size:13px;font-weight:650}
-.rankBadge small{display:block;font-size:11px;font-weight:400;color:var(--low);margin-top:4px}
+.rankBadge small{display:block;font-size:12px;font-weight:400;color:var(--low);margin-top:4px}
 .rankBand{display:flex;gap:22px;flex-wrap:wrap;margin:13px 0 5px}
 .rankNote{color:#627689;font-size:12px;line-height:1.6;margin-top:7px}
 @media(max-width:560px){
@@ -245,7 +244,7 @@
   #studio #pickCrystal .inputs{grid-template-columns:minmax(0,1fr)}
   #studio #mdHelp{margin-left:0}
 }
-@media(max-width:620px){.studioHead #historyJump{font-size:12px}.wbmInputs small{font-size:10px}.wbmInputs{gap:8px}.studioHead{gap:10px;flex-wrap:wrap}#studio .launchGrid>aside{position:static}}
+@media(max-width:620px){.studioHead #historyJump{font-size:12px}.wbmInputs small{font-size:12px}.wbmInputs{gap:8px}.studioHead{gap:10px;flex-wrap:wrap}#studio .launchGrid>aside{position:static}}
 
 /* Only show help when there is something the researcher can act on. */
 .helpCard{font-size:13px;line-height:1.65;color:var(--ink);background:#fff7ef;border:1px solid #f1ddc9;border-radius:12px;padding:15px 18px;overflow-wrap:anywhere}
