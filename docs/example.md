@@ -4,7 +4,7 @@
 
 압축을 풀고 `MatEval-Live-Preview.html`을 열면 **실험 실행**이 먼저 보여요. **평가 범위**에서 **Matbench Discovery**만 켜고 **예제 결과 열기**를 누르면 **WBM 산화물 96개**의 저장된 결과가 나와요.
 
-![산화물 96개의 MAE와 다음 목표를 확인하고 판정이 다른 물질의 3D 구조를 여는 29초 영상](media/results-mae-aaad4712a8.webp)
+![산화물 96개의 MAE와 다음 목표를 확인하고 판정이 다른 물질의 3D 구조를 여는 29초 영상](media/results-mae-c745d638b2.webp)
 
 ## 평가 결과
 
@@ -70,12 +70,14 @@ DFT 기준면과의 에너지 차이(ΔE)가 0 이하면 안정, 0보다 크면 
 
 **평가 결과 → Matbench Discovery → 물질별 분석**에서 **Yb₂CrSbO₆**와 **MnSbO₄**를 차례로 열어 보세요. **최종 구조 겹치기**를 누르면 모델의 최종 원자 위치는 구로, DFT 위치는 청록색 고리로 표시돼요. **원자별 위치 차이**의 첫 행을 누르면 차이가 가장 큰 원자가 주황색으로 강조돼요.
 
+![왼쪽 Yb₂CrSbO₆는 모델이 예측한 원자와 DFT 위치를 나타내는 고리가 어긋나고, 오른쪽 MnSbO₄는 거의 겹쳐요.](media/wbm-overlay.png)
+
 | 물질 | 정규화 RMSD ↓ | 구조 점수 ↑ |
 |---|---:|---:|
 | Yb₂CrSbO₆ | 0.1650 | 0 |
 | MnSbO₄ | 0.0003535 | 0.9929 |
 
-**MnSbO₄**는 구와 고리가 거의 겹쳐요. **Yb₂CrSbO₆**는 원자 위치를 비교할 수 있었지만 차이가 커서 0점이에요.
+왼쪽 **Yb₂CrSbO₆**는 원자 위치 차이가 커서 구조 점수가 0점이에요. 오른쪽 **MnSbO₄**는 구와 고리가 거의 겹쳐요.
 
 **물질별 분석 → 구조 비교 불가**에서 **FeAgO₂**를 열어 보세요. 힘은 수렴했고 DFT와 모델 모두 불안정하다고 판단했어요. 다만 두 구조에서 원자 위치가 얼마나 다른지 계산할 수 없어 구조 점수는 0점이에요.
 
@@ -108,7 +110,7 @@ HTML 데모의 **평가 결과** 상단에서 **Discovery 전체 과제**를 고
 <details>
 <summary>영상과 소규모 예제 내려받기</summary>
 
-- [결과 분석 영상 (29초, 1440p MP4)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Results.mp4?v=7ab85d0c51)
+- [결과 분석 영상 (29초, 1440p MP4)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Results.mp4?v=f471b892bb)
 - [산화물 3개 리포트 (ZIP)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Example.zip)
 
 </details>

@@ -10,7 +10,7 @@
 .discMore h3{font-size:16px;margin:0 0 10px}
 .discCards{grid-template-columns:repeat(3,minmax(0,1fr))}
 .discCards article{padding:16px;border-radius:14px;background:var(--bg);border:1px solid var(--line);overflow-wrap:anywhere;break-inside:avoid}
-.discCards header{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap;margin-bottom:14px}
+.discCards header{background:transparent;border:0;display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap;margin-bottom:14px}
 .discCards header b{font-size:14px}
 .discCards header span{color:var(--green);font-size:12px}
 .discCards header span.incomplete{color:var(--orange)}

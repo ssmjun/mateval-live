@@ -13,17 +13,27 @@ git clone https://github.com/ssmjun/matfm-live.git
 cd matfm-live
 ```
 
-처음 한 번만 Python 3.12 환경을 만드세요.
+처음 한 번만 Python 3.12 환경을 만드세요. 환경을 활성화한 뒤 GPU 이름과 드라이버 버전을 확인하세요.
 
 ```bash
-conda create -n matfm-live python=3.12 pip &&
+conda create -n matfm-live python=3.12 pip
 conda activate matfm-live
+nvidia-smi
 ```
 
-H200을 쓰는 Linux 서버에서 드라이버가 `580.65.06` 이상이면 아래 명령으로 **CUDA 13.0**용 PyTorch를 설치하세요. 다른 환경에서는 첫 줄을 [PyTorch 설치 도구](https://pytorch.org/get-started/locally/)에서 안내하는 명령으로 바꾸세요.
+`nvidia-smi`의 `CUDA Version`은 드라이버가 지원하는 최대 버전이에요. PyTorch의 CUDA 버전과 꼭 같을 필요는 없어요.
+
+[PyTorch 설치 도구](https://pytorch.org/get-started/locally/)에서 **Stable → Linux → Pip → Python**을 선택하세요. **Compute Platform**에서 서버의 GPU와 드라이버가 지원하는 **CUDA** 버전을 고른 뒤, 표시된 설치 명령을 같은 터미널에서 실행하세요.
+
+예를 들어 GPU와 드라이버가 **CUDA 13.0**을 지원하면 아래 명령으로 PyTorch를 설치할 수 있어요. 이미 설치 도구의 명령을 실행했다면 이 예시는 건너뛰세요.
 
 ```bash
-python -m pip install --no-cache-dir "torch==2.13.0+cu130" --index-url https://download.pytorch.org/whl/cu130 &&
+python -m pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cu130
+```
+
+같은 환경에서 Studio를 설치하고 PyTorch가 GPU를 인식하는지 확인하세요.
+
+```bash
 python -m pip install --no-cache-dir -e ".[all]" &&
 python -c "import torch; print(torch.__version__, torch.version.cuda, torch.cuda.is_available())"
 ```
@@ -65,7 +75,7 @@ WBM 물질이 3개라 실행 중 **예상 MAE**는 표시되지 않아요. 계�
 2. **최적화 경로 → 모델 ΔE**에서 예측값이 0을 기준으로 어떻게 변하는지 보세요. 최종값이 0 이하면 안정, 0보다 크면 불안정으로 분류해요.
 3. **최대 힘**에서 최종값이 수렴 기준인 0.05 eV/Å보다 작은지 확인하고, 재생 버튼을 눌러 모델의 최적화 과정과 오른쪽의 DFT 최종 구조를 비교하세요. 어느 쪽을 돌려도 함께 회전해요.
 
-판정이 달라지는 사례를 보려면 HTML 데모의 **평가 결과 → 강철과 산화물 3개**에서 `wbm-4-26499`를 여세요. 저장된 예제에서는 모델 ΔE가 70회차의 +3.79에서 71회차의 −9.63 meV/atom으로 바뀌어요. DFT는 불안정으로 판정한 물질이에요.
+판정이 달라지는 사례를 보려면 HTML 데모의 **평가 결과 → 강철과 산화물 3개 → 물질별 분석**에서 `wbm-4-26499`를 여세요. 저장된 예제에서는 모델 ΔE가 70회차의 +3.79에서 71회차의 −9.63 meV/atom으로 바뀌어요. DFT는 불안정으로 판정한 물질이에요.
 
 ## 저장과 공유
 
@@ -130,7 +140,9 @@ source .venv/bin/activate
 
 ### CPU용 PyTorch 교체
 
-Studio를 종료하고 모델을 실행하던 가상환경을 그대로 사용하세요. `2.13.0+cpu`도 CHGNet의 버전 조건을 충족하므로 `pip install -e ".[all]"`만 다시 실행하면 CPU용이 남을 수 있어요.
+Studio를 종료하고 모델을 실행하던 가상환경을 활성화하세요. CPU용 PyTorch가 CHGNet의 버전 조건을 충족하면 Studio를 다시 설치해도 CPU용이 그대로 남아요.
+
+먼저 설치 공간을 확인하세요.
 
 ```bash
 python -m pip cache info
@@ -145,15 +157,9 @@ python -m pip cache purge
 df -h "$(python -c 'import sys; print(sys.prefix)')" "${TMPDIR:-/tmp}"
 ```
 
-Linux 드라이버가 `580.65.06` 이상인 H200에서 PyTorch 2.13.0을 유지하려면 `+cu130`까지 지정하세요. GPU를 할당받은 터미널에서 교체한 뒤 작은 텐서 연산으로 확인해요.
+위의 PyTorch 설치 도구에서 GPU와 드라이버에 맞는 CUDA 버전을 고르세요. 표시된 명령에서 `install` 뒤에 `--force-reinstall --no-cache-dir` 옵션을 추가한 뒤 같은 환경에서 실행하세요.
 
-```bash
-python -m pip install --no-cache-dir "torch==2.13.0+cu130" --index-url https://download.pytorch.org/whl/cu130 &&
-python -m pip check &&
-python -c "import torch; print(torch.__version__, torch.version.cuda, torch.cuda.is_available()); print(torch.cuda.get_device_name(0), torch.ones(1, device='cuda').sum().item())"
-```
-
-`2.13.0+cu130 13.0 True`와 GPU 이름, 연산 결과 `1.0`을 확인한 뒤 `python start.py`로 Studio를 다시 여세요.
+`python -m pip check`로 패키지 호환성을 확인한 뒤 위의 GPU 확인 명령을 다시 실행하세요. CUDA 버전과 `True`가 나오면 `python start.py`로 Studio를 다시 여세요.
 
 ### 화면만 먼저 보기
 

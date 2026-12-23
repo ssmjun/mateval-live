@@ -10,7 +10,7 @@ Matbench와 Matbench Discovery에서 소재 모델을 직접 평가하고 진행
 
 **물질별 분석 → 판정 불일치**를 누르면 산화물 96개 중 DFT와 모델의 판정이 다른 4개만 남아요.
 
-![산화물 96개의 MAE를 50, 30, 20 meV/atom과 비교하고 DFT와 모델의 판정이 다른 물질을 찾는 29초 영상](docs/media/results-mae-aaad4712a8.webp)
+![목표 MAE를 설정하고 판정이 다른 물질 4개를 골라 모델과 DFT 구조를 비교하는 29초 영상](docs/media/results-mae-c745d638b2.webp)
 
 ## 시작하기
 
@@ -23,25 +23,28 @@ HTML 데모에서는 저장된 결과를 보고, Studio에서는 직접 평가�
 <details>
 <summary><strong>처음 설치하고 열기</strong> (Linux, Conda, NVIDIA GPU)</summary>
 
-이미 저장소를 복제했다면 `matfm-live` 폴더에서 `conda create`부터 실행하세요. 처음 실행하면 CHGNet 0.3.0을 준비하고 브라우저가 열려요.
+GPU를 할당받은 터미널에서 실행하세요. 이미 저장소를 복제했다면 `matfm-live` 폴더에서 `conda create`부터 시작하세요.
 
 ```bash
-git clone https://github.com/ssmjun/matfm-live.git &&
-cd matfm-live &&
-conda create -n matfm-live python=3.12 pip &&
+git clone https://github.com/ssmjun/matfm-live.git
+cd matfm-live
+conda create -n matfm-live python=3.12 pip
 conda activate matfm-live
-python -m pip install --no-cache-dir "torch==2.13.0+cu130" --index-url https://download.pytorch.org/whl/cu130 &&
+nvidia-smi
+```
+
+`nvidia-smi`의 `CUDA Version`은 드라이버가 지원하는 최대 버전이에요. PyTorch의 CUDA 버전과 꼭 같을 필요는 없어요.
+
+[PyTorch 설치 도구](https://pytorch.org/get-started/locally/)에서 **Stable → Linux → Pip → Python**을 선택하세요. **Compute Platform**에서 서버의 GPU와 드라이버가 지원하는 **CUDA** 버전을 고른 뒤, 표시된 설치 명령을 같은 터미널에서 실행하세요.
+
+이제 Studio를 설치하고 PyTorch가 GPU를 인식하는지 확인하세요.
+
+```bash
 python -m pip install --no-cache-dir -e ".[all]" &&
 python -c "import torch; print(torch.__version__, torch.version.cuda, torch.cuda.is_available())"
 ```
 
-Linux 서버에서 드라이버가 `580.65.06` 이상이면 아래 명령으로 **CUDA 13.0**용 PyTorch를 설치하세요. 다른 환경에서는 [PyTorch 설치 도구](https://pytorch.org/get-started/locally/)에서 안내하는 명령으로 바꾸세요.
-
-```bash
-python -c "import torch; print(torch.__version__, torch.version.cuda, torch.cuda.is_available())"
-```
-
-CUDA 버전과 `True`가 나오면 `python start.py`로 Studio를 여세요.
+CUDA 버전과 `True`가 나오면 `python start.py`를 실행하세요. 처음에는 CHGNet 0.3.0을 준비한 뒤 브라우저가 열려요.
 
 </details>
 
@@ -83,7 +86,7 @@ WBM에서 유효한 예측이 30개 쌓이면 지금까지의 평균 절대 오�
 
 ### 새 체크포인트가 더 좋은가요?
 
-Studio에서 체크포인트만 바꿔 다시 평가하세요. **모델 비교 → 비교 기준**에서 **직전 실행**을 고르고 **새로 틀린 시료**와 **새로 맞힌 시료**를 펼쳐 보세요.
+Studio에서 체크포인트만 바꿔 다시 평가하세요. **모델 비교 → 비교 기준**에서 **같은 평가 조건의 직전 실행**을 고르고 **새로 틀린 시료**와 **새로 맞힌 시료**를 펼쳐 보세요.
 
 ![산화물 3개의 테스트용 예측값으로 비교한 예시. MAE는 27.4983에서 11.0450 meV/atom으로 줄었지만 F1은 0.6667에서 0으로 떨어졌어요. 새로 틀린 시료는 wbm-1-40871이에요.](docs/media/studio-previous-run.png)
 
@@ -129,12 +132,12 @@ HTML 데모에서는 저장된 예제와 공개 모델의 점수만 비교할 �
 
 <strong>산화물 3개와 강철 시료 312개로 보는 예제 (49초)</strong>
 
-![첫 실행부터 과제 선택과 DFT 판정 비교까지](docs/media/tutorial-mae-61b5083dac.webp)
+![데모에서 두 벤치마크를 선택하고 강철 항복 강도와 산화물의 3D 구조를 확인하는 과정](docs/media/tutorial-mae-346e5fc232.webp)
 
 **영상 내려받기 (1440p MP4)**
 
-- [강철과 산화물 예제 (49초)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Live-Tutorial.mp4?v=eaac2a444c)
-- [Discovery 5개 과제 예제 (36초)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Discovery-Extras.mp4?v=de271fdab6)
-- [목표 MAE와 물질별 분석 (29초)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Results.mp4?v=7ab85d0c51)
+- [강철과 산화물 예제 (49초)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Live-Tutorial.mp4?v=9a50b89f71)
+- [Discovery 5개 과제 예제 (36초)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Discovery-Extras.mp4?v=b8217e9c7a)
+- [목표 MAE와 물질별 분석 (29초)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Results.mp4?v=f471b892bb)
 
 </details>

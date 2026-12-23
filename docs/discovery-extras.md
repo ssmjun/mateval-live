@@ -9,16 +9,16 @@
 3. **물질 수**에 3을 입력하세요. WBM 전체를 평가하려면 <strong>256,963 (전체 데이터 사용)</strong>을 누르세요.
 4. **평가 시작**을 누르세요.
 
-![Studio 실행 순서. ① Matbench Discovery 켜기 → ② 전체 과제 (5개) 선택 → ③ 물질 수에 3 입력 → ④ 평가 시작](media/studio-discovery.png)
+![Studio에서 Matbench Discovery 전체 과제 5개를 선택하고 WBM 물질 수를 3으로 설정한 화면](media/studio-discovery.png)
 
 별도 점검 명령은 필요 없어요. 과제마다 서버가 필요한 파일을 내려받고, 이미 받은 파일은 검증한 뒤 재사용해요. HTML 데모에서는 저장된 예제만 볼 수 있어요.
 
 <details>
 <summary>저장된 소규모 예제 보기 (36초)</summary>
 
-![산화물 3개와 추가 과제 3개의 예제 결과](media/discovery-extras-174433a083.webp)
+![산화물 3개와 추가 과제 3개의 예제 결과](media/discovery-extras-670676a1e2.webp)
 
-[Discovery 5개 과제 예제 (MP4, 36초)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Discovery-Extras.mp4?v=de271fdab6)
+[Discovery 5개 과제 예제 (MP4, 36초)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Discovery-Extras.mp4?v=b8217e9c7a)
 
 </details>
 
