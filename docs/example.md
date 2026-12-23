@@ -45,7 +45,7 @@ Open the leaderboard, select **MAE** and click your MAE rank to jump to your res
 
 ## When did the prediction change?
 
-For **Yb₂CrSbO₆** (`wbm-4-26499`), click evaluation **71** below the **Model ΔE** plot on the relaxation trajectory. The dashed line is the DFT reference and the curve shows the model prediction. Play the trajectory to see the 3D structure at each evaluation.
+**Yb₂CrSbO₆** (`wbm-4-26499`) opens in **Side by side**, showing the model’s relaxation path alongside the final DFT structure. Click evaluation **71** below the **Model ΔE** plot in **Relaxation path**. The dashed line is the DFT reference and the curve shows the model prediction.
 
 ![The stability prediction changes at evaluation 71 during an 80-evaluation relaxation of Yb₂CrSbO₆.](media/relaxation.webp)
 
@@ -66,7 +66,20 @@ Return to **Materials** and open **Sr₂CoPtO₆**. Its forces converged, but th
 | Unconverged | 9 | 2 | 11 |
 | Total | 92 | 4 | 96 |
 
-The structure score measures how closely the model's final structure matches the DFT-relaxed structure. An atom mapping may exist even when the score is zero. To see only cases where no mapping was found, filter for failed structure matches in **Materials**.
+## How far apart are the atomic positions?
+
+Under **Results → Matbench Discovery → View structures**, select the first two materials in turn. Click **Overlay final structures** to see the model’s final atomic positions as spheres and DFT positions as cyan rings. Select the first row under **Atomic displacements** to highlight the largest difference in orange.
+
+| Material | Normalized RMSD ↓ | Structure score ↑ |
+|---|---:|---:|
+| Yb₂CrSbO₆ | 0.1650 | 0 |
+| MnSbO₄ | 0.0003535 | 0.9929 |
+
+The spheres and rings nearly overlap for **MnSbO₄**. For **Yb₂CrSbO₆**, Studio could compare atomic positions, but the difference was large enough to give a zero score.
+
+Open **Materials → Structure comparison unavailable** and select **FeAgO₂**. The forces converged and both DFT and the model classified it as unstable. The structure score is zero because Studio could not measure how far the atomic positions differed between the two structures.
+
+Under **Results → Matbench Discovery**, **RMSD AUC** averages the structure scores of all 96 materials. Including the two unavailable comparisons as zeros gives **0.6007**.
 
 ## All Discovery tasks
 

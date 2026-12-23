@@ -164,15 +164,60 @@ for(const result of [{failure:'FIRE'},{excluded:true},{target:null},{hull:null},
 """
         subprocess.run(["node", "-"], input=(STATIC / "locale.js").read_text(encoding="utf8") + code, text=True, check=True, timeout=15)
 
+    def test_live_wbm_steps_and_provisional_structure_score(self):
+        dashboard = (STATIC / "dashboard.js").read_text(encoding="utf8")
+        viewer = (STATIC / "viewer.js").read_text(encoding="utf8")
+        source = (STATIC / "locale.js").read_text(encoding="utf8") + viewer[:viewer.index("const jobs =")]
+        source += (STATIC / "flow.js").read_text(encoding="utf8")
+        source += dashboard[dashboard.index("function structureSummary("):dashboard.index("function disco(")]
+        code = r"""
+const assert=require('node:assert/strict');
+const statusNames={running:'진행 중',queued:'대기',complete:'완료',interrupted:'중단'};
+const isDiscovery=()=>true,ix=()=>0,ready=j=>j.status==='complete';
+const reportOf=j=>j,wbmTally=j=>j.tally;
+const job={raw:[],crystals:[],task:{total:3},status:'queued',tally:{done:0,matched:0,aucSum:0}};
+const stage=()=>taskFlow(job);
+assert.doesNotMatch(stage(),/aria-current/);
+job.status='running';
+function current(label){
+  const html=stage();
+  assert.equal(html.split('aria-current="step"').length,2);
+  assert.ok(html.split('aria-current="step"')[1].split('</b>')[0].includes(label));
+  assert.equal(html.split('진행 중').length,2);
+}
+current('모델과 데이터 준비');
+assert.equal(structureSummary(job),'');
+job.raw.push({stage:'relax'});
+current('물질별 구조 최적화와 DFT 비교');
+job.tally.done=1;
+assert.match(structureSummary(job),/잠정.*비교할 수 있는 물질이 없어요/s);
+job.tally={done:2,matched:1,aucSum:.75};
+assert.match(stage(),/2 \/ 3개 처리/);
+assert.match(structureSummary(job),/RMSD AUC.*0\.3750.*잠정/s);
+assert.match(stage(),/대기<\/span>\s*<div><b>최종 점수 검증/);
+job.status='interrupted';
+assert.doesNotMatch(stage(),/진행 중/);
+assert.match(stage(),/중단.*미실행/s);
+assert.equal(structureSummary(job),'');
+job.status='running';job.tally.done=3;
+current('최종 점수 검증');
+job.status='complete';job.metrics={rmsd_auc:.1234};job.energy_compatible=true;
+assert.doesNotMatch(stage(),/진행 중|대기/);
+assert.match(structureSummary(job),/0\.1234/);
+assert.doesNotMatch(structureSummary(job),/잠정/);
+"""
+        subprocess.run(["node", "-"], input=source + code, text=True, check=True, timeout=15)
+
     def test_outcomes_and_missing_values(self):
         code = r"""
 const assert = require('node:assert/strict');
 const nodes = {};
 const LIVE = false, window = globalThis;
 const document = {getElementById: id => nodes[id] ??= {
-  value:'', setAttribute(k,v){this[k]=v}, replaceChildren(){}, classList:{toggle(){}}
+  value:'', style:{}, querySelector:()=>({open:false}), setAttribute(k,v){this[k]=v},
+  replaceChildren(){}, classList:{toggle(){}}
 }};
-const items=()=>[...jobs.values()], ix=()=>0, taskName=()=> 'WBM', modelName=()=> 'test';
+const items=()=>[...jobs.values()], ix=()=>0, taskName=()=> 'WBM', taskID=taskName, modelName=()=> 'test';
 const ready=()=>true, kind=()=> 'discovery', showView=()=>{};
 const reportOf=()=>({status:'complete',metrics:{},energy_compatible:true});
 """ + (STATIC / "viewer.js").read_text(encoding="utf8") + "\n" + (
@@ -184,18 +229,18 @@ assert.equal(frameBudget(task),501);
 assert.equal(forceConverged(task,.03),false);
 assert.equal(forceConverged({},.03),true);
 const add=(id,result)=>absorb([
-  {type:'crystal',id,name:id},{type:'result',id,...result}
+  {type:'crystal',id,name:id},{type:'result',id,rms:.01,auc:.8,...result}
 ]);
-add('a',{target:0,hull:0});
-add('b',{target:1,hull:1});
+add('a',{target:0,hull:0,rms:.09,auc:0});
+add('b',{target:1,hull:1,rms:null,auc:0,converged:true});
 assert.equal(wbmTally(active).correct,2);
 add('c',{target:1,hull:0});
 add('d',{target:0,hull:1});
-add('e',{target:1,hull:null,failure:'FIRE'});
+add('e',{target:1,hull:null,failure:'FIRE',rms:null,auc:0});
 add('f',{target:0,hull:null,excluded:true});
 add('g',{target:1,hull:null});
 assert.deepEqual(wbmTally(active),
-  {done:7,tp:1,tn:1,fp:1,fn:1,correct:2,wrong:2,failed:1,excluded:1,unscored:1});
+  {done:7,tp:1,tn:1,fp:1,fn:1,correct:2,wrong:2,failed:1,excluded:1,unscored:1,matched:5,aucSum:3.2});
 const panel = wbmOutcomeLinks(active);
 const summary = wbmSummary(active);
 for(const text of [panel,summary]){
@@ -224,6 +269,27 @@ for(const [mode,ids] of Object.entries({tp:'a',tn:'b',fp:'c',fn:'d',failed:'e',
   assert.equal($('mxResults').innerHTML.split('data-mx-row').length-1,ids.length);
   for(const id of ids)assert.ok($('mxResults').innerHTML.includes('<small>'+id+'</small>'));
 }
+// Both a and b scored zero. Only b lacks a comparison, even though its forces converged.
+renderExplorer();
+openExplorer(0,'unmatched');
+assert.equal($('mxTotal').textContent,'구조 비교 불가 1건');
+assert.match($('mxResults').innerHTML,/<small>b<\/small>.*DFT 판단: 불안정, 모델 판단: 불안정.*구조 비교 불가/s);
+assert.doesNotMatch($('mxResults').innerHTML,/계산 실패|힘 미수렴/);
+assert.equal($('mxStructureNote').hidden,false);
+assert.match($('explorer').innerHTML,/원자 위치.*구조 점수는 0점.*안정성 판정과 힘 수렴/);
+current=1;drawCrystals();
+assert.match($('crystalNote').innerHTML,/최종 힘 기준 충족.*구조 비교 불가.*원자 위치/);
+assert.doesNotMatch($('crystalNote').innerHTML,/정규화 RMSD/);
+openExplorer(0,'tp');
+assert.equal($('mxStructureNote').hidden,true);
+assert.doesNotMatch($('mxResults').innerHTML,/구조 비교 불가/);
+current=0;drawCrystals();
+assert.match($('crystalNote').innerHTML,/정규화 RMSD 0\.0900/);
+assert.doesNotMatch($('crystalNote').innerHTML,/구조 비교 불가/);
+setLanguage('en');renderExplorer();
+openExplorer(0,'unmatched');
+assert.match($('mxResults').innerHTML,/Structure comparison unavailable/);
+assert.match($('explorer').innerHTML,/atom by atom.*structure score is 0/);
 for(let i=0;i<50;i++)add('n'+i,{target:i,hull:i});
 openExplorer(0,'correct');
 assert.equal($('mxResults').innerHTML.split('data-mx-row').length-1,30);

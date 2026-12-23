@@ -18,7 +18,7 @@ MatEval Live inserts your score into the public results for the same task and me
 | WBM oxide example and sample F1 | Rescore public predictions on the same materials for a reference rank | 57 | Higher |
 | **WBM unique prototypes F1** | Validate 256,963 materials and score the 215,488 unique prototypes | 57 | Higher |
 | Full WBM F1 | Validate all 256,963 materials | 57 | Higher |
-| WBM RMSD AUC | Obtain valid structure matches in a full evaluation | 57 | Higher |
+| WBM RMSD AUC | Obtain a valid RMSD for at least one material in a full WBM run | 57 | Higher |
 
 </details>
 

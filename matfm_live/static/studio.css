@@ -38,9 +38,9 @@
 #planList li{position:relative;padding-bottom:18px;display:flex;align-items:flex-start;gap:13px}
 #planList li:last-child{padding-bottom:0}
 #planList li:not(:last-child):before{content:"";position:absolute;top:23px;bottom:-2px;left:12px;border-left:1px solid #cce3dc}
-#planList li>span,.trail>div>span,.unit>span{background:#eef3f7;color:#456074;display:inline-grid;place-items:center;border-radius:50%;width:25px;height:25px;font-weight:700;flex-shrink:0;font-size:12px}
+#planList li>span{background:#eef3f7;color:#456074;display:inline-grid;place-items:center;border-radius:50%;width:25px;height:25px;font-weight:700;flex-shrink:0;font-size:12px}
 #planList li>span{background:#e4f6f0;color:var(--green)}
-.trail .past>span,.unit.complete>span{color:white;background:#087e6b}
+.trail .past>span{color:var(--green);background:var(--tint)}
 #planList small,.stamp,#myRuns p,#myRuns b{overflow-wrap:anywhere;word-break:normal}
 #planList small{margin-top:3px}#launchError:empty,#formHint:empty{display:none}
 #formHint{margin-top:12px;font-size:13px;color:#8c561a}
@@ -56,15 +56,16 @@
 .stamp{font-size:12px;color:#597184;margin-top:6px}
 .stamp code{margin-left:7px;color:#3e6674;font-size:11px}
 .route .bad,.pathBlock .bad{margin-top:10px;font-size:13px}
-.trail,.scopeGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;padding-top:15px;margin-top:15px;border-top:1px solid #e0e9ed}
-.trail>div{display:flex;gap:10px;align-items:center}
-.trail small,.scopeGrid small{margin-top:2px;overflow-wrap:anywhere}
+.trail,.scopeGrid{display:grid;gap:16px;padding-top:15px;margin-top:15px;border-top:1px solid var(--line)}
+.trail{grid-template-columns:repeat(auto-fit,minmax(185px,1fr))}
+.trail>div{display:flex;gap:9px;align-items:flex-start;line-height:1.45}
+.trail>:where(div)>span{flex:none;background:var(--bg);color:var(--low);border-radius:6px;font-size:11px;font-weight:650;padding:4px 8px}
+.trail small,.scopeGrid small{margin-top:3px;overflow-wrap:anywhere}
 .trail b{font-size:13px}
 .scopeGrid{grid-template-columns:repeat(5,minmax(0,1fr));font-size:13px}
 .pathSteps{display:flex;flex-wrap:wrap;gap:7px;margin-top:16px}
 .unit{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;letter-spacing:-.01em;padding:6px 10px 6px 7px;border:1px solid #e0e9eb;border-radius:8px}
-.unit span{font-size:11px;width:20px;height:20px}
-.unit small{font-size:11px;color:#657b88} .unit.complete small{color:#008370}
+.unit small{font-size:11px;color:inherit} .unit.complete small{color:#008370}
 .unit:hover,.unit:focus-visible{border-color:#088e78}
 .unit.running,.doing>span{background:#e5f2ff;color:#1c5489}
 .unit.failed,.unit.partial,.unit.invalid,.unit.skipped,.fault>span{background:#fcf0e8;color:#a85427}
@@ -121,7 +122,7 @@
   .nav nav{gap:22px;font-size:13px}
   #runInfo{margin-top:6px}
   .heading .actions{margin-top:13px}
-  .trail,.scopeGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+  .scopeGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
   .pathBlock,.route{padding:15px}.pathSteps{max-height:140px;overflow:auto}.trail>div{gap:6px}
   #home .mainTable :is(th,td):nth-child(3),#home .mainTable :is(th,td):nth-child(6),#home .mainTable :is(th,td):nth-child(7){display:none}
   #home .mainTable td:first-child{max-width:140px}
@@ -135,7 +136,8 @@
   #studio #suite{font-size:12px;max-width:64%}
   #studio #taskSet label{font-size:11.5px}
   #studio .pad{padding:16px}
-  .scopeGrid,.trail b,.trail small{font-size:11px}
+  .scopeGrid{font-size:11px}
+  .trail{grid-template-columns:minmax(0,1fr);gap:12px}
   #home .overviewCard{min-height:116px;padding:12px}
   #home .big{font-size:22px}
   #home .mainTable :is(th,td):nth-child(4){display:none}

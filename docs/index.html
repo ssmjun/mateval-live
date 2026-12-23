@@ -63,7 +63,6 @@ h3{font-size:14px}
 .stage{min-height:246px;position:relative;flex:1;margin:0 10px;background:radial-gradient(ellipse,#22435c50,transparent 72%),radial-gradient(#9ab0ce25 .85px,transparent 1px);background-size:100% 100%,18px 18px}
 .stage canvas{position:absolute;width:100%;height:100%;touch-action:none;cursor:grab}
 .stage canvas:active{cursor:grabbing}
-.stage .reset{position:absolute;right:10px;bottom:8px;color:#bdcfe1;background:#273a4f;border-radius:8px;width:32px;height:32px;font-size:20px}
 .legend{margin:0 24px;gap:14px;flex-wrap:wrap;padding:12px 0;color:#d6e3f0;font-size:12px}
 .legend i{margin-right:6px;width:9px;height:9px}
 .legend .hint{margin-left:auto;color:#a3b8ce}
@@ -341,7 +340,11 @@ button.btn:disabled,.seg button:disabled,.folds button:disabled,#downloadMenu bu
 
 /* The WBM summary is also the entry point to the two error groups. */
 #home .disco{padding:24px 28px 0;border-radius:19px}
-#home .disco:has(>p:last-child){padding-bottom:22px}
+#home .pendingDisco{padding-bottom:24px}
+.structureMetric{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;margin:18px 0;padding-top:16px;border-top:1px solid var(--line);font-size:13px;line-height:1.55}
+.structureMetric strong{font-size:21px;line-height:1.2}
+.structureMetric>span{color:var(--low);overflow-wrap:anywhere}
+.structureMetric:last-child{margin-bottom:0}
 #home .discoHead h2{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:19px}
 #home .discoHead .pill{margin:0;font-size:12px;background:#f1f4f7;color:#34495c;padding:5px 10px;white-space:normal;line-height:1.5}
 .openStructure,.boardOpen{font-size:13px;font-weight:650;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;padding:6px 0}
@@ -479,7 +482,7 @@ button.btn:disabled,.seg button:disabled,.folds button:disabled,#downloadMenu bu
  .quickRanks{grid-template-columns:repeat(2,1fr)}
  .quickRanks>*{font-size:12px;gap:6px}
  .quickRanks b{font-size:13px}
- #home .disco{padding:18px 16px 0}#home .discoHead{display:flex;align-items:flex-start;flex-wrap:nowrap}
+ #home .disco{padding:18px 16px 0}#home .pendingDisco{padding-bottom:18px}#home .discoHead{display:flex;align-items:flex-start;flex-wrap:nowrap}
  #home .discoHead h2{font-size:17px;gap:5px 9px}
  #home .discoHead .pill{font-size:11px;padding:3px 6px}
  .wbmTop{gap:30px}.wbmRank small{font-size:16px}.wbmTop>div>span{font-size:13px}
@@ -550,9 +553,9 @@ button.btn:disabled,.seg button:disabled,.folds button:disabled,#downloadMenu bu
 #planList li{position:relative;padding-bottom:18px;display:flex;align-items:flex-start;gap:13px}
 #planList li:last-child{padding-bottom:0}
 #planList li:not(:last-child):before{content:"";position:absolute;top:23px;bottom:-2px;left:12px;border-left:1px solid #cce3dc}
-#planList li>span,.trail>div>span,.unit>span{background:#eef3f7;color:#456074;display:inline-grid;place-items:center;border-radius:50%;width:25px;height:25px;font-weight:700;flex-shrink:0;font-size:12px}
+#planList li>span{background:#eef3f7;color:#456074;display:inline-grid;place-items:center;border-radius:50%;width:25px;height:25px;font-weight:700;flex-shrink:0;font-size:12px}
 #planList li>span{background:#e4f6f0;color:var(--green)}
-.trail .past>span,.unit.complete>span{color:white;background:#087e6b}
+.trail .past>span{color:var(--green);background:var(--tint)}
 #planList small,.stamp,#myRuns p,#myRuns b{overflow-wrap:anywhere;word-break:normal}
 #planList small{margin-top:3px}#launchError:empty,#formHint:empty{display:none}
 #formHint{margin-top:12px;font-size:13px;color:#8c561a}
@@ -568,15 +571,16 @@ button.btn:disabled,.seg button:disabled,.folds button:disabled,#downloadMenu bu
 .stamp{font-size:12px;color:#597184;margin-top:6px}
 .stamp code{margin-left:7px;color:#3e6674;font-size:11px}
 .route .bad,.pathBlock .bad{margin-top:10px;font-size:13px}
-.trail,.scopeGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;padding-top:15px;margin-top:15px;border-top:1px solid #e0e9ed}
-.trail>div{display:flex;gap:10px;align-items:center}
-.trail small,.scopeGrid small{margin-top:2px;overflow-wrap:anywhere}
+.trail,.scopeGrid{display:grid;gap:16px;padding-top:15px;margin-top:15px;border-top:1px solid var(--line)}
+.trail{grid-template-columns:repeat(auto-fit,minmax(185px,1fr))}
+.trail>div{display:flex;gap:9px;align-items:flex-start;line-height:1.45}
+.trail>:where(div)>span{flex:none;background:var(--bg);color:var(--low);border-radius:6px;font-size:11px;font-weight:650;padding:4px 8px}
+.trail small,.scopeGrid small{margin-top:3px;overflow-wrap:anywhere}
 .trail b{font-size:13px}
 .scopeGrid{grid-template-columns:repeat(5,minmax(0,1fr));font-size:13px}
 .pathSteps{display:flex;flex-wrap:wrap;gap:7px;margin-top:16px}
 .unit{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;letter-spacing:-.01em;padding:6px 10px 6px 7px;border:1px solid #e0e9eb;border-radius:8px}
-.unit span{font-size:11px;width:20px;height:20px}
-.unit small{font-size:11px;color:#657b88} .unit.complete small{color:#008370}
+.unit small{font-size:11px;color:inherit} .unit.complete small{color:#008370}
 .unit:hover,.unit:focus-visible{border-color:#088e78}
 .unit.running,.doing>span{background:#e5f2ff;color:#1c5489}
 .unit.failed,.unit.partial,.unit.invalid,.unit.skipped,.fault>span{background:#fcf0e8;color:#a85427}
@@ -633,7 +637,7 @@ button.btn:disabled,.seg button:disabled,.folds button:disabled,#downloadMenu bu
   .nav nav{gap:22px;font-size:13px}
   #runInfo{margin-top:6px}
   .heading .actions{margin-top:13px}
-  .trail,.scopeGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+  .scopeGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
   .pathBlock,.route{padding:15px}.pathSteps{max-height:140px;overflow:auto}.trail>div{gap:6px}
   #home .mainTable :is(th,td):nth-child(3),#home .mainTable :is(th,td):nth-child(6),#home .mainTable :is(th,td):nth-child(7){display:none}
   #home .mainTable td:first-child{max-width:140px}
@@ -647,7 +651,8 @@ button.btn:disabled,.seg button:disabled,.folds button:disabled,#downloadMenu bu
   #studio #suite{font-size:12px;max-width:64%}
   #studio #taskSet label{font-size:11.5px}
   #studio .pad{padding:16px}
-  .scopeGrid,.trail b,.trail small{font-size:11px}
+  .scopeGrid{font-size:11px}
+  .trail{grid-template-columns:minmax(0,1fr);gap:12px}
   #home .overviewCard{min-height:116px;padding:12px}
   #home .big{font-size:22px}
   #home .mainTable :is(th,td):nth-child(4){display:none}
@@ -878,6 +883,8 @@ html:lang(en) #studio #taskSet{grid-template-columns:repeat(2,minmax(0,1fr))}
 #mxScore small{margin-left:14px}
 #mxScore:empty,.mxPager[hidden]{display:none}
 #explorer .section{flex-wrap:wrap}
+#mxStructureNote{flex:1 0 100%;font-size:13px;color:var(--low);line-height:1.6;overflow-wrap:anywhere}
+#mxStructureNote b{color:var(--ink)}
 #explorer .baseNote p{margin-top:8px}
 #mxScroll td:first-child,#mxScroll th:first-child{padding-left:22px}
 #mxScroll :is(td,th):is(:nth-child(2),:nth-child(6)){text-align:left}
@@ -924,6 +931,44 @@ html:lang(en) #studio #taskSet{grid-template-columns:repeat(2,minmax(0,1fr))}
   #crystalFinal .discoNums{grid-template-columns:1fr 1fr}
 }
 @media print{#explorer{display:none!important}}
+
+/* The two canvases use equal dimensions as well as a shared scale and camera. */
+#crystalGrid:has(#geometryPanel:not([hidden])) #structureViewer{grid-column:1/-1}
+#structureViewer .top,#geometryPanel .line,#trajectoryPanel .line{flex-wrap:wrap}
+#formula{overflow-wrap:anywhere}
+.structurePair{position:relative;display:flex;flex:1;margin:16px 0 0}
+.structurePair>div{display:flex;flex-direction:column;flex:1 1 0;min-width:0}
+.structurePair b{color:#80efd5;text-align:center;font-size:13px;line-height:1.5;min-height:26px}
+.structurePair .stage{min-height:clamp(230px,25vw,324px)}
+#dftPane{box-shadow:-1px 0 #ffffff25}
+#dftCaption{color:#95dceb}
+.structurePair .reset{position:absolute;right:16px;bottom:5px;color:#dceffe;background:#273a4f;border-radius:8px;width:32px;height:32px;font-size:20px}
+#structureViewer .legend{align-items:center}
+#structureViewer .legend span{display:inline-flex;align-items:center}
+#structureViewer .hint{color:#b9cde0}
+.selectedRing:before,.dftRing:before{content:"";border-radius:50%;border:2px solid #ffb14a;width:9px;height:9px;margin-right:6px}
+.dftRing:before{border-color:#57e8ff}
+#pairNote{color:#ffd29d;line-height:1.6;font-size:13px;padding:0 24px 12px}
+#geometryScore .stat{margin:10px 0 5px}
+#geometryScore small{font-size:13px}
+#geometryScore .muted{font-size:13px}
+.cellSize{border-block:1px solid var(--line);padding:12px 0;margin:14px 0;display:flex;gap:7px 14px;flex-wrap:wrap;font-size:13px}
+.cellSize span{color:var(--low);margin-left:auto}
+#atomRows{margin-top:8px;max-height:149px;overflow-y:auto;display:grid;gap:3px;padding:3px}
+#atomRows button{display:flex;justify-content:space-between;border-radius:7px;color:var(--ink);padding:8px 10px;text-align:left;font-size:13px}
+#atomRows button:hover{background:var(--bg)}
+#atomRows [aria-pressed=true]{background:var(--tint);color:var(--green);outline:1px solid currentColor}
+#atomRows [aria-pressed=true]:focus-visible{outline:3px solid #389cea}
+@media (max-width:650px){
+  .structurePair .stage{margin:0;min-height:clamp(176px,47vw,254px)}
+  .structurePair b{font-size:12px;padding:0 3px;min-height:38px;text-wrap:balance}
+  .structurePair .reset{right:5px;bottom:0}
+  #pairNote{padding:0 16px 12px}
+  #structureViewer .legend .hint{width:100%;margin-left:0}
+  #structureViewer .seg button{white-space:normal;line-height:1.4}
+  .cellSize span{margin-left:0}
+  .cellSize b:first-child{width:100%}
+}
 
 .discSelect{margin:0 0 18px;padding:0;border:0;min-width:0}
 .discSelect legend{font-size:14px;font-weight:750;padding:0;margin-bottom:10px}
@@ -1065,7 +1110,7 @@ nav button,.overline,.overline span,.scopeGrid small,.openStructure,.outcomeSumm
 .rankScroll td,.rankScroll th,.recentLink button:last-child{color:var(--ink)}
 .seg,.seg button,.caption,.grayline,.refs>div,.neutral,.setup,.baseNote,.quickRanks>*,
 #home .discoHead .pill,.mxControls,#mxCounts button,.wbmChip,th,.rankScroll th,
-#presets button,.btn:not(.primary),.trail>div>span,.unit>span{background:var(--raised);color:var(--ink);border-color:var(--line)}
+#presets button,.btn:not(.primary),.trail>div>span{background:var(--raised);color:var(--ink);border-color:var(--line)}
 .seg button.active,#boardSwitch button.active,#mxCounts button[aria-pressed="true"],
 .wbmChip[aria-pressed="true"]{background:#c8dfef;color:#102438;border-color:#c8dfef}
 .btn.primary{background:var(--green);color:#082924}
@@ -1076,7 +1121,7 @@ nav button,.overline,.overline span,.scopeGrid small,.openStructure,.outcomeSumm
 #dropZone,#dropZone:enabled.drag,#dropZone:enabled:hover,.myRank{color:var(--green);background:var(--tint);border-color:#52ae9e}
 #dropZone:enabled:hover,#dropZone:enabled.drag,.myRank:hover{background:#185048}
 #importBox .btn,#importStatus:not(:empty),
-.recentLink button:first-child,.unit.complete small,.sampleRankNote a,.helpLinks a,.rankBadge,
+.recentLink button:first-child,.trail .past>span,.unit.complete small,.sampleRankNote a,.helpLinks a,.rankBadge,
 .outcomeSummary .correct button:first-child,.outcomeSummary .correct button:first-child b{color:var(--green)}
 .btn:not(.primary):not(#removeRun):enabled:hover,#mxCounts button:not([aria-pressed="true"]):hover,.wbmChip:hover,
 #presets button:hover,.recentLink button:hover,.outcomeSummary button[data-outcome]:hover,
@@ -1181,7 +1226,7 @@ try{
       <div id="analysisBody"></div>
     </section>
     <div id="highlights"></div><div id="timePair"></div>
-    <details id="flowPanel"><summary data-en="Evaluation steps">평가 흐름 <small id="flowCount"></small></summary><div id="flow"></div></details>
+    <details id="flowPanel"><summary data-en="Task status">과제별 진행 상황 <small id="flowCount"></small></summary><div id="flow"></div></details>
     <div id="discoPanel"></div>
     <section id="mbPanel" class="card">
       <div class="measure-head line">
@@ -1450,20 +1495,65 @@ function serverMessage(text){
 <script>/* Orthographic view of one recorded ASE cell. Canvas size belongs to its parent.
    Glyph radii and colors are illustrative. Sticks show direct O–X contacts
    at 1.2–2.75 Å, not inferred bond orders or a periodic coordination count. */
-function crystalViewer(canvas) {
+function crystalViewer(canvas, group={}) {
   const ctx = canvas.getContext('2d');
   const dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
   const diff = (a, b) => a.map((x,i) => x - b[i]);
   const mix = (a, b, t) => a.map((x,i) => x*Math.cos(t) + b[i]*Math.sin(t));
   const radius = s => ({O: .49, Cr: .76, Yb: .82, Sb: .7}[s] || .68);
-  let camera, frame, symbols, drag, raf = 0, disposed = false;
+  let frame, symbols, extent, overlay, drag, raf = 0, disposed = false;
+  function cellGeometry(cell) {
+    const vertices = [[0,0,0]];
+    for (const v of cell) vertices.push(...vertices.map(p=>v.map((x,i)=>x+p[i])));
+    return {vertices, center:vertices[7].map(x=>x/2)};
+  }
+
+  // All coordinates are Cartesian Å. A bounding sphere around the cell center
+  // fits every camera angle, including glyphs that extend past the cell edges.
+  function frameExtent(data, elements) {
+    const {vertices,center}=cellGeometry(data.cell);
+    const distance=p=>Math.hypot(...diff(p,center));
+    let span=Math.max(.1,...vertices.map(distance));
+    data.xyz.forEach((p,i)=>{span=Math.max(span,distance(p)+radius(elements[i]))});
+    return span;
+  }
+  const bounds=group.bounds??=new WeakMap();
+  function sharedExtent(material) {
+    const {frames,symbols,result}=material;
+    const reference=result?.reference;
+    let fit=bounds.get(material);
+    if (!fit) {
+      fit={count:0,span:0};
+      bounds.set(material,fit);
+    }
+    // Frames are append-only. Reserve a little space for live cell expansion
+    // so that normal relaxation steps don't trigger a zoom on every update.
+    let span=fit.span;
+    while (fit.count<frames.length) {
+      const f=frames[fit.count++];
+      span=Math.max(span,frameExtent(f,f.symbols||symbols));
+    }
+    if (reference && fit.reference!==reference) {
+      span=Math.max(span,frameExtent(reference,reference.symbols));
+      fit.reference=reference;
+    }
+    if (span>fit.span) fit.span=span*(symbols&&!result?1.08:1);
+    return fit.span;
+  }
   const schedule = () => {
     if (!raf && !disposed) raf = requestAnimationFrame(render);
   };
+  // A pair shares the camera, but each canvas owns its render loop and pointer.
+  const redraws=group.redraws??=new Set();
+  redraws.add(schedule);
+  function orient(camera) {
+    if (disposed) return;
+    group.camera=camera;
+    for (const redraw of redraws) redraw();
+  }
   function reset() {
     const x = [.51773321,.04616483,.85429570], y = [-.85151567,-.06895803,.51977480];
-    camera = [mix(x,y,-.34), mix(y,x,.34), [.08290587,-.99655085,.00360822]];
-    schedule();
+    orient([mix(x,y,-.34), mix(y,x,.34), [.08290587,-.99655085,.00360822]]);
   }
 
   function sphere({x, y, r, s}) {
@@ -1493,6 +1583,43 @@ function crystalViewer(canvas) {
     ctx.lineTo(b.x,b.y);
     ctx.stroke();
   }
+  const cyan='#57E8FF', orange='#FFB14A';
+  function ring(p,r,color,unit) {
+    ctx.beginPath();
+    ctx.arc(p.x,p.y,r,0,2*Math.PI);
+    ctx.lineWidth=3.3*unit;
+    ctx.strokeStyle='rgba(5,20,33,.85)';
+    ctx.stroke();
+    ctx.lineWidth=1.8*unit;
+    ctx.strokeStyle=color;
+    ctx.stroke();
+  }
+  function drawOverlay(atoms, targets, unit) {
+    // The caller supplies verified atom pairs in a common Cartesian cell.
+    // Keep the original indices through depth sorting. Draw the selection last.
+    const pairs=atoms.map((p,i)=>({model:{...p,r:p.r*.52},dft:targets[i]}));
+    const selected=pairs[overlay.highlight];
+    const others=pairs.filter(pair=>pair!==selected).sort((a,b)=>a.model.z-b.model.z);
+    function reference({model,dft}){
+      ring(dft,model.r+3.5*unit,cyan,unit);
+    }
+    ctx.lineWidth=1.2*unit;
+    ctx.strokeStyle='rgba(138,231,253,.75)';
+    for (const {model,dft} of others) line(model,dft);
+    for (const {model} of others) sphere(model);
+    others.forEach(reference);
+    if (selected) {
+      const {model,dft}=selected;
+      ctx.strokeStyle=orange;
+      ctx.lineWidth=2*unit;
+      line(model,dft);
+      sphere(model);
+      // Concentric accents keep both endpoints visible even at zero displacement.
+      ring(model,model.r+.75*unit,orange,unit);
+      reference(selected);
+      ring(dft,model.r+6.25*unit,orange,unit);
+    }
+  }
   function render() {
     raf = 0;
     const w = canvas.clientWidth, h = canvas.clientHeight;
@@ -1505,18 +1632,17 @@ function crystalViewer(canvas) {
 
     // Preserve raw coordinates and camera orientation throughout a trajectory.
     const {cell,xyz} = frame;
-    const vertices = [[0,0,0]];
-    for (const v of cell) vertices.push(...vertices.map(p=>v.map((x,i)=>x+p[i])));
-    const center = vertices[7].map(x=>x/2);
+    const {camera} = group;
+    const {vertices,center} = cellGeometry(cell);
     function project(point, r=0, s='') {
       const q = diff(point,center);
       return {x:dot(camera[0],q), y:-dot(camera[1],q), z:dot(camera[2],q), r, s};
     }
     const corners = vertices.map(p=>project(p));
     const atoms = xyz.map((p,i)=>project(p,radius(symbols[i]),symbols[i]));
-    const points = [...corners,...atoms];
-    const extent = key => Math.max(...points.map(p=>Math.abs(p[key])+p.r),.1);
-    const scale = .46*Math.min(w/extent('x'),h/extent('y'));
+    const targets = overlay?.xyz?.map(p=>project(p)) || [];
+    const points = [...corners,...atoms,...targets];
+    const scale = .46*Math.min(w,h)/extent;
     for (const p of points) {
       p.x = w/2 + scale*p.x;
       p.y = h/2 + scale*p.y;
@@ -1538,6 +1664,11 @@ function crystalViewer(canvas) {
       ctx.fill();
     });
     ctx.setLineDash([]);
+    const unit=Math.min(1,w/200,h/200);
+    if (targets.length) {
+      drawOverlay(atoms,targets,unit);
+      return;
+    }
     // Contacts are drawn behind atoms. No synthetic periodic copies.
     const contacts = [];
     atoms.forEach((p,i)=>{
@@ -1559,7 +1690,9 @@ function crystalViewer(canvas) {
       ctx.strokeStyle = gradient;
       line(p,q);
     }
+    const selected=atoms[overlay?.highlight];
     atoms.sort((a,b)=>a.z-b.z).forEach(sphere);
+    if (selected) ring(selected,selected.r+3*unit,orange,unit);
   }
 
   const ac = new AbortController();
@@ -1576,21 +1709,27 @@ function crystalViewer(canvas) {
   on('pointermove', ev=>{
     if (!drag || drag.pointerId !== ev.pointerId) return;
     const dx = (ev.clientX-drag.clientX)*.012, dy = (ev.clientY-drag.clientY)*.012;
-    const [x,y,z] = camera, z1 = mix(z,x,-dx);
-    camera = [mix(x,z,dx),mix(y,z1,-dy),mix(z1,y,dy)];
+    const [x,y,z] = group.camera, z1 = mix(z,x,-dx);
+    orient([mix(x,z,dx),mix(y,z1,-dy),mix(z1,y,dy)]);
     drag = ev;
-    schedule();
   });
   on('lostpointercapture', ()=>{drag=null; canvas.style.cursor='grab';});
   on('dblclick',reset);
   const observer = new ResizeObserver(schedule);
   observer.observe(canvas);
-  reset();
+  if (!group.camera) reset();
   return {
-    draw(data, elements) { frame=data; symbols=elements || data.symbols; schedule(); },
+    draw(data, elements, material, comparison) {
+      frame=data;
+      symbols=elements || data.symbols;
+      overlay=comparison;
+      extent=material?sharedExtent(material):frameExtent(frame,symbols);
+      schedule();
+    },
     reset,
     destroy() {
       disposed=true;
+      redraws.delete(schedule);
       cancelAnimationFrame(raf);
       observer.disconnect();
       ac.abort();
@@ -1610,6 +1749,135 @@ crystalViewer.color = symbol => {
     [...String(symbol)].reduce((n,c)=>n+c.charCodeAt(0),0)%5
   ];
 };
+</script>
+<script>/* Recover one possible correspondence from the recorded coordinates. A small
+   bounded search cannot replace StructureMatcher. Only show a bijection that
+   reproduces the saved normalized RMSD, never change the reported score. */
+function alignCrystal(frame, symbols, reference, rms) {
+  const n=symbols?.length;
+  const triple=a=>Array.isArray(a)&&a.length===3&&a.every(Number.isFinite);
+  const valid=f=>Array.isArray(f?.cell)&&f.cell.length===3&&f.cell.every(triple)&&
+    Array.isArray(f.xyz)&&f.xyz.length===n&&f.xyz.every(triple);
+  if (!Number.isFinite(rms)||rms<0||!Array.isArray(symbols)||!n||n>128||!valid(frame)||
+      !valid(reference)||!Array.isArray(reference.symbols)||reference.symbols.length!==n) return null;
+  if (!symbols.every(s=>typeof s==='string'&&s.length)) return null;
+  // Try the least frequent element first to limit the number of origins.
+  const choices=symbols.map(s=>reference.symbols.flatMap((t,j)=>s===t?[j]:[]));
+  const anchor=choices.reduce((i,list,j)=>list.length<choices[i].length?j:i,0);
+  if (!choices[anchor].length) return null;
+
+  const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+  const cross=([x,y,z],[u,v,w])=>[y*w-z*v,z*u-x*w,x*v-y*u];
+  const diff=(a,b)=>a.map((v,i)=>v-b[i]);
+  const norm=a=>Math.sqrt(dot(a,a));
+  const unit=a=>a.map(x=>x/norm(a));
+  const det=([a,b,c])=>dot(a,cross(b,c));
+  const cart=([x,y,z],[a,b,c])=>[0,1,2].map(i=>x*a[i]+y*b[i]+z*c[i]);
+  function fractional(xyz,cell) {
+    const reciprocal=cell.map((_,i)=>cross(cell[(i+1)%3],cell[(i+2)%3]));
+    const volume=det(cell);
+    return xyz.map(p=>reciprocal.map(v=>dot(v,p)/volume));
+  }
+  const A=frame.cell, B=reference.cell;
+  if (Math.min(Math.abs(det(A)),Math.abs(det(B)))<1e-6) return null;
+  const angles=m=>m.map((a,i)=>{
+    const b=m[(i+1)%3];
+    return Math.acos(dot(a,b)/(norm(a)*norm(b)));
+  });
+  // Build a common lattice by averaging lengths and angles, then align
+  // both it and the unstrained DFT lattice to the original trajectory.
+  function average(a,b) {
+    const alpha=angles(a),beta=angles(b);
+    if (!beta.every((v,i)=>Math.abs(v-alpha[i])<=5*Math.PI/180)) return null;
+    const [l,m,n]=a.map((v,i)=>(norm(v)+norm(b[i]))/2);
+    const [ab,bc,ca]=alpha.map((v,i)=>Math.cos((v+beta[i])/2));
+    const sin=Math.sqrt(1-ab*ab), h=(bc-ab*ca)/sin;
+    return [[l,0,0],[m*ab,m*sin,0],[n*ca,n*h,n*Math.sqrt(1-ca*ca-h*h)]];
+  }
+  function axes(cell) {
+    const x=unit(cell[0]),z=unit(cross(cell[0],cell[1]));
+    return [x,cross(z,x),z.map(v=>v*Math.sign(det(cell)))];
+  }
+  function orient(cell) {
+    const from=axes(cell),to=axes(A);
+    return cell.map(p=>cart(from.map(v=>dot(v,p)),to));
+  }
+
+  const vectors=[];
+  for (let i=-1;i<=1;i++) for (let j=-1;j<=1;j++) for (let k=-1;k<=1;k++) vectors.push([i,j,k]);
+  function nearest(p,cell,images) {
+    const d=cart(p.map(x=>x-Math.round(x)),cell);
+    let best=Infinity,vector;
+    for (const a of images) {
+      const x=d[0]-a[0],y=d[1]-a[1],z=d[2]-a[2],d2=x*x+y*y+z*z;
+      if (d2<best) {vector=[x,y,z];best=d2}
+    }
+    return {d2:best,vector};
+  }
+  // Bound the number of atom-pair distances on the UI thread. If two atoms
+  // need the same site, discard the alignment rather than reuse that site.
+  const original=fractional(frame.xyz,A);
+  let delta=Infinity, result=null, budget=30000;
+  function compare(modelCell,dftCell) {
+    const common=average(modelCell,dftCell);
+    if (!common||!(det(common)>1e-6)) return;
+    const model=fractional(frame.xyz,modelCell);
+    const ref=fractional(reference.xyz,dftCell);
+    const images=vectors.map(v=>cart(v,common));
+    for (const start of choices[anchor]) {
+      const shift=diff(ref[start],model[anchor]);
+      const used=new Set(),moves=[];
+      for (let i=0;i<n;i++) {
+        let best=Infinity,index,vector;
+        for (const j of choices[i]) {
+          if (--budget<0) return;
+          const d=nearest(diff(diff(ref[j],model[i]),shift),common,images);
+          if (d.d2<best) {best=d.d2;index=j;vector=d.vector}
+        }
+        if (index==null||used.has(index)) break;
+        used.add(index);
+        moves.push(vector);
+      }
+      if (moves.length!==n) continue;
+      const mean=shift.map((_,k)=>moves.reduce((t,v)=>t+v[k],0)/n);
+      const displacement=moves.map(v=>diff(v,mean));
+      const distances=displacement.map(norm);
+      const recovered=Math.sqrt(distances.reduce((s,x)=>s+x*x,0)/n)*Math.cbrt(n/det(common));
+      const error=Math.abs(rms-recovered);
+      if (!(error<delta&&error<=2e-5)) continue;
+      // Recheck the nearest images after translating both centroids. The
+      // omitted images are at least 1.5 interplanar spacings away.
+      const minSpacing=det(common)/Math.max(...common.map((v,i)=>norm(cross(v,common[(i+1)%3]))));
+      const offsets=fractional(displacement,common);
+      if (offsets.some((p,i)=>distances[i]>=1.5*minSpacing||
+          nearest(p,common,images).d2+1e-9<distances[i]**2)) continue;
+      delta=error;
+      // Undo the basis change while preserving the closest periodic images.
+      const back=fractional(A,modelCell);
+      const cell=orient(back.map(v=>cart(v,common)));
+      const dft=orient(back.map(v=>cart(v,dftCell)));
+      const aligned=offsets.map((v,i)=>
+        cart(v.map((x,k)=>x+model[i][k]),modelCell));
+      const refFrac=fractional(aligned,A);
+      result={frame:{cell,xyz:original.map(p=>cart(p,cell))},
+              reference:{cell,xyz:refFrac.map(p=>cart(p,cell)),symbols},
+              rawReference:{cell:dft,xyz:refFrac.map(p=>cart(p,dft)),symbols},distances};
+    }
+  }
+  // Signed permutations and simple shears of the model basis. A determinant
+  // of ±1 keeps the periodic lattice intact. Prefer the original cell first.
+  const candidates=vectors.map(v=>({v,p:cart(v,A)}));
+  const choicesByAxis=B.map((b,i)=>candidates.filter(({p})=>{
+    const ratio=norm(p)/norm(b);
+    return ratio>=1/1.2&&ratio<=1.2;
+  }).sort((a,b)=>b.v[i]-a.v[i]||norm(a.v)-norm(b.v)));
+  for (const a of choicesByAxis[0]) for (const b of choicesByAxis[1]) for (const c of choicesByAxis[2]) {
+    if (Math.abs(det([a.v,b.v,c.v]))!==1) continue;
+    compare([a.p,b.p,c.p],B);
+    if (delta<1e-8||budget<=0) return result;
+  }
+  return result;
+}
 </script>
 <script>// Matbench v0.1. The input column describes the dataset, not a model's featurizer.
 // https://github.com/materialsproject/matbench/blob/main/matbench/matbench_v0.1_dataset_metadata.json
@@ -1692,10 +1960,14 @@ function taskRunLabels(list,modelFor=modelName){
 }
 const pill = (s,cls='') => `<em class="pill ${cls}">${esc(s)}</em>`;
 const hullName = h => !Number.isFinite(h)?tr('미평가','Unscored'):h<=0?tr('안정','stable'):tr('불안정','unstable');
-let hullRule,wbmLabels;
+let hullRule,wbmLabels,structureUnavailableLabel,structureUnavailableNote;
 onLanguageChange(()=>{
   hullRule=tr('ΔE는 DFT 기준면(convex hull)과의 에너지 차이입니다. ΔE ≤ 0이면 안정, ΔE > 0이면 불안정으로 분류합니다.',
     'ΔE is the energy relative to the DFT convex hull. ΔE ≤ 0 means stable and ΔE > 0 means unstable.');
+  structureUnavailableLabel=tr('구조 비교 불가','Structure comparison unavailable');
+  structureUnavailableNote=tr(
+    '모델이 최적화한 구조와 DFT 구조의 원자 위치를 비교할 수 없어 구조 점수는 0점이에요. 안정성 판정과 힘 수렴 여부는 따로 평가해요.',
+    'The model and DFT structures could not be compared atom by atom, so the structure score is 0. Stability and force convergence are evaluated separately.');
   wbmLabels={
     tp:tr('DFT 판단: 안정, 모델 판단: 안정','DFT: stable, Model: stable'),
     tn:tr('DFT 판단: 불안정, 모델 판단: 불안정','DFT: unstable, Model: unstable'),
@@ -1704,6 +1976,10 @@ onLanguageChange(()=>{
     failed:tr('계산 실패','Calculation failed'),excluded:tr('이상치 제외','Outlier excluded'),unscored:tr('안정성 미평가','Stability unscored')
   };
 });
+// A valid RMSD can also yield zero. A failed calculation has its own diagnosis.
+function structureUnavailable(result){
+  return !result.failure&&result.rms==null;
+}
 function wbmOutcome(result){
   if(result?.failure)return 'failed';
   if(result?.excluded)return 'excluded';
@@ -1742,7 +2018,7 @@ const forceTolerance = task => Number(task.protocol?.fmax)||.05;
 const forceConverged = (task,fmax) => Number.isFinite(fmax)&&
   (task.protocol?fmax<forceTolerance(task):fmax<=forceTolerance(task));
 const jobs = new Map();
-let active, fetching=LIVE, offset=0, follow=LIVE, current=0, idx=0, metric='hull', dft=false;
+let active, fetching=LIVE, offset=0, follow=LIVE, current=0, idx=0, metric='hull', overlayMode=false;
 let viewer, timer, selectedFold=0, plot, resize, stageJob, query='', pinned=false;
 
 function absorb(events){
@@ -1775,8 +2051,8 @@ function progress(done,total,caption,label){
 function choose(k,position){
   stopPlay();
   active=[...jobs.values()][k];pinned=true;follow=position==null&&fetching&&!active.summary;
-  current=position??0;idx=position==null?0:Math.max(0,material().frames.length-1);
-  selectedFold=0;query='';mbFilter='';metric='hull';dft=false;
+  current=position??0;idx=Math.max(0,(material()?.frames.length||1)-1);
+  selectedFold=0;query='';mbFilter='';metric='hull';overlayMode=false;
   crystalPage=Math.floor(current/crystalPageSize);
   historyEnd=null;
   stageJob=null;showCount=40;showView('detail');
@@ -1797,7 +2073,7 @@ function renderDetail(){
       wbmScopeText(j)+' '+number(t.total)+'개를 FIRE로 최적화합니다. 구조당 최대 '+number(t.steps)+'스텝까지 진행하며 힘 수렴 기준은 '+forceTolerance(t)+'&nbsp;eV/Å입니다. 초기 구조도 평가 횟수에 포함합니다. ',
       `${wbmScopeText(j)} · ${number(t.total)} ${t.total===1?'structure':'structures'}. FIRE runs for up to ${number(t.steps)} steps per structure with a force threshold of ${forceTolerance(t)}&nbsp;eV/Å. The evaluation count includes the initial structure. `):
     tr('WBM 산화물 96개 중 선택한 개수만큼 순서대로 평가합니다. 처음 세 물질은 서로 다른 예측 결과를 비교할 수 있도록 골랐습니다. 이 예제의 점수는 공식 순위에 사용할 수 없습니다. ','The selected materials are evaluated in order from a set of 96 WBM oxides. The first three illustrate different outcomes. Scores from this example do not qualify for the official leaderboard. '))+
-    esc(hullRule)+tr(' F1은 DFT와 모델의 안정성 판정을 비교합니다. RMSD AUC는 DFT 최적화 구조와 모델이 얻은 구조의 일치도를 나타냅니다. 힘 수렴은 최종 최대 힘으로 따로 판단합니다.</p><p>원자 크기는 실제 비율과 다릅니다. 선은 같은 셀에서 1.2–2.75&nbsp;Å 떨어진 금속 원자와 산소 원자를 잇습니다. DFT 구조는 별도 셀에 표시합니다.',' F1 compares DFT and model stability decisions. RMSD AUC measures agreement between DFT and model relaxations. The final maximum force determines force convergence independently.</p><p>Atom sizes are illustrative. Lines connect metal and oxygen atoms 1.2–2.75&nbsp;Å apart in the same cell. The DFT structure appears in its own cell.'):
+    esc(hullRule)+tr(' F1은 DFT와 모델의 안정성 판정을 비교합니다. RMSD AUC는 DFT 최적화 구조와 모델이 얻은 구조의 일치도를 나타냅니다. 힘 수렴은 최종 최대 힘으로 따로 판단합니다.</p><p>원자 크기는 실제 비율과 다릅니다. 선은 같은 셀에서 1.2–2.75&nbsp;Å 떨어진 금속 원자와 산소 원자를 잇습니다. 나란히 볼 때는 두 구조의 셀 크기를 유지합니다. 최종 구조를 겹칠 때는 두 셀의 변 길이와 각도를 평균해 원자 위치를 비교합니다.',' F1 compares DFT and model stability decisions. RMSD AUC measures agreement between DFT and model relaxations. The final maximum force determines force convergence independently.</p><p>Atom sizes are illustrative. Lines connect metal and oxygen atoms 1.2–2.75&nbsp;Å apart in the same cell. Side by side, each cell retains its dimensions. The final overlay compares atomic positions using the mean cell lengths and angles.'):
     tr('Matbench v0.1의 공식 분할에 따라 폴드마다 모델을 새로 학습하고 각 테스트 시료를 한 번씩 예측합니다. 최종 점수는 5개 폴드 점수의 평균입니다. 분류 과제에서는 모델이 예측한 확률로 ROC AUC를 계산합니다. 테스트 결과를 학습에 다시 사용하지 마세요.','Each official Matbench v0.1 fold uses a newly trained predictor. Each test sample gets one prediction. The final score averages all five folds. ROC AUC uses predicted probabilities for classification. Keep test results out of training.');
   const credit=disc?tr('WBM 데이터 출처','WBM source')+'&emsp;J. Riebesell, Matbench Discovery data (doi.org/10.6084/m9.figshare.22715158.v42). CC BY 4.0 (creativecommons.org/licenses/by/4.0/)':
     tr('Matbench 데이터 출처','Matbench source')+'&emsp;Dunn et al. (2020), doi.org/10.1038/s41524-020-00406-3'+(t.data_sha256?'<br>Data SHA-256 '+esc(t.data_sha256):'');
@@ -1865,15 +2141,33 @@ const crystalPageSize=30;
 let crystalPage=0;
 function initCrystal(){
   $('content').innerHTML=`<div class="grid" id="crystalGrid">
-   <div class="card dark">
+   <div class="card dark" id="structureViewer">
     <div class="line top"><div><h2 id="formula"></h2><p class="mono" id="ident"></p></div>
-     <div class="seg"><button id="mlip">${tr('예측 경로','Model trajectory')}</button><button id="dft">${tr('DFT 구조','DFT structure')}</button></div></div>
-    <div class="stage"><canvas aria-label="${tr('원자 좌표와 단위 셀, 드래그로 회전','Atomic positions and unit cell. Drag to rotate.')}" id="crystal"></canvas><button id="reset" class="reset" title="${tr('시점 초기화','Reset view')}">↺</button></div>
+     <div class="seg" id="viewModes" hidden>
+      <button id="sideBySide">${tr('나란히 보기','Side by side')}</button>
+      <button id="overlayFinal">${tr('최종 구조 겹치기','Overlay final structures')}</button>
+     </div>
+    </div>
+    <div class="structurePair">
+     <div><b id="modelCaption"></b><div class="stage"><canvas aria-labelledby="modelCaption" id="crystal"></canvas></div></div>
+     <div id="dftPane" hidden><b id="dftCaption">${tr('DFT 최종 구조 · 고정','Final DFT structure · fixed')}</b>
+      <div class="stage"><canvas aria-labelledby="dftCaption" id="dftCrystal"></canvas></div></div>
+     <button id="reset" class="reset" title="${tr('시점 초기화','Reset view')}">↺</button>
+    </div>
     <div id="legend" class="legend"></div>
+    <p id="pairNote" hidden></p>
     <div class="playbar"><button id="play" aria-label="${tr('경로 재생 또는 멈춤','Play or pause trajectory')}">▶</button><button id="prev" class="step" title="${tr('이전 평가','Previous evaluation')}">‹</button>
-    <input id="slider" type="range" min="0" step="1" aria-label="${tr('평가 시점','Evaluation step')}"><button id="next" class="step" title="${tr('다음 평가','Next evaluation')}">›</button><span id="stepnum"></span></div>
+    <input id="slider" type="range" min="0" step="1" aria-label="${tr('모델 최적화 단계','Model relaxation step')}"><button id="next" class="step" title="${tr('다음 평가','Next evaluation')}">›</button><span id="stepnum"></span></div>
    </div>
-   <div class="card pad">
+   <div class="card pad" id="geometryPanel" hidden>
+    <h2>${tr('최종 구조와 DFT 비교','Final structure vs. DFT')}</h2>
+    <div id="geometryScore"></div>
+    <div id="atomSection" hidden>
+     <div class="line"><h3>${tr('원자별 위치 차이','Atomic displacements')}</h3><small>${tr('평균 셀 기준 · 원자를 눌러 위치 확인','Mean cell · Select an atom to locate it')}</small></div>
+     <div id="atomRows"></div>
+    </div>
+   </div>
+   <div class="card pad" id="trajectoryPanel">
     <div class="line"><h2>${tr('최적화 경로','Relaxation path')}</h2><div class="seg" id="metrics"><button data-m="hull">${tr('모델 ΔE','Model ΔE')}</button><button data-m="fmax">${tr('최대 힘','Max force')}</button><button data-m="energy">${tr('원자당 에너지','Energy per atom')}</button></div></div>
     <div class="stat" id="readout"></div>
     <div class="chart"><canvas id="trace" aria-label="${tr('선 그래프를 클릭해 해당 평가로 이동','Select a point to jump to its evaluation')}"></canvas></div>
@@ -1903,21 +2197,33 @@ function initCrystal(){
     if(!row)return;
     const i=+row.dataset.i,point=active.crystals[i];
     if(!point.frames.length&&!point.result)return;
-    stopPlay();current=i;idx=Math.max(0,point.frames.length-1);dft=false;follow=false;
+    stopPlay();current=i;idx=Math.max(0,point.frames.length-1);overlayMode=false;follow=false;
     viewer.reset();drawCrystals();
     $('content').scrollIntoView({block:'start'});
   };
   $('materials').onkeydown=e=>{if(e.key==='Enter')e.target.closest('tr[data-i]')?.click()};
-  viewer=crystalViewer($('crystal'));
-  $('reset').onclick=()=>viewer.reset();
-  $('dft').onclick=()=>{stopPlay();dft=true;follow=false;refreshFrame()};
-  $('mlip').onclick=()=>{dft=false;refreshFrame()};
+  const camera={},model=crystalViewer($('crystal'),camera),reference=crystalViewer($('dftCrystal'),camera);
+  viewer={model,reference,reset:model.reset,destroy(){model.destroy();reference.destroy()}};
+  $('reset').onclick=viewer.reset;
+  $('sideBySide').onclick=()=>{overlayMode=false;refreshFrame()};
+  $('overlayFinal').onclick=()=>{
+    stopPlay();follow=false;overlayMode=true;idx=material().frames.length-1;refreshFrame();
+  };
+  $('atomRows').onclick=e=>{
+    const button=e.target.closest('button[data-atom]');
+    if(!button)return;
+    const pair=geometryFor(material());
+    if(!pair)return;
+    pair.highlight=+button.dataset.atom;
+    stopPlay();follow=false;idx=material().frames.length-1;refreshFrame();
+    $('structureViewer').scrollIntoView({block:'nearest'});
+  };
   $('slider').oninput=e=>seek(+e.target.value);
   $('prev').onclick=()=>seek(idx-1);
   $('next').onclick=()=>seek(idx+1);
   $('play').onclick=()=>{
     if(timer){stopPlay();return}
-    follow=false;dft=false;
+    follow=false;overlayMode=false;
     if(idx>=material().frames.length-1) idx=0;
     $('play').textContent='Ⅱ';refreshFrame();
     timer=setInterval(()=>{
@@ -1934,7 +2240,7 @@ function initCrystal(){
 function stopPlay(){clearInterval(timer);timer=null;if($('play'))$('play').textContent='▶'}
 function material(){return active.crystals[current]}
 function seek(i){
-  stopPlay(); follow=false; dft=false;
+  stopPlay(); follow=false; overlayMode=false;
   idx=Math.min(Math.max(i,0),material().frames.length-1);
   refreshFrame();
 }
@@ -1985,7 +2291,11 @@ function drawCrystals(){
         notes.push(tr('채점 시 형성 에너지를 반올림해 마지막 프레임과 최종 판정이 다릅니다.','Rounding the formation energy during scoring changed the decision from the last frame.'));
     }
     if(r.converged!=null)notes.push(r.converged?tr('최종 힘 기준 충족','Final force threshold met'):tr('최종 힘 기준 미충족','Final force threshold missed'));
-    if(!r.failure&&r.rms==null)notes.push(tr('DFT 구조 매칭 실패','Could not match the DFT structure'));
+    if((!c.frames.length||!r.reference)&&!r.failure&&Number.isFinite(r.rms)){
+      notes.push(tr('정규화 RMSD ','Normalized RMSD ')+fixed(r.rms,4)+
+        tr(' (0에 가까울수록 DFT 구조와 비슷해요)',' (closer to 0 means closer to the DFT structure)'));
+    }
+    if((!c.frames.length||!r.reference)&&structureUnavailable(r))notes.push(`<div><b>${structureUnavailableLabel}</b>　${structureUnavailableNote}</div>`);
     $('crystalNote').innerHTML=notes.join('　')+(r.failure?(r.issue?diagnosticCard(r.issue,tr('계산 실패','Calculation failed'),serverMessage(r.failure)):' '+esc(serverMessage(r.failure))):'');
   }
   if(!c.frames.length){
@@ -2001,21 +2311,105 @@ function drawCrystals(){
        </div>${r.failure?'':'<p class="muted">'+note+'</p>'}`;
     return;
   }
-  $('formula').textContent=sub(c.name); $('ident').textContent=c.id;
-  $('legend').innerHTML=[...new Set(c.symbols)].map(sym=>`<span><i style="background:${crystalViewer.color(sym)}"></i>${esc(sym)}</span>`).join('')+`<span class="hint">${tr('드래그로 회전','Drag to rotate')}</span>`;
+  $('formula').innerHTML=sub(c.name); $('ident').textContent=c.id;
+  showGeometry(c);
   refreshFrame();
 }
+// Only the model has a trajectory. Recover a correspondence once per final
+// snapshot and never pair raw atom indices when the alignment is uncertain.
+const geometryCache=new WeakMap();
+function geometryFor(c){
+  const r=c.result;
+  if(!r?.reference||r.failure||!Number.isFinite(r.rms))return null;
+  if(!geometryCache.has(r)){
+    const pair=alignCrystal(c.frames.at(-1),c.symbols,r.reference,r.rms);
+    if(pair){
+      pair.order=pair.distances.map((_,i)=>i).sort((i,j)=>pair.distances[j]-pair.distances[i]);
+      pair.highlight=pair.order[0];
+      pair.side={frames:c.frames,symbols:c.symbols,result:{reference:pair.rawReference}};
+      pair.overlay={frames:[pair.frame,pair.reference],symbols:c.symbols,result:{}};
+    }
+    geometryCache.set(r,pair);
+  }
+  return geometryCache.get(r);
+}
+function volumePerAtom({cell:[a,b,c],xyz}){
+  return Math.abs(a[0]*(b[1]*c[2]-b[2]*c[1])+a[1]*(b[2]*c[0]-b[0]*c[2])+a[2]*(b[0]*c[1]-b[1]*c[0]))/xyz.length;
+}
+function showGeometry(c){
+  const r=c.result,ref=r?.reference;
+  $('geometryPanel').hidden=!ref||!!r.failure;
+  if($('geometryPanel').hidden)return;
+  const pair=geometryFor(c);
+  // A running job may refresh this view while an earlier crystal is selected.
+  if(viewer.result===r)return;
+  viewer.result=r;
+  const model=volumePerAtom(c.frames.at(-1)),dft=volumePerAtom(ref);
+  const volume=Number.isFinite(model)&&Number.isFinite(dft)&&dft>0?
+    `<div class="cellSize"><b>${tr('원자당 부피','Volume per atom')}</b>
+      <span>${tr('모델','Model')} ${fixed(model,2)} · DFT ${fixed(dft,2)} Å³</span><b>${signed((model/dft-1)*100)}%</b></div>`:'';
+  const caption=!Number.isFinite(r.rms)?structureUnavailableNote:r.rms>=.05?
+    tr('정규화 RMSD가 0.05 이상이면 원자 위치 차이가 커서 구조 점수는 0점이에요.',
+       'A normalized RMSD of 0.05 or more gives a structure score of zero.'):
+    tr('DFT와 원자 위치가 비슷할수록 구조 점수는 1에, 정규화 RMSD는 0에 가까워져요.',
+       'Closer atomic positions give a score nearer 1 and a normalized RMSD nearer 0.');
+  const rms=Number.isFinite(r.rms)&&r.rms>0&&r.rms<.001?r.rms.toPrecision(4):fixed(r.rms,4);
+  $('geometryScore').innerHTML=`<div class="stat"><span>${tr('구조 점수','Structure score')}</span><b>${fixed(r.auc,4)}</b><span>/ 1</span>
+    <small>${Number.isFinite(r.rms)?tr('정규화 RMSD ','Normalized RMSD ')+rms:pill(structureUnavailableLabel,'warn')}</small></div>
+    <p class="muted">${caption}</p>${volume}`;
+  $('atomSection').hidden=!pair;
+  $('atomRows').innerHTML=pair?pair.order.map(i=>{
+    const d=pair.distances[i];
+    return `<button data-atom="${i}"><b>${esc(c.symbols[i])} #${i+1}</b>
+      <span>${d>0&&d<.0005?'&lt;0.001':fixed(d,3)} Å</span></button>`;
+  }).join(''):'';
+  $('atomRows').scrollTop=0;
+}
+function drawPair(c,f){
+  const pair=geometryFor(c),ref=pair?.rawReference||c.result?.reference;
+  if(!pair||f!==c.frames.at(-1))overlayMode=false;
+  const dual=!!ref&&!overlayMode;
+  $('viewModes').hidden=!pair;
+  $('dftPane').hidden=!dual;
+  for(const [id,on] of [['sideBySide',!overlayMode],['overlayFinal',overlayMode]]){
+    $(id).className=on?'active':'';
+    $(id).setAttribute('aria-pressed',String(on));
+  }
+  $('modelCaption').textContent=overlayMode?tr('모델 최종 구조와 DFT · 평균 셀','Final model and DFT · mean cell'):
+    tr('모델 · '+f.step+'회차','Model · step '+f.step);
+  const legend=[...new Set(c.symbols)].map(sym=>`<span><i style="background:${crystalViewer.color(sym)}"></i>${esc(sym)}</span>`);
+  if(overlayMode){
+    viewer.model.draw(pair.frame,c.symbols,pair.overlay,{xyz:pair.reference.xyz,highlight:pair.highlight});
+    legend.unshift('<span>'+tr('모델 원자','Model atoms')+'</span>');
+    legend.push('<span class="dftRing">DFT</span>');
+  }else{
+    const selection=pair?{highlight:pair.highlight}:null;
+    viewer.model.draw(f,c.symbols,pair?.side||c,selection);
+    if(dual)viewer.reference.draw(ref,ref.symbols,pair?.side||c,selection);
+  }
+  if(pair){
+    const i=pair.highlight;
+    const detail=i===pair.order[0]&&pair.distances[i]>.0005?tr('최종 위치 차이가 가장 큰 원자','Largest final displacement'):tr('선택한 원자','Selected atom');
+    legend.push(`<span class="selectedRing">${detail} · ${esc(c.symbols[i])} #${i+1}</span>`);
+    for(const button of $('atomRows').children)button.setAttribute('aria-pressed',String(+button.dataset.atom===i));
+  }
+  legend.push('<span class="hint">'+(dual?tr('같은 배율 · 어느 쪽을 드래그해도 함께 회전해요','Same scale · Drag either view to rotate both'):
+    !c.result&&fetching?tr('이 물질의 계산이 끝나면 DFT 구조가 함께 표시돼요','DFT appears when this material finishes'):
+    tr('드래그로 회전','Drag to rotate'))+'</span>');
+  $('legend').innerHTML=legend.join('');
+  $('pairNote').hidden=!(dual&&!pair);
+  if(dual&&!pair)$('pairNote').textContent=tr(
+    '원자 대응을 확인할 수 없어 원래 방향으로 표시해요. 두 화면의 같은 위치에 있는 원자가 서로 다를 수 있어요.',
+    'Atom pairing could not be verified. Original orientations are shown, so positions may not correspond.');
+}
+
 function refreshFrame(){
   const c=material(),f=c.frames[idx],r=c.result;
   if(!f)return;
   $('follow').hidden=!fetching||follow;
-  if(dft&&!r?.reference)dft=false;
-  $('mlip').className=dft?'':'active';
-  $('dft').className=dft?'active':'';
-  $('dft').disabled=!r?.reference;
-  viewer.draw(dft?r.reference:f,dft?r.reference.symbols:c.symbols);
+  drawPair(c,f);
   $('slider').max=c.frames.length-1;$('slider').value=idx;
-  $('stepnum').textContent=dft?'DFT':`${f.step} / ${r?c.frames.length:frameBudget(active.task)}`;
+  $('stepnum').textContent=`${f.step} / ${r?c.frames.length:frameBudget(active.task)}`;
   $('prev').disabled=idx===0;$('next').disabled=idx===c.frames.length-1;
   if(f.hull==null&&metric==='hull')metric='energy';
   for(const el of $('metrics').children){
@@ -2060,7 +2454,6 @@ function refreshFrame(){
     const delta=`<b>${signed(1000*(f.energy-c.frames[0].energy))}&nbsp;meV/atom</b>`;
     note=tr(`초기 구조 대비 모델의 에너지 변화는 ${delta}입니다. ${hint}`,`The model energy changed by ${delta} from the initial structure. ${hint}`);
   }
-  if(dft)note=tr('<b>3D 화면은 DFT로 최적화한 구조입니다.</b> 그래프는 모델의 최적화 경로입니다. 점을 선택하면 해당 단계의 모델 구조를 볼 수 있습니다.','<b>The 3D view shows the DFT-relaxed structure.</b> The plot shows the model relaxation path. Select a point to see the corresponding model structure.');
   $('insight').innerHTML=note;
   if($('jump'))$('jump').onclick=()=>seek(metric==='hull'?flip:at);
   drawLine();
@@ -2398,7 +2791,7 @@ $('log').onclick=e=>{
   } else if(ev.type==='fold')pickFold(ev.fold);
   $('content').scrollIntoView({block:'start',behavior:'smooth'});
 };
-$('follow').onclick=()=>{stopPlay();follow=true;dft=false;render()};
+$('follow').onclick=()=>{stopPlay();follow=true;overlayMode=false;render()};
 </script>
 <script>// Local, deterministic help. Nothing from a pasted URL, traceback or log becomes a link or command.
 'use strict';
@@ -2600,7 +2993,7 @@ function runIssues(list,md){
       ['wrongMB',tr('분류 불일치','Wrong class'),tr('모델의 분류가 실험 또는 계산 기준과 다른 시료','The model disagrees with the measured or calculated class.')],
       ['large',tr('큰 회귀 오차','Large regression errors'),tr('과제별 절대 오차 상위 5%','Top 5% by absolute error within each task')],
       ['unrelaxed',tr('힘 미수렴','Forces unconverged'),tr('최종 최대 힘이 수렴 기준을 충족하지 못한 물질','The final maximum force does not meet the convergence criterion.')],
-      ['unmatched',tr('구조 매칭 실패','Structure match failed'),tr('예측 구조와 DFT 구조를 짝짓지 못한 물질','No atom mapping between the predicted and DFT structures.')]
+      ['unmatched',structureUnavailableLabel,structureUnavailableNote]
     ];
     labels = {...Object.fromEntries(filters.map(([id,title])=>[id,title])),
       ...wbmLabels,correct:tr('판정 일치','Decision match'),wrong:tr('판정 불일치','Decision mismatch')};
@@ -2619,8 +3012,15 @@ function runIssues(list,md){
   const tallyCache = new WeakMap();
   window.wbmTally = j => {
     let tally=tallyCache.get(j);
-    if(!tally){tally=totals();tallyCache.set(j,tally)}
-    while(j.crystals[tally.done]?.result)addWBM(tally,wbmOutcome(j.crystals[tally.done].result));
+    if(!tally){tally={...totals(),matched:0,aucSum:0};tallyCache.set(j,tally)}
+    while(j.crystals[tally.done]?.result){
+      const result=j.crystals[tally.done].result;
+      addWBM(tally,wbmOutcome(result));
+      if(!result.failure&&Number.isFinite(result.rms)&&Number.isFinite(result.auc)){
+        tally.matched++;
+        tally.aucSum+=result.auc;
+      }
+    }
     return tally;
   };
   // In the overview these controls jump to filtered results. In the explorer
@@ -2706,7 +3106,7 @@ function runIssues(list,md){
         job, group, unit, point, pos, fold, value, predicted, error, outcome, segment,
         wrong: outcome === 'FP' || outcome === 'FN', large: false,
         unrelaxed: disc && result.converged===false,
-        unmatched: disc && !result.failure && result.rms == null
+        unmatched: disc && structureUnavailable(result)
       });
     }
     if (disc) {
@@ -2748,6 +3148,7 @@ function runIssues(list,md){
         <div class="line section">
           <h2 id="mxTotal" aria-live="polite"></h2>
           <span id="mxScore"></span>
+          <p id="mxStructureNote" hidden><b>${structureUnavailableLabel}</b>　${structureUnavailableNote}</p>
         </div>
         <div class="roll" id="mxScroll">
           <table><thead><tr><th>${tr('물질과 시료 ID','Material and ID')}</th><th>${tr('판정과 오차 방향','Decision and error direction')}</th>
@@ -2760,7 +3161,7 @@ function runIssues(list,md){
           </div>
         </div>
         <details class="baseNote"><summary>${tr('판정 기준','How to read the results')}</summary>
-          <p id="mxHull">${tr('힘 미수렴은 최종 최대 힘이 기준을 충족하지 못했다는 뜻입니다. 구조 매칭 실패는 DFT 구조와 모델 구조 사이의 원자 대응을 찾지 못한 경우입니다. 두 항목은 안정성 판정과 별도로 집계합니다.','Forces are unconverged when the final maximum force misses the threshold. Structure matching fails when no atom mapping between the DFT and model structures is found. Both counts are independent of stability.')}</p>
+          <p id="mxHull">${tr('힘 미수렴은 최종 최대 힘이 수렴 기준을 충족하지 못했다는 뜻이에요. 구조를 비교할 수 있어도 원자 위치의 차이가 크면 구조 점수가 0점일 수 있어요.','Forces are unconverged when the final maximum force misses the threshold. A large difference in atomic positions can also give a score of 0 even when the structures could be compared.')}</p>
           <p id="mxLarge">${tr('과제마다 절대 오차가 가장 큰 상위 5%를 표시합니다. 기준값과 같은 오차는 포함하고 오차가 0인 시료는 제외합니다.','Large errors are the top 5% by absolute error within each task. Ties at the cutoff are included. Zero errors are excluded.')}</p>
           <p id="mxClass">${tr('금속 또는 완전 비정질 형성 확률이 0.5를 초과하면 해당 분류(1)를 부여합니다. 절대 오차는 기준 분류(0 또는 1)와 예측 확률의 차이입니다. ROC AUC에는 확률을 그대로 사용합니다.','A probability above 0.5 predicts class 1 (metal or fully amorphous). Absolute error is the distance between the reference class (0 or 1) and the predicted probability. ROC AUC uses the original probabilities.')}</p>
         </details>
@@ -2936,7 +3337,7 @@ function runIssues(list,md){
       if(result.converged===true)items.push(pill(tr('힘 수렴','Forces converged'),'neutral'));
       return items.join(' ')+'<small>'+esc(serverMessage(result.failure))+'</small>';
     }
-    if (r.unmatched) items.push(pill(tr('구조 매칭 실패','Structure match failed'),'warn'));
+    if (r.unmatched) items.push(pill(structureUnavailableLabel,'warn'));
     return items.join(' ')+`<small>${tr('구조 점수 ','Structure score ')}${fixed(result.auc)}&emsp;${tr('최대 힘','Max. force')} ${fixed(result.fmax??r.point.frames.at(-1)?.fmax)}&nbsp;eV/Å</small>`;
   }
 
@@ -2957,7 +3358,9 @@ function runIssues(list,md){
     const energy = value => Number.isFinite(value) ? signed(value)+' meV/atom' : '—';
     page = Math.max(0,Math.min(page,totalPages-1));
     const start = page*size, end = Math.min(start+size,rows.length);
-    $('mxResults').innerHTML = rows.slice(start,end).map((r,i) => {
+    const pageRows=rows.slice(start,end);
+    $('mxStructureNote').hidden=!pageRows.some(r=>r.unmatched);
+    $('mxResults').innerHTML = pageRows.map((r,i) => {
       const j=r.job, cls=r.group==='classification', disc=r.group==='discovery';
       const unit=disc?'':esc(mbUnit(j));
       const ref=disc?'':mbReference(j);
@@ -3781,27 +4184,41 @@ function phaseCaption(j){
   return tr('실행 준비 중','Preparing run');
 }
 function taskFlow(j){
-  const d=isDiscovery(j),t=j.task,r=reportOf(j),compared=stabilityComparisons(r);
-  const g=j.raw.findLast(e=>e.type==='features'),err=j.raw.findLast(e=>e.type==='batch_error');
+  const d=isDiscovery(j),t=j.task,r=reportOf(j);
+  const g=d?null:j.raw.findLast(e=>e.type==='features'),err=d?null:j.raw.findLast(e=>e.type==='batch_error');
+  const finished=ready(j),verified=tr('최종 점수 검증','Verify final scores');
+  const tally=d?wbmTally(j):null;
+  const n=t.total||r.n||0;
+  // Relaxation and comparison run back to back for each material, not in two dataset passes.
   const stages=d?[
-    [tr('구조 준비','Prepare structures'),'WBM '+number(t.total||0)+tr('개',''),!!t.total],
-    [tr('구조 최적화와 힘 수렴 확인','Relax and check forces'),t.protocol?tr('FIRE 최대 500스텝','FIRE, up to 500 steps'):tr('FIRE 구조당 ','FIRE evaluations per structure: ')+(t.steps||0)+tr('회',''),j.crystals.length===t.total&&!!j.crystals.at(-1)?.result],
-    [tr('DFT 구조와 비교','Compare with DFT'),tr('구조 일치도 (RMSD AUC)','Structure match (RMSD AUC)'),!!j.summary],
-    [tr('검산','Verify scores'),ready(j)?(compared?tr('DFT와 안정성 판정 비교 ','Stability decisions compared with DFT: ')+number(compared)+tr(tr('개',''),''):r.energy_compatible?tr('유효한 안정성 예측 없음','No valid stability predictions'):tr('안정성 미평가','Stability not evaluated')):statusNames[r.status],ready(j)]
+    [tr('모델과 데이터 준비','Prepare model and data'),n?'WBM '+number(n)+tr('개',' materials'):'',
+     finished||!!j.summary||!!j.crystals.length||j.raw.at(-1)?.stage==='relax'],
+    [tr('물질별 구조 최적화와 DFT 비교','Relax each structure and compare with DFT'),
+     n?number(tally.done)+' / '+number(n)+tr('개 처리',' processed'):'',
+     finished||!!j.summary||n>0&&tally.done===n],
+    [verified,finished?tr('평가 기록과 점수 확인','Scores checked against run logs'):'',finished]
   ]:[
-    [tr('공식 분할','Official splits'),t.n?number(t.n)+tr('개 시료',' samples'):tr('데이터 확인','Check data'),!!(g||j.trains.length||j.raw.some(x=>x.stage==='verified'))],
-    [g?tr('고정 특징 추출','Extract fixed features'):tr('입력 준비','Prepare inputs'),g?g.method+' '+number(g.done)+tr('개',''):(j.task.model==='ExtraTrees'?tr('원소 비율','Atomic fractions'):tr('모델별 전처리','Model preprocessing')),g?g.done===g.n:!!j.trains.length],
-    [tr('폴드별 학습과 예측','Train and predict per fold'),(g?.head||t.model||tr('예측기','Predictor'))+' '+j.folds.length+'/5',j.folds.length===5],
-    [tr('검산','Verify scores'),ready(j)?(t.metric+tr(' (5개 폴드 평균)',' (mean of five folds)')):statusNames[r.status],ready(j)]
+    [tr('공식 분할','Official splits'),t.n?number(t.n)+tr('개 시료',' samples'):'',finished||!!(g||j.trains.length||j.raw.some(x=>x.stage==='verified'))],
+    [g?tr('고정 특징 추출','Extract fixed features'):tr('입력 준비','Prepare inputs'),g?g.method+' '+number(g.done)+tr('개',''):(t.model==='ExtraTrees'?tr('원소 비율','Atomic fractions'):tr('모델별 전처리','Model preprocessing')),finished||(g?g.done===g.n:!!j.trains.length)],
+    [tr('폴드별 학습과 예측','Train and predict per fold'),(g?.head||t.model||tr('예측기','Predictor'))+' '+j.folds.length+'/5',finished||j.folds.length===5],
+    [verified,finished?(t.metric+tr(' (5개 폴드 평균)',' (mean of five folds)')):'',finished]
   ];
   const cur=stages.findIndex(x=>!x[2]);
-  const text=stages.map(([label,info,ok],i)=>`<div class="${ok?'past':i===cur?r.status==='running'?'doing':r.status==='queued'?'':'fault':''}"><span>${ok?'✓':i+1}</span><div><b>${esc(label)}</b><small>${esc(info)}</small></div></div>`).join('');
+  const pending=['running','queued'].includes(r.status);
+  const text=stages.map(([label,info,ok],i)=>{
+    const current=i===cur;
+    const state=ok?'complete':current?r.status:pending?'queued':'idle';
+    const caption=state==='idle'?tr('미실행','Not run'):statusNames[state];
+    const cls=ok?'past':state==='running'?'doing':current&&!pending?'fault':'';
+    return `<div class="${cls}"${state==='running'?' aria-current="step"':''}><span>${esc(caption)}</span>
+      <div><b>${esc(label)}</b>${info?'<small>'+esc(info)+'</small>':''}</div></div>`;
+  }).join('');
   const failed=['failed','invalid','partial','skipped'].includes(r.status);
   const location=err?tr('특징 추출에 실패한 시료 ','Feature extraction failed for ')+err.ids.join(', '):d&&j.crystals.length&&!j.crystals.at(-1).result?j.crystals.at(-1).id+' ('+j.crystals.at(-1).frames.length+tr('회 평가)',' evaluations)'):!d&&j.trains.length>j.folds.length?tr('폴드 ','Fold ')+j.trains.at(-1).fold:'';
-  return `<section class="card route"><div class="line"><h3>${esc(taskInput(j))}</h3>
-   <button class="jump" data-samples="${ix(j)}">${tr('물질별 진단','Inspect materials')} ↗</button></div>
+  return `<section class="card route"><div class="line"><h3>${d?tr('WBM 평가 진행 상황','WBM evaluation progress'):esc(taskInput(j))}</h3>
+   <button class="jump" data-samples="${ix(j)}">${tr('물질별 분석','Materials')} ↗</button></div>
    <div class="trail">${text}</div>
-   <div class="stamp">${weightStamp(j,true)}${g?tr('&emsp;고정된 특징으로 별도 예측기를 학습한 결과입니다.','&emsp;A separate predictor was trained on fixed features.'):''}</div>
+   ${g?'<div class="stamp">'+tr('고정된 특징으로 별도 예측기를 학습한 결과입니다.','A separate predictor was trained on fixed features.')+'</div>':''}
    ${failed?'<div class="bad">'+esc([location,serverMessage(r.reason||j.error)||statusNames[r.status]].filter(Boolean).join('\u2003'))+'</div>':''}
    </section>`;
 }
@@ -3811,8 +4228,14 @@ function runFlow(){
   const bad=rows.filter(j=>['failed','invalid','partial','skipped'].includes(reportOf(j).status));
   const links=rows.map((j,i)=>{
     const r=reportOf(j);
-    const label=isDiscovery(j)?(stabilityComparisons(r)?tr('WBM 구조와 안정성','WBM structures and stability'):tr('WBM 구조 최적화','WBM structure relaxation')):taskName(j);
-    return `<button class="unit ${r.status}" data-job="${i}" title="${esc(taskInput(j))}"><span>${i+1}</span> ${esc(label)} <small>${statusNames[r.status]}</small></button>`;
+    const task=label=>`<button class="unit ${r.status}" data-job="${i}" title="${esc(taskInput(j))}">${esc(label)} <small>${esc(statusNames[r.status])}</small></button>`;
+    if(!isDiscovery(j))return task(taskName(j));
+    const skipped=ready(j)?!stabilityComparisons(r):
+      j.crystals.length>0&&j.crystals[0].energy_convention===null;
+    const label=tr('결정 안정성','Crystal stability');
+    const stability=skipped?`<span class="unit">${label} <small>${tr('미평가','Not evaluated')}</small></span>`:
+      `<button class="unit ${r.status}" data-samples="${i}">${label} <small>${esc(statusNames[r.status])}</small></button>`;
+    return task(tr('WBM 구조 최적화','WBM structure relaxation'))+stability;
   }).join('');
   return `<section class="card pathBlock"><div class="line"><div>
     <div class="stamp">${g?weightStamp(g,true):tr('과제를 선택하면 입력 데이터와 평가 과정, 결과를 볼 수 있습니다.','Select a task to see inputs, evaluation steps and results.')}</div></div>
@@ -4215,8 +4638,9 @@ const analysisPanel=(()=>{
     const dialog=$('pairDialog');
     $('pairTitle').textContent=id+tr(' · 최종 구조',' · Final structures');
     dialog.showModal();
+    const camera={},material={frames};
     const viewers=['baselineFrame','currentFrame'].map((name,i)=>{
-      const v=crystalViewer($(name));v.draw(frames[i]);return v;
+      const v=crystalViewer($(name),camera);v.draw(frames[i],frames[i].symbols,material);return v;
     });
     dialog.onclose=()=>viewers.forEach(v=>v.destroy());
   }
@@ -4724,7 +5148,7 @@ function overview(){
   const complete=extraRows.filter(e=>e.status==='complete').length+all.filter(ready).length+stabilityDone;
   const additional=extraRows.length|| (all.some(j=>isDiscovery(j)&&j.meta.discovery_tasks==='all')?3:0);
   const total=all.length+wbms().length+additional;
-  const unsupported=all.filter(j=>isDiscovery(j)&&ready(j)&&!reportOf(j).energy_compatible).length;
+  const unsupported=all.filter(j=>isDiscovery(j)&&ready(j)&&!stabilityComparisons(reportOf(j))).length;
   $('flowCount').textContent=complete+' / '+total+tr('개 과제 완료',' tasks complete')+(unsupported?tr(', 안정성 미평가',', stability not evaluated'):'');
   $('flowPanel').hidden=!all.length;
   if(!flowInitialized&&all.length){
@@ -4809,7 +5233,7 @@ function wbmHeadline(j,print){
     'Rescored predictions from '+number(r.peers)+' public models on the same '+number(a.n)+' materials.<br>Relaxation settings vary by model.':
     '같은 물질 '+number(a.n)+'개로 공개 모델 '+number(r.peers)+'개의 예측을 다시 채점했어요.<br>모델마다 최적화 조건은 달라요.'):
     ranked?tr('고유 원형 215,488개, 공개 모델 ','215,488 unique prototypes, ')+number(r.peers)+tr('개',' public models'):
-    structure?tr('DFT와 비교할 에너지 기준을 확인할 수 없어 구조와 힘 수렴만 평가했어요.','The energy reference could not be verified against DFT. Only structure and force convergence were evaluated.'):
+    structure?tr('에너지 기준을 확인할 수 없어 구조와 힘 수렴만 평가했어요. RMSD AUC는 1에 가까울수록 DFT와 원자 위치가 비슷해요.','The energy reference could not be verified. RMSD AUC closer to 1 means better agreement with DFT atom positions.'):
     noPair?tr('비교 가능한 모델 예측이 없어 안정성 점수를 계산할 수 없어요.','No comparable model predictions are available to score stability.'):
     !Number.isFinite(score)?(noModel?tr('모델이 안정으로 예측한 시료가 없어 F1을 계산할 수 없어요.','F1 is undefined because the model predicted no stable samples.'):tr('DFT 기준에서 안정으로 분류된 시료가 없어 F1을 계산할 수 없어요.','F1 is undefined because DFT identified no stable samples.')):
     part&&c?.ranks?.sample_f1?tr('같은 물질로 비교할 수 없어 표본 순위는 생략했어요.','Sample rank is unavailable because matching predictions are missing.'):
@@ -5045,14 +5469,29 @@ function wbmProgress(a,personal=null){
     <div>${title}${message?`<p>${message}</p>`:''}</div>
   </section>`;
 }
+function structureSummary(j){
+  const a=reportOf(j),live=a.status==='running';
+  if(!live&&!ready(j))return '';
+  if(!live&&!a.energy_compatible)return ''; // Already the headline for a structure-only run.
+  const tally=live?wbmTally(j):null;
+  if(live&&!tally.done)return '';
+  // All processed rows, including missing structures, contribute to the denominator.
+  const score=live?(tally.matched?tally.aucSum/tally.done:null):a.metrics.rmsd_auc;
+  const value=Number.isFinite(score)?fixed(score,4):'—';
+  const hint=Number.isFinite(score)?tr('물질별 구조 점수의 평균이에요. 1에 가까울수록 모델과 DFT의 원자 위치가 비슷해요.',
+    'Mean structure score across materials. A value closer to 1 means closer agreement with DFT atom positions.'):
+    tr('원자 위치를 비교할 수 있는 물질이 없어요.','No materials with comparable atomic positions.');
+  return `<div class="structureMetric"><b>${tr('구조 일치도','Structure agreement')} (RMSD AUC)</b>
+    <strong>${value}</strong>${live?pill(tr('잠정','Provisional'),'neutral'):''}<span>${hint}</span></div>`;
+}
 function disco(j,print){
   const a=reportOf(j),v=a.metrics,yes=ready(j),t=j.task,scope=t.scope||j.meta.wbm_scope;
   const standard=scope==='full'||scope==='sample';
   const protocol=standard?tr('FIRE 최대 500스텝, ','FIRE, up to 500 steps, ')+forceTolerance(t)+' eV/Å':tr('구조당 ','')+number(a.steps||t.steps||0)+tr('회',' evaluations per structure');
   const title=`<div class="line discoHead"><h2>Matbench Discovery ${pill((yes&&wbmCoverage(a.n))||wbmScopeText(j),'neutral')}</h2>
     ${print?'':`<button data-job="${ix(j)}" class="openStructure">${tr('구조 보기','View structures')} <span aria-hidden="true">›</span></button>`}</div>`;
-  if(!yes)return `<section class="card disco">${title}<p class="muted">${esc(a.reason?serverMessage(a.reason):statusNames[a.status])}</p>${print?'':wbmOutcomeLinks(j)}${discPanel()}</section>`;
-  const labels=a.energy_compatible?['mae','rmsd_auc','convergence','precision','recall','accuracy','daf',...(standard?['r2']:[])]:[];
+  if(!yes)return `<section class="card disco pendingDisco">${title}<p class="muted">${esc(a.reason?serverMessage(a.reason):statusNames[a.status])}</p>${print?'':wbmOutcomeLinks(j)}${structureSummary(j)}${discPanel()}</section>`;
+  const labels=a.energy_compatible?['mae','convergence','precision','recall','accuracy','daf',...(standard?['r2']:[])]:[];
   if(scope==='full'&&a.energy_compatible)labels.unshift('f1');
   const nums=labels.length?`<div class="discoNums">${labels.map(k=>`<div><small>${k==='f1'?tr('전체 F1 ↑','Full F1 ↑'):mLabels[k]}${k==='mae'?' (meV/atom)':''}</small><b>${fmt(a,k)}</b></div>`).join('')}</div>`:'';
   const reference=scope==='full'?`<div class="rankBand">${rankBadge(a,'full_test_set',tr('전체 F1','Full F1'))}${rankBadge(a,'rmsd_auc','RMSD AUC')}</div><p class="rankNote"><a target="_blank" rel="noreferrer" href="https://matbench-discovery.materialsproject.org/?sort=-F1">${tr('공식 F1 표 ↗','Official F1 leaderboard ↗')}</a>${tr(', 고유 원형, 힘 예측 모델, 동점은 공동 순위입니다.',' · Unique prototypes, models that predict forces. Tied scores share a rank.')}</p>`:'';
@@ -5060,16 +5499,15 @@ function disco(j,print){
     'DFT와 모델의 최종 에너지를 같은 DFT 기준면과 비교합니다. ΔE ≤ 0이면 안정, ΔE > 0이면 불안정입니다.',
     'Compare the final DFT and model energies against the same DFT hull. A material is stable for ΔE ≤ 0 and unstable for ΔE > 0.'
   )}</p>`:'';
-  const body=`${basis}<div class="wbmBody">${wbmHeadline(j,print)}${print?'':wbmSummary(j)}</div>${sampleRankNote(a)}`;
+  const body=`${basis}<div class="wbmBody">${wbmHeadline(j,print)}${print?'':wbmSummary(j)}</div>${sampleRankNote(a)}${structureSummary(j)}`;
   const personal=!print&&typeof analysisPanel!=='undefined'?analysisPanel.maeGoal():null;
   const goal=wbmProgress(a,personal);
   const extended=typeof extra!=='undefined'&&extra.extended;
   const scopeNote=extended?'<p class="discNote">'+(goal?tr('대표 MAE는 WBM에서 DFT와 비교 가능한 ','The main MAE uses only the ')+number(stabilityComparisons(a))+tr('개로만 계산합니다. 추가 과제의 오차는 포함하지 않습니다.',' WBM materials with energies comparable to DFT. Errors from additional tasks are excluded.'):tr('비교 가능한 WBM 에너지가 없어 대표 MAE를 계산하지 않았습니다.','No comparable WBM energies were available to calculate the main MAE.'))+'</p>':'';
   const detail=`${discoveryScope(j)}${nums}
     ${goal?tr('<p class="goalLimits">WBM MAE 목표  ','<p class="goalLimits">WBM MAE target  ')+(personal??wbmMaeTargets.join(' → '))+tr(' meV/atom 이하</p>',' meV/atom or less</p>'):''}
-    <p class="muted">${wbmScopeText(j)}, ${esc(modelName(j))}, ${protocol}, ${tr('총 ','')}${number(a.calls)}${tr('회 평가, ',' evaluations, ')}${formatTime(duration(j))}, ${tr('DFT 구조 매칭 ','DFT structure matches ')}${number(v.matched)}${tr('개, 최종 힘 수렴 ',', force convergence ')}${number(v.n_converged)}${tr('개','')}</p>
-    <p class="muted">${tr('RMSD AUC는 DFT 최적화 구조와 모델 구조의 일치도를 나타냅니다. 힘 수렴률은 최종 최대 힘이 ',
-      'RMSD AUC measures agreement between structures relaxed by DFT and the model. Force convergence is the fraction with a final maximum force ')}${isEnglish()?(standard?'below ':'at or below '):''}${forceTolerance(t)} eV/Å${isEnglish()?'.':standard?' 미만인 비율입니다.':' 이하인 비율입니다.'}${a.energy_compatible?tr(' F1은 안정성 분류를, MAE는 DFT와 모델의 ΔE 차이를 평가합니다.',' F1 scores stability classification. MAE measures the difference in ΔE between DFT and the model.'):''}</p>
+    <p class="muted">${wbmScopeText(j)}, ${esc(modelName(j))}, ${protocol}, ${tr('총 ','')}${number(a.calls)}${tr('회 평가, ',' evaluations, ')}${formatTime(duration(j))}, ${tr('DFT와 원자 위치 비교 가능 ','Comparable with DFT ')}${number(v.matched)}${tr('개, 최종 힘 수렴 ',', force convergence ')}${number(v.n_converged)}${tr('개','')}</p>
+    <p class="muted">${tr('힘 수렴률은 최종 최대 힘이 ','Force convergence is the fraction with a final maximum force ')}${isEnglish()?(standard?'below ':'at or below '):''}${forceTolerance(t)} eV/Å${isEnglish()?'.':standard?' 미만인 비율입니다.':' 이하인 비율입니다.'}${a.energy_compatible?tr(' F1은 안정성 분류를, MAE는 DFT와 모델의 ΔE 차이를 평가합니다.',' F1 scores stability classification. MAE measures the difference in ΔE between DFT and the model.'):''}</p>
     ${reference}
     ${Object.entries(a.symmetry||{}).map(([key,x])=>'<p class="muted">'+esc(key)+tr(', 공간군 일치 ',', space group match ')+metricVal('convergence',x.symmetry_match)+tr(', 유지 ',', preservation ')+metricVal('convergence',x.symmetry_preservation)+tr(', 복원 ',', recovery ')+metricVal('convergence',x.symmetry_recovery)+'</p>').join('')}
     ${standard&&a.energy_compatible?tr('<p class="muted">누락값과 이상치는 분류 점수에서 불안정 예측으로 집계하고 회귀 오차와 네 가지 직접 판정에서 제외합니다.</p>','<p class="muted">Missing values and outliers count as unstable predictions for classification. Regression errors and the four direct decision counts exclude them.</p>'):''}`;
@@ -5380,7 +5818,7 @@ function openRun(id){
   showWait($('loading'),tr('실행 기록을 불러오는 중','Loading run history'));
   $('sort').value='default';
   Array.from($('filter').children).forEach(b=>b.classList.toggle('active',b.dataset.kind==='all'));
-  current=idx=selectedFold=0;query='';mbFilter='';metric='hull';dft=false;showCount=40;
+  current=idx=selectedFold=0;query='';mbFilter='';metric='hull';overlayMode=false;showCount=40;
   showView('overview');poll(pollNo);
 }
 async function start(){

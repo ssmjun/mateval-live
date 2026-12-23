@@ -50,13 +50,21 @@ Both sample and full runs download WBM data on first use. The default cache is `
 
 ## Compare model predictions with DFT
 
-Select a material under **Results → Matbench Discovery → View structures**. Choose **DFT structure** to see the DFT-relaxed geometry in 3D. The plot keeps showing the model's relaxation path.
+Find **RMSD AUC** under **Results → Matbench Discovery**. It averages the individual structure scores. Values closer to 1 mean the predicted atomic positions agree more closely with DFT. During a run, Studio shows a provisional average once it has a valid comparison.
+
+In **View structures**, select a completed material with a recorded 3D trajectory. **Side by side** shows both structures at the same scale. Drag either view to rotate both. Playback and the slider move only the model because the DFT data provide just the final structure.
+
+- **Overlay final structures** shows the model’s final atomic positions as spheres and DFT positions as cyan rings. This option is available only when the alignment reproduces the recorded RMSD.
+- **Atomic displacements** lists the largest position differences first. Select a row to jump to the last step and highlight that atom in orange.
+- **Volume per atom** compares each unit cell’s volume divided by its atom count. Sphere sizes are illustrative.
 
 | Item | Interpretation |
 |---|---|
 | Final force convergence | Did the final maximum force satisfy the threshold? The oxide example runs the requested number of evaluations even if it converges earlier. |
-| Structure score | How close is the final model structure to the DFT-relaxed structure? The mean score across materials is RMSD AUC. |
+| Structure score | How closely do the atomic positions in this material’s model-relaxed structure agree with DFT? |
 | Stability decision | Both ΔE values use the same DFT hull. A material is stable if ΔE ≤ 0 and unstable if ΔE > 0. |
+
+**Structure comparison unavailable** means Studio could not calculate the difference in atomic positions (RMSD) between the model-relaxed and DFT-relaxed structures. For example, Studio may be unable to pair atoms of the same element across the two structures. The material scores zero for structure. Force convergence and stability are assessed separately.
 
 In **Materials**, filter the WBM stability comparison by **Decision match** or **Decision mismatch**. In the 96-oxide example, 2 of the 85 force-converged structures had mismatched decisions.
 
@@ -84,7 +92,7 @@ MatEval Live implements the official [run protocol][run] and [scoring rules][sco
 - **Relaxation** uses ASE FIRE to relax atoms and the cell for up to 500 steps, or 501 evaluations including the initial state. The default uses FrechetCellFilter and a maximum generalized force below 0.05 eV/Å. MatterSim 5M uses ExpCellFilter and a threshold below 0.02 eV/Å. Relaxation stops at convergence. Valid final states count even if the run reaches the step limit without converging.
 - **Stability** uses a fixed DFT hull. Formation energies use MP elemental references rounded to four decimal places. Compute `predicted hull distance = DFT hull distance + predicted formation energy − DFT formation energy` to 1 µeV/atom. Values at or below zero count as stable.
 - **Energy error** uses the DFT formation energy as reference. Absolute differences above 5 eV/atom count as outliers. MAE, RMSE and R² exclude missing values and outliers. The dashboard displays meV/atom, while the `discovery` section of `scores.json` uses eV/atom.
-- The [**structure score**][geo] uses the normalized RMSD from `StructureMatcher(stol=1.0, scale=False)`. RMSD AUC averages `max(1 − RMSD/0.05, 0)` over materials. Failed matches and missing structures score zero. If no structure matches, the score stays blank. Symmetry statistics use tolerances of 0.01 Å and 0.00001 Å.
+- The [**structure score**][geo] uses the normalized RMSD from `StructureMatcher(stol=1.0, scale=False)`. RMSD AUC averages `max(1 − RMSD/0.05, 0)` over materials. An RMSD of 0.05 or higher, an unavailable comparison or a missing structure gives a score of zero. If no material has a valid RMSD, RMSD AUC stays blank. Symmetry statistics use tolerances of 0.01 Å and 0.00001 Å.
 
 </details>
 

@@ -32,27 +32,41 @@ function phaseCaption(j){
   return tr('실행 준비 중','Preparing run');
 }
 function taskFlow(j){
-  const d=isDiscovery(j),t=j.task,r=reportOf(j),compared=stabilityComparisons(r);
-  const g=j.raw.findLast(e=>e.type==='features'),err=j.raw.findLast(e=>e.type==='batch_error');
+  const d=isDiscovery(j),t=j.task,r=reportOf(j);
+  const g=d?null:j.raw.findLast(e=>e.type==='features'),err=d?null:j.raw.findLast(e=>e.type==='batch_error');
+  const finished=ready(j),verified=tr('최종 점수 검증','Verify final scores');
+  const tally=d?wbmTally(j):null;
+  const n=t.total||r.n||0;
+  // Relaxation and comparison run back to back for each material, not in two dataset passes.
   const stages=d?[
-    [tr('구조 준비','Prepare structures'),'WBM '+number(t.total||0)+tr('개',''),!!t.total],
-    [tr('구조 최적화와 힘 수렴 확인','Relax and check forces'),t.protocol?tr('FIRE 최대 500스텝','FIRE, up to 500 steps'):tr('FIRE 구조당 ','FIRE evaluations per structure: ')+(t.steps||0)+tr('회',''),j.crystals.length===t.total&&!!j.crystals.at(-1)?.result],
-    [tr('DFT 구조와 비교','Compare with DFT'),tr('구조 일치도 (RMSD AUC)','Structure match (RMSD AUC)'),!!j.summary],
-    [tr('검산','Verify scores'),ready(j)?(compared?tr('DFT와 안정성 판정 비교 ','Stability decisions compared with DFT: ')+number(compared)+tr(tr('개',''),''):r.energy_compatible?tr('유효한 안정성 예측 없음','No valid stability predictions'):tr('안정성 미평가','Stability not evaluated')):statusNames[r.status],ready(j)]
+    [tr('모델과 데이터 준비','Prepare model and data'),n?'WBM '+number(n)+tr('개',' materials'):'',
+     finished||!!j.summary||!!j.crystals.length||j.raw.at(-1)?.stage==='relax'],
+    [tr('물질별 구조 최적화와 DFT 비교','Relax each structure and compare with DFT'),
+     n?number(tally.done)+' / '+number(n)+tr('개 처리',' processed'):'',
+     finished||!!j.summary||n>0&&tally.done===n],
+    [verified,finished?tr('평가 기록과 점수 확인','Scores checked against run logs'):'',finished]
   ]:[
-    [tr('공식 분할','Official splits'),t.n?number(t.n)+tr('개 시료',' samples'):tr('데이터 확인','Check data'),!!(g||j.trains.length||j.raw.some(x=>x.stage==='verified'))],
-    [g?tr('고정 특징 추출','Extract fixed features'):tr('입력 준비','Prepare inputs'),g?g.method+' '+number(g.done)+tr('개',''):(j.task.model==='ExtraTrees'?tr('원소 비율','Atomic fractions'):tr('모델별 전처리','Model preprocessing')),g?g.done===g.n:!!j.trains.length],
-    [tr('폴드별 학습과 예측','Train and predict per fold'),(g?.head||t.model||tr('예측기','Predictor'))+' '+j.folds.length+'/5',j.folds.length===5],
-    [tr('검산','Verify scores'),ready(j)?(t.metric+tr(' (5개 폴드 평균)',' (mean of five folds)')):statusNames[r.status],ready(j)]
+    [tr('공식 분할','Official splits'),t.n?number(t.n)+tr('개 시료',' samples'):'',finished||!!(g||j.trains.length||j.raw.some(x=>x.stage==='verified'))],
+    [g?tr('고정 특징 추출','Extract fixed features'):tr('입력 준비','Prepare inputs'),g?g.method+' '+number(g.done)+tr('개',''):(t.model==='ExtraTrees'?tr('원소 비율','Atomic fractions'):tr('모델별 전처리','Model preprocessing')),finished||(g?g.done===g.n:!!j.trains.length)],
+    [tr('폴드별 학습과 예측','Train and predict per fold'),(g?.head||t.model||tr('예측기','Predictor'))+' '+j.folds.length+'/5',finished||j.folds.length===5],
+    [verified,finished?(t.metric+tr(' (5개 폴드 평균)',' (mean of five folds)')):'',finished]
   ];
   const cur=stages.findIndex(x=>!x[2]);
-  const text=stages.map(([label,info,ok],i)=>`<div class="${ok?'past':i===cur?r.status==='running'?'doing':r.status==='queued'?'':'fault':''}"><span>${ok?'✓':i+1}</span><div><b>${esc(label)}</b><small>${esc(info)}</small></div></div>`).join('');
+  const pending=['running','queued'].includes(r.status);
+  const text=stages.map(([label,info,ok],i)=>{
+    const current=i===cur;
+    const state=ok?'complete':current?r.status:pending?'queued':'idle';
+    const caption=state==='idle'?tr('미실행','Not run'):statusNames[state];
+    const cls=ok?'past':state==='running'?'doing':current&&!pending?'fault':'';
+    return `<div class="${cls}"${state==='running'?' aria-current="step"':''}><span>${esc(caption)}</span>
+      <div><b>${esc(label)}</b>${info?'<small>'+esc(info)+'</small>':''}</div></div>`;
+  }).join('');
   const failed=['failed','invalid','partial','skipped'].includes(r.status);
   const location=err?tr('특징 추출에 실패한 시료 ','Feature extraction failed for ')+err.ids.join(', '):d&&j.crystals.length&&!j.crystals.at(-1).result?j.crystals.at(-1).id+' ('+j.crystals.at(-1).frames.length+tr('회 평가)',' evaluations)'):!d&&j.trains.length>j.folds.length?tr('폴드 ','Fold ')+j.trains.at(-1).fold:'';
-  return `<section class="card route"><div class="line"><h3>${esc(taskInput(j))}</h3>
-   <button class="jump" data-samples="${ix(j)}">${tr('물질별 진단','Inspect materials')} ↗</button></div>
+  return `<section class="card route"><div class="line"><h3>${d?tr('WBM 평가 진행 상황','WBM evaluation progress'):esc(taskInput(j))}</h3>
+   <button class="jump" data-samples="${ix(j)}">${tr('물질별 분석','Materials')} ↗</button></div>
    <div class="trail">${text}</div>
-   <div class="stamp">${weightStamp(j,true)}${g?tr('&emsp;고정된 특징으로 별도 예측기를 학습한 결과입니다.','&emsp;A separate predictor was trained on fixed features.'):''}</div>
+   ${g?'<div class="stamp">'+tr('고정된 특징으로 별도 예측기를 학습한 결과입니다.','A separate predictor was trained on fixed features.')+'</div>':''}
    ${failed?'<div class="bad">'+esc([location,serverMessage(r.reason||j.error)||statusNames[r.status]].filter(Boolean).join('\u2003'))+'</div>':''}
    </section>`;
 }
@@ -62,8 +76,14 @@ function runFlow(){
   const bad=rows.filter(j=>['failed','invalid','partial','skipped'].includes(reportOf(j).status));
   const links=rows.map((j,i)=>{
     const r=reportOf(j);
-    const label=isDiscovery(j)?(stabilityComparisons(r)?tr('WBM 구조와 안정성','WBM structures and stability'):tr('WBM 구조 최적화','WBM structure relaxation')):taskName(j);
-    return `<button class="unit ${r.status}" data-job="${i}" title="${esc(taskInput(j))}"><span>${i+1}</span> ${esc(label)} <small>${statusNames[r.status]}</small></button>`;
+    const task=label=>`<button class="unit ${r.status}" data-job="${i}" title="${esc(taskInput(j))}">${esc(label)} <small>${esc(statusNames[r.status])}</small></button>`;
+    if(!isDiscovery(j))return task(taskName(j));
+    const skipped=ready(j)?!stabilityComparisons(r):
+      j.crystals.length>0&&j.crystals[0].energy_convention===null;
+    const label=tr('결정 안정성','Crystal stability');
+    const stability=skipped?`<span class="unit">${label} <small>${tr('미평가','Not evaluated')}</small></span>`:
+      `<button class="unit ${r.status}" data-samples="${i}">${label} <small>${esc(statusNames[r.status])}</small></button>`;
+    return task(tr('WBM 구조 최적화','WBM structure relaxation'))+stability;
   }).join('');
   return `<section class="card pathBlock"><div class="line"><div>
     <div class="stamp">${g?weightStamp(g,true):tr('과제를 선택하면 입력 데이터와 평가 과정, 결과를 볼 수 있습니다.','Select a task to see inputs, evaluation steps and results.')}</div></div>

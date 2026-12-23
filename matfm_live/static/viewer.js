@@ -33,10 +33,14 @@ function taskRunLabels(list,modelFor=modelName){
 }
 const pill = (s,cls='') => `<em class="pill ${cls}">${esc(s)}</em>`;
 const hullName = h => !Number.isFinite(h)?tr('미평가','Unscored'):h<=0?tr('안정','stable'):tr('불안정','unstable');
-let hullRule,wbmLabels;
+let hullRule,wbmLabels,structureUnavailableLabel,structureUnavailableNote;
 onLanguageChange(()=>{
   hullRule=tr('ΔE는 DFT 기준면(convex hull)과의 에너지 차이입니다. ΔE ≤ 0이면 안정, ΔE > 0이면 불안정으로 분류합니다.',
     'ΔE is the energy relative to the DFT convex hull. ΔE ≤ 0 means stable and ΔE > 0 means unstable.');
+  structureUnavailableLabel=tr('구조 비교 불가','Structure comparison unavailable');
+  structureUnavailableNote=tr(
+    '모델이 최적화한 구조와 DFT 구조의 원자 위치를 비교할 수 없어 구조 점수는 0점이에요. 안정성 판정과 힘 수렴 여부는 따로 평가해요.',
+    'The model and DFT structures could not be compared atom by atom, so the structure score is 0. Stability and force convergence are evaluated separately.');
   wbmLabels={
     tp:tr('DFT 판단: 안정, 모델 판단: 안정','DFT: stable, Model: stable'),
     tn:tr('DFT 판단: 불안정, 모델 판단: 불안정','DFT: unstable, Model: unstable'),
@@ -45,6 +49,10 @@ onLanguageChange(()=>{
     failed:tr('계산 실패','Calculation failed'),excluded:tr('이상치 제외','Outlier excluded'),unscored:tr('안정성 미평가','Stability unscored')
   };
 });
+// A valid RMSD can also yield zero. A failed calculation has its own diagnosis.
+function structureUnavailable(result){
+  return !result.failure&&result.rms==null;
+}
 function wbmOutcome(result){
   if(result?.failure)return 'failed';
   if(result?.excluded)return 'excluded';
@@ -83,7 +91,7 @@ const forceTolerance = task => Number(task.protocol?.fmax)||.05;
 const forceConverged = (task,fmax) => Number.isFinite(fmax)&&
   (task.protocol?fmax<forceTolerance(task):fmax<=forceTolerance(task));
 const jobs = new Map();
-let active, fetching=LIVE, offset=0, follow=LIVE, current=0, idx=0, metric='hull', dft=false;
+let active, fetching=LIVE, offset=0, follow=LIVE, current=0, idx=0, metric='hull', overlayMode=false;
 let viewer, timer, selectedFold=0, plot, resize, stageJob, query='', pinned=false;
 
 function absorb(events){
@@ -116,8 +124,8 @@ function progress(done,total,caption,label){
 function choose(k,position){
   stopPlay();
   active=[...jobs.values()][k];pinned=true;follow=position==null&&fetching&&!active.summary;
-  current=position??0;idx=position==null?0:Math.max(0,material().frames.length-1);
-  selectedFold=0;query='';mbFilter='';metric='hull';dft=false;
+  current=position??0;idx=Math.max(0,(material()?.frames.length||1)-1);
+  selectedFold=0;query='';mbFilter='';metric='hull';overlayMode=false;
   crystalPage=Math.floor(current/crystalPageSize);
   historyEnd=null;
   stageJob=null;showCount=40;showView('detail');
@@ -138,7 +146,7 @@ function renderDetail(){
       wbmScopeText(j)+' '+number(t.total)+'개를 FIRE로 최적화합니다. 구조당 최대 '+number(t.steps)+'스텝까지 진행하며 힘 수렴 기준은 '+forceTolerance(t)+'&nbsp;eV/Å입니다. 초기 구조도 평가 횟수에 포함합니다. ',
       `${wbmScopeText(j)} · ${number(t.total)} ${t.total===1?'structure':'structures'}. FIRE runs for up to ${number(t.steps)} steps per structure with a force threshold of ${forceTolerance(t)}&nbsp;eV/Å. The evaluation count includes the initial structure. `):
     tr('WBM 산화물 96개 중 선택한 개수만큼 순서대로 평가합니다. 처음 세 물질은 서로 다른 예측 결과를 비교할 수 있도록 골랐습니다. 이 예제의 점수는 공식 순위에 사용할 수 없습니다. ','The selected materials are evaluated in order from a set of 96 WBM oxides. The first three illustrate different outcomes. Scores from this example do not qualify for the official leaderboard. '))+
-    esc(hullRule)+tr(' F1은 DFT와 모델의 안정성 판정을 비교합니다. RMSD AUC는 DFT 최적화 구조와 모델이 얻은 구조의 일치도를 나타냅니다. 힘 수렴은 최종 최대 힘으로 따로 판단합니다.</p><p>원자 크기는 실제 비율과 다릅니다. 선은 같은 셀에서 1.2–2.75&nbsp;Å 떨어진 금속 원자와 산소 원자를 잇습니다. DFT 구조는 별도 셀에 표시합니다.',' F1 compares DFT and model stability decisions. RMSD AUC measures agreement between DFT and model relaxations. The final maximum force determines force convergence independently.</p><p>Atom sizes are illustrative. Lines connect metal and oxygen atoms 1.2–2.75&nbsp;Å apart in the same cell. The DFT structure appears in its own cell.'):
+    esc(hullRule)+tr(' F1은 DFT와 모델의 안정성 판정을 비교합니다. RMSD AUC는 DFT 최적화 구조와 모델이 얻은 구조의 일치도를 나타냅니다. 힘 수렴은 최종 최대 힘으로 따로 판단합니다.</p><p>원자 크기는 실제 비율과 다릅니다. 선은 같은 셀에서 1.2–2.75&nbsp;Å 떨어진 금속 원자와 산소 원자를 잇습니다. 나란히 볼 때는 두 구조의 셀 크기를 유지합니다. 최종 구조를 겹칠 때는 두 셀의 변 길이와 각도를 평균해 원자 위치를 비교합니다.',' F1 compares DFT and model stability decisions. RMSD AUC measures agreement between DFT and model relaxations. The final maximum force determines force convergence independently.</p><p>Atom sizes are illustrative. Lines connect metal and oxygen atoms 1.2–2.75&nbsp;Å apart in the same cell. Side by side, each cell retains its dimensions. The final overlay compares atomic positions using the mean cell lengths and angles.'):
     tr('Matbench v0.1의 공식 분할에 따라 폴드마다 모델을 새로 학습하고 각 테스트 시료를 한 번씩 예측합니다. 최종 점수는 5개 폴드 점수의 평균입니다. 분류 과제에서는 모델이 예측한 확률로 ROC AUC를 계산합니다. 테스트 결과를 학습에 다시 사용하지 마세요.','Each official Matbench v0.1 fold uses a newly trained predictor. Each test sample gets one prediction. The final score averages all five folds. ROC AUC uses predicted probabilities for classification. Keep test results out of training.');
   const credit=disc?tr('WBM 데이터 출처','WBM source')+'&emsp;J. Riebesell, Matbench Discovery data (doi.org/10.6084/m9.figshare.22715158.v42). CC BY 4.0 (creativecommons.org/licenses/by/4.0/)':
     tr('Matbench 데이터 출처','Matbench source')+'&emsp;Dunn et al. (2020), doi.org/10.1038/s41524-020-00406-3'+(t.data_sha256?'<br>Data SHA-256 '+esc(t.data_sha256):'');
@@ -206,15 +214,33 @@ const crystalPageSize=30;
 let crystalPage=0;
 function initCrystal(){
   $('content').innerHTML=`<div class="grid" id="crystalGrid">
-   <div class="card dark">
+   <div class="card dark" id="structureViewer">
     <div class="line top"><div><h2 id="formula"></h2><p class="mono" id="ident"></p></div>
-     <div class="seg"><button id="mlip">${tr('예측 경로','Model trajectory')}</button><button id="dft">${tr('DFT 구조','DFT structure')}</button></div></div>
-    <div class="stage"><canvas aria-label="${tr('원자 좌표와 단위 셀, 드래그로 회전','Atomic positions and unit cell. Drag to rotate.')}" id="crystal"></canvas><button id="reset" class="reset" title="${tr('시점 초기화','Reset view')}">↺</button></div>
+     <div class="seg" id="viewModes" hidden>
+      <button id="sideBySide">${tr('나란히 보기','Side by side')}</button>
+      <button id="overlayFinal">${tr('최종 구조 겹치기','Overlay final structures')}</button>
+     </div>
+    </div>
+    <div class="structurePair">
+     <div><b id="modelCaption"></b><div class="stage"><canvas aria-labelledby="modelCaption" id="crystal"></canvas></div></div>
+     <div id="dftPane" hidden><b id="dftCaption">${tr('DFT 최종 구조 · 고정','Final DFT structure · fixed')}</b>
+      <div class="stage"><canvas aria-labelledby="dftCaption" id="dftCrystal"></canvas></div></div>
+     <button id="reset" class="reset" title="${tr('시점 초기화','Reset view')}">↺</button>
+    </div>
     <div id="legend" class="legend"></div>
+    <p id="pairNote" hidden></p>
     <div class="playbar"><button id="play" aria-label="${tr('경로 재생 또는 멈춤','Play or pause trajectory')}">▶</button><button id="prev" class="step" title="${tr('이전 평가','Previous evaluation')}">‹</button>
-    <input id="slider" type="range" min="0" step="1" aria-label="${tr('평가 시점','Evaluation step')}"><button id="next" class="step" title="${tr('다음 평가','Next evaluation')}">›</button><span id="stepnum"></span></div>
+    <input id="slider" type="range" min="0" step="1" aria-label="${tr('모델 최적화 단계','Model relaxation step')}"><button id="next" class="step" title="${tr('다음 평가','Next evaluation')}">›</button><span id="stepnum"></span></div>
    </div>
-   <div class="card pad">
+   <div class="card pad" id="geometryPanel" hidden>
+    <h2>${tr('최종 구조와 DFT 비교','Final structure vs. DFT')}</h2>
+    <div id="geometryScore"></div>
+    <div id="atomSection" hidden>
+     <div class="line"><h3>${tr('원자별 위치 차이','Atomic displacements')}</h3><small>${tr('평균 셀 기준 · 원자를 눌러 위치 확인','Mean cell · Select an atom to locate it')}</small></div>
+     <div id="atomRows"></div>
+    </div>
+   </div>
+   <div class="card pad" id="trajectoryPanel">
     <div class="line"><h2>${tr('최적화 경로','Relaxation path')}</h2><div class="seg" id="metrics"><button data-m="hull">${tr('모델 ΔE','Model ΔE')}</button><button data-m="fmax">${tr('최대 힘','Max force')}</button><button data-m="energy">${tr('원자당 에너지','Energy per atom')}</button></div></div>
     <div class="stat" id="readout"></div>
     <div class="chart"><canvas id="trace" aria-label="${tr('선 그래프를 클릭해 해당 평가로 이동','Select a point to jump to its evaluation')}"></canvas></div>
@@ -244,21 +270,33 @@ function initCrystal(){
     if(!row)return;
     const i=+row.dataset.i,point=active.crystals[i];
     if(!point.frames.length&&!point.result)return;
-    stopPlay();current=i;idx=Math.max(0,point.frames.length-1);dft=false;follow=false;
+    stopPlay();current=i;idx=Math.max(0,point.frames.length-1);overlayMode=false;follow=false;
     viewer.reset();drawCrystals();
     $('content').scrollIntoView({block:'start'});
   };
   $('materials').onkeydown=e=>{if(e.key==='Enter')e.target.closest('tr[data-i]')?.click()};
-  viewer=crystalViewer($('crystal'));
-  $('reset').onclick=()=>viewer.reset();
-  $('dft').onclick=()=>{stopPlay();dft=true;follow=false;refreshFrame()};
-  $('mlip').onclick=()=>{dft=false;refreshFrame()};
+  const camera={},model=crystalViewer($('crystal'),camera),reference=crystalViewer($('dftCrystal'),camera);
+  viewer={model,reference,reset:model.reset,destroy(){model.destroy();reference.destroy()}};
+  $('reset').onclick=viewer.reset;
+  $('sideBySide').onclick=()=>{overlayMode=false;refreshFrame()};
+  $('overlayFinal').onclick=()=>{
+    stopPlay();follow=false;overlayMode=true;idx=material().frames.length-1;refreshFrame();
+  };
+  $('atomRows').onclick=e=>{
+    const button=e.target.closest('button[data-atom]');
+    if(!button)return;
+    const pair=geometryFor(material());
+    if(!pair)return;
+    pair.highlight=+button.dataset.atom;
+    stopPlay();follow=false;idx=material().frames.length-1;refreshFrame();
+    $('structureViewer').scrollIntoView({block:'nearest'});
+  };
   $('slider').oninput=e=>seek(+e.target.value);
   $('prev').onclick=()=>seek(idx-1);
   $('next').onclick=()=>seek(idx+1);
   $('play').onclick=()=>{
     if(timer){stopPlay();return}
-    follow=false;dft=false;
+    follow=false;overlayMode=false;
     if(idx>=material().frames.length-1) idx=0;
     $('play').textContent='Ⅱ';refreshFrame();
     timer=setInterval(()=>{
@@ -275,7 +313,7 @@ function initCrystal(){
 function stopPlay(){clearInterval(timer);timer=null;if($('play'))$('play').textContent='▶'}
 function material(){return active.crystals[current]}
 function seek(i){
-  stopPlay(); follow=false; dft=false;
+  stopPlay(); follow=false; overlayMode=false;
   idx=Math.min(Math.max(i,0),material().frames.length-1);
   refreshFrame();
 }
@@ -326,7 +364,11 @@ function drawCrystals(){
         notes.push(tr('채점 시 형성 에너지를 반올림해 마지막 프레임과 최종 판정이 다릅니다.','Rounding the formation energy during scoring changed the decision from the last frame.'));
     }
     if(r.converged!=null)notes.push(r.converged?tr('최종 힘 기준 충족','Final force threshold met'):tr('최종 힘 기준 미충족','Final force threshold missed'));
-    if(!r.failure&&r.rms==null)notes.push(tr('DFT 구조 매칭 실패','Could not match the DFT structure'));
+    if((!c.frames.length||!r.reference)&&!r.failure&&Number.isFinite(r.rms)){
+      notes.push(tr('정규화 RMSD ','Normalized RMSD ')+fixed(r.rms,4)+
+        tr(' (0에 가까울수록 DFT 구조와 비슷해요)',' (closer to 0 means closer to the DFT structure)'));
+    }
+    if((!c.frames.length||!r.reference)&&structureUnavailable(r))notes.push(`<div><b>${structureUnavailableLabel}</b>　${structureUnavailableNote}</div>`);
     $('crystalNote').innerHTML=notes.join('　')+(r.failure?(r.issue?diagnosticCard(r.issue,tr('계산 실패','Calculation failed'),serverMessage(r.failure)):' '+esc(serverMessage(r.failure))):'');
   }
   if(!c.frames.length){
@@ -342,21 +384,105 @@ function drawCrystals(){
        </div>${r.failure?'':'<p class="muted">'+note+'</p>'}`;
     return;
   }
-  $('formula').textContent=sub(c.name); $('ident').textContent=c.id;
-  $('legend').innerHTML=[...new Set(c.symbols)].map(sym=>`<span><i style="background:${crystalViewer.color(sym)}"></i>${esc(sym)}</span>`).join('')+`<span class="hint">${tr('드래그로 회전','Drag to rotate')}</span>`;
+  $('formula').innerHTML=sub(c.name); $('ident').textContent=c.id;
+  showGeometry(c);
   refreshFrame();
 }
+// Only the model has a trajectory. Recover a correspondence once per final
+// snapshot and never pair raw atom indices when the alignment is uncertain.
+const geometryCache=new WeakMap();
+function geometryFor(c){
+  const r=c.result;
+  if(!r?.reference||r.failure||!Number.isFinite(r.rms))return null;
+  if(!geometryCache.has(r)){
+    const pair=alignCrystal(c.frames.at(-1),c.symbols,r.reference,r.rms);
+    if(pair){
+      pair.order=pair.distances.map((_,i)=>i).sort((i,j)=>pair.distances[j]-pair.distances[i]);
+      pair.highlight=pair.order[0];
+      pair.side={frames:c.frames,symbols:c.symbols,result:{reference:pair.rawReference}};
+      pair.overlay={frames:[pair.frame,pair.reference],symbols:c.symbols,result:{}};
+    }
+    geometryCache.set(r,pair);
+  }
+  return geometryCache.get(r);
+}
+function volumePerAtom({cell:[a,b,c],xyz}){
+  return Math.abs(a[0]*(b[1]*c[2]-b[2]*c[1])+a[1]*(b[2]*c[0]-b[0]*c[2])+a[2]*(b[0]*c[1]-b[1]*c[0]))/xyz.length;
+}
+function showGeometry(c){
+  const r=c.result,ref=r?.reference;
+  $('geometryPanel').hidden=!ref||!!r.failure;
+  if($('geometryPanel').hidden)return;
+  const pair=geometryFor(c);
+  // A running job may refresh this view while an earlier crystal is selected.
+  if(viewer.result===r)return;
+  viewer.result=r;
+  const model=volumePerAtom(c.frames.at(-1)),dft=volumePerAtom(ref);
+  const volume=Number.isFinite(model)&&Number.isFinite(dft)&&dft>0?
+    `<div class="cellSize"><b>${tr('원자당 부피','Volume per atom')}</b>
+      <span>${tr('모델','Model')} ${fixed(model,2)} · DFT ${fixed(dft,2)} Å³</span><b>${signed((model/dft-1)*100)}%</b></div>`:'';
+  const caption=!Number.isFinite(r.rms)?structureUnavailableNote:r.rms>=.05?
+    tr('정규화 RMSD가 0.05 이상이면 원자 위치 차이가 커서 구조 점수는 0점이에요.',
+       'A normalized RMSD of 0.05 or more gives a structure score of zero.'):
+    tr('DFT와 원자 위치가 비슷할수록 구조 점수는 1에, 정규화 RMSD는 0에 가까워져요.',
+       'Closer atomic positions give a score nearer 1 and a normalized RMSD nearer 0.');
+  const rms=Number.isFinite(r.rms)&&r.rms>0&&r.rms<.001?r.rms.toPrecision(4):fixed(r.rms,4);
+  $('geometryScore').innerHTML=`<div class="stat"><span>${tr('구조 점수','Structure score')}</span><b>${fixed(r.auc,4)}</b><span>/ 1</span>
+    <small>${Number.isFinite(r.rms)?tr('정규화 RMSD ','Normalized RMSD ')+rms:pill(structureUnavailableLabel,'warn')}</small></div>
+    <p class="muted">${caption}</p>${volume}`;
+  $('atomSection').hidden=!pair;
+  $('atomRows').innerHTML=pair?pair.order.map(i=>{
+    const d=pair.distances[i];
+    return `<button data-atom="${i}"><b>${esc(c.symbols[i])} #${i+1}</b>
+      <span>${d>0&&d<.0005?'&lt;0.001':fixed(d,3)} Å</span></button>`;
+  }).join(''):'';
+  $('atomRows').scrollTop=0;
+}
+function drawPair(c,f){
+  const pair=geometryFor(c),ref=pair?.rawReference||c.result?.reference;
+  if(!pair||f!==c.frames.at(-1))overlayMode=false;
+  const dual=!!ref&&!overlayMode;
+  $('viewModes').hidden=!pair;
+  $('dftPane').hidden=!dual;
+  for(const [id,on] of [['sideBySide',!overlayMode],['overlayFinal',overlayMode]]){
+    $(id).className=on?'active':'';
+    $(id).setAttribute('aria-pressed',String(on));
+  }
+  $('modelCaption').textContent=overlayMode?tr('모델 최종 구조와 DFT · 평균 셀','Final model and DFT · mean cell'):
+    tr('모델 · '+f.step+'회차','Model · step '+f.step);
+  const legend=[...new Set(c.symbols)].map(sym=>`<span><i style="background:${crystalViewer.color(sym)}"></i>${esc(sym)}</span>`);
+  if(overlayMode){
+    viewer.model.draw(pair.frame,c.symbols,pair.overlay,{xyz:pair.reference.xyz,highlight:pair.highlight});
+    legend.unshift('<span>'+tr('모델 원자','Model atoms')+'</span>');
+    legend.push('<span class="dftRing">DFT</span>');
+  }else{
+    const selection=pair?{highlight:pair.highlight}:null;
+    viewer.model.draw(f,c.symbols,pair?.side||c,selection);
+    if(dual)viewer.reference.draw(ref,ref.symbols,pair?.side||c,selection);
+  }
+  if(pair){
+    const i=pair.highlight;
+    const detail=i===pair.order[0]&&pair.distances[i]>.0005?tr('최종 위치 차이가 가장 큰 원자','Largest final displacement'):tr('선택한 원자','Selected atom');
+    legend.push(`<span class="selectedRing">${detail} · ${esc(c.symbols[i])} #${i+1}</span>`);
+    for(const button of $('atomRows').children)button.setAttribute('aria-pressed',String(+button.dataset.atom===i));
+  }
+  legend.push('<span class="hint">'+(dual?tr('같은 배율 · 어느 쪽을 드래그해도 함께 회전해요','Same scale · Drag either view to rotate both'):
+    !c.result&&fetching?tr('이 물질의 계산이 끝나면 DFT 구조가 함께 표시돼요','DFT appears when this material finishes'):
+    tr('드래그로 회전','Drag to rotate'))+'</span>');
+  $('legend').innerHTML=legend.join('');
+  $('pairNote').hidden=!(dual&&!pair);
+  if(dual&&!pair)$('pairNote').textContent=tr(
+    '원자 대응을 확인할 수 없어 원래 방향으로 표시해요. 두 화면의 같은 위치에 있는 원자가 서로 다를 수 있어요.',
+    'Atom pairing could not be verified. Original orientations are shown, so positions may not correspond.');
+}
+
 function refreshFrame(){
   const c=material(),f=c.frames[idx],r=c.result;
   if(!f)return;
   $('follow').hidden=!fetching||follow;
-  if(dft&&!r?.reference)dft=false;
-  $('mlip').className=dft?'':'active';
-  $('dft').className=dft?'active':'';
-  $('dft').disabled=!r?.reference;
-  viewer.draw(dft?r.reference:f,dft?r.reference.symbols:c.symbols);
+  drawPair(c,f);
   $('slider').max=c.frames.length-1;$('slider').value=idx;
-  $('stepnum').textContent=dft?'DFT':`${f.step} / ${r?c.frames.length:frameBudget(active.task)}`;
+  $('stepnum').textContent=`${f.step} / ${r?c.frames.length:frameBudget(active.task)}`;
   $('prev').disabled=idx===0;$('next').disabled=idx===c.frames.length-1;
   if(f.hull==null&&metric==='hull')metric='energy';
   for(const el of $('metrics').children){
@@ -401,7 +527,6 @@ function refreshFrame(){
     const delta=`<b>${signed(1000*(f.energy-c.frames[0].energy))}&nbsp;meV/atom</b>`;
     note=tr(`초기 구조 대비 모델의 에너지 변화는 ${delta}입니다. ${hint}`,`The model energy changed by ${delta} from the initial structure. ${hint}`);
   }
-  if(dft)note=tr('<b>3D 화면은 DFT로 최적화한 구조입니다.</b> 그래프는 모델의 최적화 경로입니다. 점을 선택하면 해당 단계의 모델 구조를 볼 수 있습니다.','<b>The 3D view shows the DFT-relaxed structure.</b> The plot shows the model relaxation path. Select a point to see the corresponding model structure.');
   $('insight').innerHTML=note;
   if($('jump'))$('jump').onclick=()=>seek(metric==='hull'?flip:at);
   drawLine();
@@ -739,4 +864,4 @@ $('log').onclick=e=>{
   } else if(ev.type==='fold')pickFold(ev.fold);
   $('content').scrollIntoView({block:'start',behavior:'smooth'});
 };
-$('follow').onclick=()=>{stopPlay();follow=true;dft=false;render()};
+$('follow').onclick=()=>{stopPlay();follow=true;overlayMode=false;render()};

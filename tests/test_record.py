@@ -32,6 +32,8 @@ class TestRecord(unittest.TestCase):
             self.assertNotIn(bad_label, html)
             self.assertNotIn('%%EVENTS%%', html)
             self.assertNotIn('%%crystal.js%%', html)
+            self.assertNotIn('%%alignment.js%%', html)
+            self.assertIn('function alignCrystal(', html)
             self.assertIn('const LIVE=false;', html)
             with (p / 'matbench.jsonl').open('a') as fp:
                 fp.write('{"partial":')

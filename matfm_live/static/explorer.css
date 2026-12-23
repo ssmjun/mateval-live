@@ -34,6 +34,8 @@
 #mxScore small{margin-left:14px}
 #mxScore:empty,.mxPager[hidden]{display:none}
 #explorer .section{flex-wrap:wrap}
+#mxStructureNote{flex:1 0 100%;font-size:13px;color:var(--low);line-height:1.6;overflow-wrap:anywhere}
+#mxStructureNote b{color:var(--ink)}
 #explorer .baseNote p{margin-top:8px}
 #mxScroll td:first-child,#mxScroll th:first-child{padding-left:22px}
 #mxScroll :is(td,th):is(:nth-child(2),:nth-child(6)){text-align:left}
@@ -80,3 +82,41 @@
   #crystalFinal .discoNums{grid-template-columns:1fr 1fr}
 }
 @media print{#explorer{display:none!important}}
+
+/* The two canvases use equal dimensions as well as a shared scale and camera. */
+#crystalGrid:has(#geometryPanel:not([hidden])) #structureViewer{grid-column:1/-1}
+#structureViewer .top,#geometryPanel .line,#trajectoryPanel .line{flex-wrap:wrap}
+#formula{overflow-wrap:anywhere}
+.structurePair{position:relative;display:flex;flex:1;margin:16px 0 0}
+.structurePair>div{display:flex;flex-direction:column;flex:1 1 0;min-width:0}
+.structurePair b{color:#80efd5;text-align:center;font-size:13px;line-height:1.5;min-height:26px}
+.structurePair .stage{min-height:clamp(230px,25vw,324px)}
+#dftPane{box-shadow:-1px 0 #ffffff25}
+#dftCaption{color:#95dceb}
+.structurePair .reset{position:absolute;right:16px;bottom:5px;color:#dceffe;background:#273a4f;border-radius:8px;width:32px;height:32px;font-size:20px}
+#structureViewer .legend{align-items:center}
+#structureViewer .legend span{display:inline-flex;align-items:center}
+#structureViewer .hint{color:#b9cde0}
+.selectedRing:before,.dftRing:before{content:"";border-radius:50%;border:2px solid #ffb14a;width:9px;height:9px;margin-right:6px}
+.dftRing:before{border-color:#57e8ff}
+#pairNote{color:#ffd29d;line-height:1.6;font-size:13px;padding:0 24px 12px}
+#geometryScore .stat{margin:10px 0 5px}
+#geometryScore small{font-size:13px}
+#geometryScore .muted{font-size:13px}
+.cellSize{border-block:1px solid var(--line);padding:12px 0;margin:14px 0;display:flex;gap:7px 14px;flex-wrap:wrap;font-size:13px}
+.cellSize span{color:var(--low);margin-left:auto}
+#atomRows{margin-top:8px;max-height:149px;overflow-y:auto;display:grid;gap:3px;padding:3px}
+#atomRows button{display:flex;justify-content:space-between;border-radius:7px;color:var(--ink);padding:8px 10px;text-align:left;font-size:13px}
+#atomRows button:hover{background:var(--bg)}
+#atomRows [aria-pressed=true]{background:var(--tint);color:var(--green);outline:1px solid currentColor}
+#atomRows [aria-pressed=true]:focus-visible{outline:3px solid #389cea}
+@media (max-width:650px){
+  .structurePair .stage{margin:0;min-height:clamp(176px,47vw,254px)}
+  .structurePair b{font-size:12px;padding:0 3px;min-height:38px;text-wrap:balance}
+  .structurePair .reset{right:5px;bottom:0}
+  #pairNote{padding:0 16px 12px}
+  #structureViewer .legend .hint{width:100%;margin-left:0}
+  #structureViewer .seg button{white-space:normal;line-height:1.4}
+  .cellSize span{margin-left:0}
+  .cellSize b:first-child{width:100%}
+}

@@ -193,7 +193,11 @@ button.btn:disabled,.seg button:disabled,.folds button:disabled,#downloadMenu bu
 
 /* The WBM summary is also the entry point to the two error groups. */
 #home .disco{padding:24px 28px 0;border-radius:19px}
-#home .disco:has(>p:last-child){padding-bottom:22px}
+#home .pendingDisco{padding-bottom:24px}
+.structureMetric{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;margin:18px 0;padding-top:16px;border-top:1px solid var(--line);font-size:13px;line-height:1.55}
+.structureMetric strong{font-size:21px;line-height:1.2}
+.structureMetric>span{color:var(--low);overflow-wrap:anywhere}
+.structureMetric:last-child{margin-bottom:0}
 #home .discoHead h2{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:19px}
 #home .discoHead .pill{margin:0;font-size:12px;background:#f1f4f7;color:#34495c;padding:5px 10px;white-space:normal;line-height:1.5}
 .openStructure,.boardOpen{font-size:13px;font-weight:650;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;padding:6px 0}
@@ -331,7 +335,7 @@ button.btn:disabled,.seg button:disabled,.folds button:disabled,#downloadMenu bu
  .quickRanks{grid-template-columns:repeat(2,1fr)}
  .quickRanks>*{font-size:12px;gap:6px}
  .quickRanks b{font-size:13px}
- #home .disco{padding:18px 16px 0}#home .discoHead{display:flex;align-items:flex-start;flex-wrap:nowrap}
+ #home .disco{padding:18px 16px 0}#home .pendingDisco{padding-bottom:18px}#home .discoHead{display:flex;align-items:flex-start;flex-wrap:nowrap}
  #home .discoHead h2{font-size:17px;gap:5px 9px}
  #home .discoHead .pill{font-size:11px;padding:3px 6px}
  .wbmTop{gap:30px}.wbmRank small{font-size:16px}.wbmTop>div>span{font-size:13px}
