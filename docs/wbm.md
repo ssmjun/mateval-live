@@ -1,12 +1,9 @@
 # Evaluate WBM in Matbench Discovery
 
-Under **Run experiment**, enable **Matbench Discovery**. For a quick first run, reduce the **Oxide example** to **3 materials** and click **Start evaluation**.
+Under **Run experiment**, enable **Matbench Discovery** and enter a count under **Materials**. The default is 96. For a first run, enter 3 and click **Start evaluation**.
 
-| WBM scope | Materials | Purpose | Ranking |
-|---|---:|---|---|
-| Oxide example | 1–96 | Inspect 3D trajectories for the built-in oxides | Sample ranking |
-| Custom sample | 1–256,962 | Sample without replacement using seed 42 and evaluate in WBM order | Sample ranking |
-| Full | 256,963 | Score the full dataset and the 215,488 unique prototypes | Per metric |
+- For **1–256,962 materials**, Studio samples without replacement using seed 42 and evaluates in WBM order. The same count gives you the same materials each time.
+- Click **256,963 (Full dataset)** or enter 256963 to score the full dataset and the 215,488 unique prototypes separately.
 
 ## Read the WBM MAE
 
@@ -14,7 +11,7 @@ Under **Results → Matbench Discovery**, check the material count and the perce
 
 - The default targets are **50 → 30 → 20 meV/atom**. Studio uses the unrounded MAE to check which targets you met and how far you are from the next one. To use a single custom target, enter an MAE under **Results → Results analysis → Goals** and click **Save**.
 - Studio excludes missing values and outliers and shows the valid prediction count. It leaves MAE blank when energy references are incompatible.
-- The oxide example includes cases chosen because the model and DFT disagree on stability. A random sample of the same size may give different results.
+- The HTML demo uses 96 oxides chosen to include disagreements between DFT and the model. Entering 96 in Studio gives you a different sample.
 
 <details>
 <summary>What happens when I reach the default target of 20 meV/atom?</summary>
@@ -30,7 +27,7 @@ Studio compares your result with the lowest MAE among public models available on
 
 Under **Discovery tasks**, select **WBM only (2 tasks)** to evaluate **crystal stability** and **structure relaxation**. Studio compares the model-relaxed structure with DFT and reports force convergence separately. When energy references match, it also shows stability decisions and energy errors.
 
-For a small run of all five tasks, pair **All tasks (5)** with **Oxide example**. Choosing a custom sample reduces only the number of WBM materials.
+With **All tasks (5)**, the three additional tasks use their full datasets regardless of the WBM count.
 
 Enable **Measure MD speed** to time a single step of atomic motion. This compares a 10-atom Yb₂CrSbO₆ cell with an 80-atom cell made by repeating it 2×2×2 times.
 
@@ -39,7 +36,7 @@ Enable **Measure MD speed** to time a single step of atomic motion. This compare
 Run one command in your installed environment. The full WBM example requires a CUDA device and a GPU build of PyTorch.
 
 ```bash
-# Built-in example
+# Built-in oxide example
 python -m matfm_live run --model chgnet --wbm-scope preview --limit 3 --steps 80 --device cpu
 
 # WBM sample
@@ -49,7 +46,7 @@ python -m matfm_live run --model chgnet --wbm-scope sample --limit 3 --device cp
 python -m matfm_live run --model chgnet --wbm-scope full --device cuda --headless --out runs/wbm-full
 ```
 
-Even a custom sample requires the WBM download on first use. The default cache is `~/.cache/matfm_live/wbm`. Set `MATFM_CACHE` to a disk with enough space and point `--out` to a new run folder. Full runs take time because structures are processed in sequence.
+Both sample and full runs download WBM data on first use. The default cache is `~/.cache/matfm_live/wbm`. Set `MATFM_CACHE` to a disk with enough space and point `--out` to a new run folder. Full runs take time because structures are processed in sequence.
 
 ## Compare model predictions with DFT
 
@@ -108,7 +105,8 @@ Janosh Riebesell, [Matbench Discovery – Data Files](https://doi.org/10.6084/m9
 <details>
 <summary>Source data, oxide selection and papers</summary>
 
-- We use the initial structures, DFT structures, MP elemental references and November 19, 2026 WBM targets from the [official data catalog][data]. When the original source is unavailable or an alternate file is cached, we use [verified alternatives](../matfm_live/wbm_data.py). These include initial structures in JSONL and formation energies and hull distances from the [official parity data][parity] matched to the IDs, compositions and unique prototype information in the 2023 data. A failed hash check stops the run.
+- We use the initial structures, DFT structures, MP elemental references and November 19, 2026 WBM targets from the [official data catalog][data]. [Alternative sources](../matfm_live/wbm_data.py) include initial structures in JSONL and formation energies and hull distances from the [official parity data][parity] matched to the IDs, compositions and unique prototype information in the 2023 data.
+- If the download is empty or interrupted, Studio tries another URL for the same file. A checksum mismatch in a downloaded or cached file stops the evaluation.
 - The [oxide example](example.md) includes 96 materials with 6–14 atoms and sixfold oxygen coordination. We changed the order, coordinate notation and file format and added elemental energy and hull references. We selected the first three cases after inspecting results. For 96 materials and 80 evaluations each, including the initial evaluation, [CHGNet](https://doi.org/10.1038/s42256-023-00716-3) 0.3.0 recorded F1 0.8000, MAE 32.528 meV/atom and RMSD AUC 0.60068. These values cannot establish a full WBM rank.
 - Related papers include [Matbench Discovery](https://doi.org/10.1038/s42256-025-01055-1), [WBM](https://doi.org/10.1038/s41524-020-00481-6) and the [Materials Project](https://doi.org/10.1063/1.4812323).
 

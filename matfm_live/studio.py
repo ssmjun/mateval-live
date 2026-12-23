@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import re
 import secrets
+import signal
 import stat
 import subprocess
 import sys
@@ -228,6 +229,7 @@ class Studio:
         self.import_lock = threading.Lock()
         self.comparison_lock = threading.Lock()
         self.active = self.process = self.watcher = None
+        self.stopping = False
         self.history = {}
         self.cache = {}
         self.closed = False
@@ -257,6 +259,8 @@ class Studio:
                 and "/" not in name and "\\" not in name):
             name = None
         item = dict(id=run_id, model=model, status=row["status"], checkpoint=name)
+        if run_id == self.active and self.stopping:
+            item["stopping"] = True
         elapsed = row.get("elapsed")
         if run_id == self.active:
             elapsed = round(time.monotonic()-self.started, 3)
@@ -459,12 +463,44 @@ class Studio:
             self.watcher.start()
             return run_id
 
+    def stop_run(self, req):
+        """Interrupt exactly the selected worker. The watcher owns finalization."""
+        _check(type(req) is dict and set(req) == {"id"} and type(req["id"]) is str
+               and req["id"].isascii() and _RUN.fullmatch(req["id"]), "실행 ID를 확인하세요.")
+        run_id = req["id"]
+        with self.lock:
+            proc = self.process
+            _check(not self.closed and run_id == self.active and proc is not None,
+                   "현재 진행 중인 평가만 중지할 수 있습니다.")
+            if self.stopping:
+                return {"id": run_id}
+            _check(proc.poll() is None, "이미 종료된 평가입니다.")
+            # The CLI handles Ctrl+C by closing writers and saving a partial report.
+            if os.name == "posix":
+                proc.send_signal(signal.SIGINT)
+            else:
+                proc.terminate()
+            self.stopping = True
+            threading.Thread(target=self._ensure_stopped, args=(proc, self.watcher),
+                             daemon=True).start()
+            return {"id": run_id}
+
+    def _ensure_stopped(self, proc, watcher):
+        # A native calculator may not yield to Python's interrupt handler.
+        # Never wait under the polling lock or signal a subsequent worker.
+        for timeout, action in ((5, proc.terminate), (2, proc.kill)):
+            watcher.join(timeout)
+            with self.lock:
+                if self.process is not proc or proc.poll() is not None:
+                    return
+                action()
+
     def _watch(self, run_id, proc, scratch):
         code = proc.wait()
         if scratch:
             scratch.cleanup()
         with self.lock:
-            status = "interrupted" if self.closed and code else ("complete" if code == 0 else "failed")
+            status = "interrupted" if (self.closed or self.stopping) and code else ("complete" if code == 0 else "failed")
             if status == "failed" and self.history[run_id].get("discovery_tasks") == "all":
                 scores = _json(self.root / run_id / "scores.json") or {}
                 extended = _json(self.root / run_id / "discovery-tasks.json") or {}
@@ -473,6 +509,7 @@ class Studio:
                     status = "partial"
             self.history[run_id].update(status=status, elapsed=round(time.monotonic()-self.started, 3))
             self.active = self.process = None
+            self.stopping = False
             self._save(run_id)
 
     def events(self, run_id, after, *, all_checks=False):
@@ -532,6 +569,8 @@ class Studio:
                           more=more, total_events=len(log.events), done=done and not more, elapsed=elapsed, upgraded=upgraded,
                           status=rec["status"], extra=extra,
                           report_available=done and (run / "report.html").is_file())
+            if run_id == self.active and self.stopping:
+                result["stopping"] = True
             if rec["status"] in ("failed", "interrupted"):
                 result["error"] = "실행이 중단되었거나 일부 과제가 실패했습니다. 로컬 터미널의 기록을 확인하세요."
             return result
@@ -611,7 +650,7 @@ def serve(root, registry=None, port=0, checkpoints=Path("checkpoints"), *,
                         or self.headers.get("Content-Encoding") is not None
                         or self.headers.get("Transfer-Encoding") is not None
                         or len(self.headers.get_all("Content-Length", [])) != 1
-                        or (not upload and (endpoint not in ("run", "list-checkpoints", "import-checkpoint", "delete-run", "compare")
+                        or (not upload and (endpoint not in ("run", "stop-run", "list-checkpoints", "import-checkpoint", "delete-run", "compare")
                                             or path.query))):
                     return self.send_data(403, {"error": "Forbidden"})
                 length = self.headers.get("Content-Length", "0")
@@ -629,6 +668,8 @@ def serve(root, registry=None, port=0, checkpoints=Path("checkpoints"), *,
                     return self.send_data(200, studio.add_checkpoint(req))
                 if endpoint == "delete-run":
                     return self.send_data(200, studio.delete_run(req))
+                if endpoint == "stop-run":
+                    return self.send_data(200, studio.stop_run(req))
                 if endpoint == "compare":
                     return self.send_data(200, studio.compare(req))
                 return self.send_data(200, {"id": studio.start(req)})

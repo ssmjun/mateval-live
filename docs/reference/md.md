@@ -6,7 +6,7 @@ Molecular dynamics (MD) uses forces on atoms to update their motion one step at 
 
 ## Run the benchmark
 
-1. Under **Run experiment → Benchmarks**, enable **Matbench Discovery**. For a quick test, choose **WBM scope → Oxide example**.
+1. Under **Run experiment → Benchmarks**, enable **Matbench Discovery**. To minimize WBM calculations, enter 1 under **Materials**.
 2. Enable **Measure MD speed**. For a first run, keep the defaults of 60 MD steps per cell and a time step Δt of 1 fs, then click **Start evaluation**.
 3. Switch between cell sizes under **Results → Runtime → MD time calculator**.
 

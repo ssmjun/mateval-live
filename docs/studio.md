@@ -10,10 +10,12 @@ conda activate matfm-live && python start.py
 
 1. In **Run experiment**, check that the model is **CHGNet 0.3.0** and the device is **CPU**.
 2. Under **Benchmarks**, select **Matbench Discovery**. Leave **Discovery tasks** set to **WBM only (2 tasks)**.
-3. In **Oxide example**, reduce the material count to 3 for a quick run. Keep the default of 96 to see **Estimated MAE** during the run.
-4. Check the count in **Run summary** and click **Start evaluation**.
+3. Enter 3 under **Materials**. Keep the default of 96 to see **Estimated MAE** during the run.
+4. Check the count in **Run summary** and click **Start evaluation**. Studio downloads the WBM data on the first run.
 
 ## Monitor a run
+
+After you confirm **Stop run**, Studio keeps your progress in **Previous runs**, marks the run **Interrupted** and won’t resume it automatically.
 
 Open **Results** to check the time remaining, failed calculations and energy outliers. After 30 valid WBM predictions, expand **Estimated MAE**, enter a **Target MAE** and click **Apply**.
 
@@ -79,7 +81,9 @@ Both benchmarks start unchecked. Select one under **Benchmarks** to reveal its s
 
 ### Matbench Discovery
 
-Matbench Discovery supports five tasks. The default **WBM only (2 tasks)** evaluates crystal stability and structure relaxation. Choose **All tasks (5)** with **Oxide example** to try all five on small datasets.
+The default **WBM only (2 tasks)** evaluates crystal stability and structure relaxation. Enter a count under **Materials** or click **256,963 (Full dataset)**. The same count gives you the same WBM materials each time.
+
+With **All tasks (5)**, the three additional tasks use their full datasets regardless of the WBM count.
 
 **Measure MD speed** is an optional timing test. It shows how the time per step changes when you increase the size of a cell from 10 to 80 atoms of the same material.
 

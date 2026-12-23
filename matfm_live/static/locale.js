@@ -64,6 +64,8 @@ const serverCopy={
   "시간 간격은 0 초과 10000 fs 이하입니다.": "The time step must be greater than 0 and at most 10,000 fs.",
   "다른 비교를 처리 중입니다. 잠시 후 다시 시도하세요.": "Another comparison is in progress. Try again shortly.",
   "실행 ID를 확인하세요.": "Check the run ID.",
+  "현재 진행 중인 평가만 중지할 수 있습니다.": "Only the currently running evaluation can be stopped.",
+  "이미 종료된 평가입니다.": "This run has already finished.",
   "실행 기록을 찾을 수 없습니다.": "Run not found.",
   "실행 폴더를 확인하세요.": "Check the run folder.",
   "기록 파일이 없거나 변경되었습니다. 실행 폴더를 확인하세요.": "The log is missing or has changed. Check the run folder.",

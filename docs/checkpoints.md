@@ -1,6 +1,6 @@
 # Choose a model
 
-Start with **CHGNet 0.3.0**, the default model. It supports both Matbench property prediction and stability evaluation on the oxide example.
+Start with **CHGNet 0.3.0**, the default model. It supports both Matbench property prediction and WBM crystal stability evaluation.
 
 ## Change models in Studio
 
@@ -18,7 +18,7 @@ Under **Run experiment → Model**, select **Other models**. To change only the 
 | Other model | [Register a new model on the server](model-setup.md) |
 
 1. Choose a **Device** and enable a benchmark under **Benchmarks**. Unsupported tasks appear in gray.
-2. For a small WBM run, select **Matbench Discovery → WBM scope → Oxide example**.
+2. For a small WBM run, enter 3 under **Materials** in **Matbench Discovery**.
 3. Check the tasks and material count in **Run summary**, then click **Start evaluation**.
 
 ## Which model fits your task?
@@ -27,14 +27,14 @@ All six public models are available without signing in or requesting access. Eac
 
 | Model | Matbench property prediction | WBM stability evaluation |
 |---|---|---|
-| **CHGNet 0.3.0** | Yes | Oxide example, sample, full WBM |
+| **CHGNet 0.3.0** | Yes | Yes |
 | CHGNet r²SCAN | Yes | No |
-| MACE-MPA-0 Medium | No | Sample, full WBM |
+| MACE-MPA-0 Medium | No | Yes |
 | MACE-MP-0b3 Medium | No | No |
 | MatterSim v1.0.0 1M | No | No |
-| MatterSim v1.0.0 5M | No | Sample, full WBM |
+| MatterSim v1.0.0 5M | No | Yes |
 
-For stability scores with MACE-MPA-0 or MatterSim 5M, choose a sample or the full dataset under **WBM scope**. On the **Oxide example**, these models report structural scores and the force convergence rate.
+The table covers both sample and full Studio runs. In the command-line oxide example (`--wbm-scope preview`), MACE-MPA-0 and MatterSim 5M report only structural scores and force convergence.
 
 <details>
 <summary><strong>Why do tasks and stability scores vary by model?</strong></summary>

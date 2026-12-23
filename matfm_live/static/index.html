@@ -33,6 +33,7 @@ try{
       <button data-view="explorer" data-en="Materials">물질별 분석</button>
     </nav>
     <div class="tools"><span id="state" data-en="Loading">기록 불러오는 중</span>
+      <button type="button" class="btn noprint" id="stopRun" hidden>실행 중지</button>
       <button class="btn primary" id="exportToggle" aria-expanded="false" data-en="Export">내보내기 <span aria-hidden="true">⌄</span></button>
       <button type="button" id="languageSwitch" lang="en" aria-label="Switch to English">English</button>
       <button type="button" id="themeSwitch" role="switch" aria-label="다크 모드" data-en-label="Dark mode" aria-checked="false" title="다크 모드" data-en-title="Dark mode">
@@ -42,13 +43,13 @@ try{
       <div id="downloadMenu" hidden>
         <button data-view="report" data-en="Preview report">리포트 미리보기</button>
         <button id="print" data-en="Print or save PDF">인쇄 또는 PDF 저장</button>
-        <button id="csv" data-en="Task and fold scores (CSV)">태스크 및 폴드별 점수 CSV</button>
+        <button id="csv" data-en="Task and fold scores (CSV)">과제 및 폴드별 점수 CSV</button>
         <button id="json" data-en="Results (JSON)">평가 결과 JSON</button>
         <button id="dlHtml" hidden data-en="Full HTML report">전체 HTML 리포트</button>
         <button id="dlRef" hidden data-en="Reference model card (JSON)">참고 모델 카드 JSON</button>
         <button id="dlTiming" data-en="Runtime (CSV)">실행 시간 CSV</button>
-        <button id="dlRows" hidden data-en="Predictions for this task (CSV)">현재 태스크 예측 CSV</button>
-        <button id="save" hidden data-en="Log for this task (JSONL)">현재 태스크 기록 JSONL</button>
+        <button id="dlRows" hidden data-en="Predictions for this task (CSV)">현재 과제 예측 CSV</button>
+        <button id="save" hidden data-en="Log for this task (JSONL)">현재 과제 기록 JSONL</button>
       </div>
     </div>
   </div>
@@ -132,7 +133,7 @@ try{
  <div id="speed" hidden></div>
  <div id="paper" hidden></div>
  <div id="detail" hidden>
- <div class="detailnav"><button class="btn back" type="button" id="back"></button><select id="tabs" aria-label="태스크 선택" data-en-label="Select a task"></select>
+ <div class="detailnav"><button class="btn back" type="button" id="back"></button><select id="tabs" aria-label="과제 선택" data-en-label="Select a task"></select>
  <button class="btn" id="points" data-en="Predictions (CSV) ↓">예측 CSV ↓</button></div>
  <div class="heading">
     <div><div class="kicker" id="kicker"></div><h1 id="title" data-en="Preparing run">실행 준비 중</h1></div>

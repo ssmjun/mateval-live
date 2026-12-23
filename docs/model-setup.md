@@ -49,7 +49,7 @@ python -m matfm_live studio --models models.local.json --checkpoints checkpoints
 
 1. If **Lab ASE** is missing under **Run experiment → Model**, select it from **Other models**.
 2. Check **Checkpoint** and **Device**, then enable **Matbench Discovery** under **Benchmarks**.
-3. For a quick test, choose **WBM scope → Oxide example** and click **Start evaluation**.
+3. For a quick test, enter 1 under **Materials** and click **Start evaluation**.
 
 Restart Studio after editing the configuration. If you just added weights, click **Refresh**.
 

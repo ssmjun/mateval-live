@@ -6,10 +6,10 @@
   let filters, labels, mountedEnglish;
   onLanguageChange(() => {
     filters = [
-      ['all',tr('전체 시료','All samples'),tr('같은 시료도 태스크별로 따로 집계합니다','Samples count separately for each task.')],
+      ['all',tr('전체 시료','All samples'),tr('같은 시료도 과제별로 따로 집계합니다','Samples count separately for each task.')],
       ['correctMB',tr('분류 일치','Correct class'),tr('모델의 분류가 실험 또는 계산 기준과 같은 시료','The model matches the measured or calculated class.')],
       ['wrongMB',tr('분류 불일치','Wrong class'),tr('모델의 분류가 실험 또는 계산 기준과 다른 시료','The model disagrees with the measured or calculated class.')],
-      ['large',tr('큰 회귀 오차','Large regression errors'),tr('태스크별 절대 오차 상위 5%','Top 5% by absolute error within each task')],
+      ['large',tr('큰 회귀 오차','Large regression errors'),tr('과제별 절대 오차 상위 5%','Top 5% by absolute error within each task')],
       ['unrelaxed',tr('힘 미수렴','Forces unconverged'),tr('최종 최대 힘이 수렴 기준을 충족하지 못한 물질','The final maximum force does not meet the convergence criterion.')],
       ['unmatched',tr('구조 매칭 실패','Structure match failed'),tr('예측 구조와 DFT 구조를 짝짓지 못한 물질','No atom mapping between the predicted and DFT structures.')]
     ];
@@ -144,9 +144,9 @@
       <button class="btn" id="mxExport">${tr('필터 결과 CSV','Filtered CSV')} ↓</button></div>
       <div class="card mxPanel">
         <div class="mxControls" id="mxControls">
-          <label>${tr('태스크와 모델','Task and model')}<select id="mxTask"></select></label>
+          <label>${tr('과제별 실행 기록','Run history by task')}<select id="mxTask"></select></label>
           <label>${tr('화학식 또는 시료 ID','Formula or sample ID')}<input type="search" id="mxFind" class="search" placeholder="${tr('예) Fe2O3, wbm-4-26499','e.g. Fe2O3, wbm-4-26499')}"></label>
-          <label id="mxOrderLabel">${tr('표시 순서','Display order')}<select id="mxOrder"><option value="alternate">${tr('태스크별로 번갈아 보기','Alternate tasks')}</option><option value="group">${tr('태스크별로 모아 보기','Group by task')}</option></select></label>
+          <label id="mxOrderLabel">${tr('표시 순서','Display order')}<select id="mxOrder"><option value="alternate">${tr('과제별로 번갈아 보기','Alternate tasks')}</option><option value="group">${tr('과제별로 모아 보기','Group by task')}</option></select></label>
           <button class="btn" id="mxClear">${tr('초기화','Reset')}</button>
         </div>
         <div id="mxFilters">
@@ -162,7 +162,7 @@
         </div>
         <div class="roll" id="mxScroll">
           <table><thead><tr><th>${tr('물질과 시료 ID','Material and ID')}</th><th>${tr('판정과 오차 방향','Decision and error direction')}</th>
-            <th id="mxReference">${tr('기준값','Reference')}</th><th id="mxPrediction">${tr('모델 예측','Prediction')}</th><th title="${tr('태스크별로 큰 오차부터 표시','Largest errors first within each task')}">${tr('절대 오차 ↓','Absolute error ↓')}</th><th>${tr('태스크와 모델','Task and model')}</th><th>${tr('태스크 성능','Task score')}</th><th>${tr('폴드','Fold')}</th><th></th></tr></thead>
+            <th id="mxReference">${tr('기준값','Reference')}</th><th id="mxPrediction">${tr('모델 예측','Prediction')}</th><th title="${tr('과제별로 큰 오차부터 표시','Largest errors first within each task')}">${tr('절대 오차 ↓','Absolute error ↓')}</th><th>${tr('과제별 실행 기록','Run history by task')}</th><th>${tr('과제 성능','Task score')}</th><th>${tr('폴드','Fold')}</th><th></th></tr></thead>
           <tbody id="mxResults"></tbody></table>
         </div>
         <div class="line mxPager" id="mxPager"><small id="mxRange"></small>
@@ -172,7 +172,7 @@
         </div>
         <details class="baseNote"><summary>${tr('판정 기준','How to read the results')}</summary>
           <p id="mxHull">${tr('힘 미수렴은 최종 최대 힘이 기준을 충족하지 못했다는 뜻입니다. 구조 매칭 실패는 DFT 구조와 모델 구조 사이의 원자 대응을 찾지 못한 경우입니다. 두 항목은 안정성 판정과 별도로 집계합니다.','Forces are unconverged when the final maximum force misses the threshold. Structure matching fails when no atom mapping between the DFT and model structures is found. Both counts are independent of stability.')}</p>
-          <p id="mxLarge">${tr('태스크마다 절대 오차가 가장 큰 상위 5%를 표시합니다. 기준값과 같은 오차는 포함하고 오차가 0인 시료는 제외합니다.','Large errors are the top 5% by absolute error within each task. Ties at the cutoff are included. Zero errors are excluded.')}</p>
+          <p id="mxLarge">${tr('과제마다 절대 오차가 가장 큰 상위 5%를 표시합니다. 기준값과 같은 오차는 포함하고 오차가 0인 시료는 제외합니다.','Large errors are the top 5% by absolute error within each task. Ties at the cutoff are included. Zero errors are excluded.')}</p>
           <p id="mxClass">${tr('금속 또는 완전 비정질 형성 확률이 0.5를 초과하면 해당 분류(1)를 부여합니다. 절대 오차는 기준 분류(0 또는 1)와 예측 확률의 차이입니다. ROC AUC에는 확률을 그대로 사용합니다.','A probability above 0.5 predicts class 1 (metal or fully amorphous). Absolute error is the distance between the reference class (0 or 1) and the predicted probability. ROC AUC uses the original probabilities.')}</p>
         </details>
       </div>`;
@@ -238,7 +238,7 @@
       .map((label,i)=>`<option value="${i}">${esc(label)}</option>`).join('');
     if (menu !== previousOptions) {
       const selected = saved?.task ?? $('mxTask').value;
-      $('mxTask').innerHTML = '<option value="">'+tr('전체 태스크','All tasks')+'</option>'+menu;
+      $('mxTask').innerHTML = '<option value="">'+tr('전체 과제','All tasks')+'</option>'+menu;
       $('mxTask').value = selected;
       previousOptions = menu;
     }

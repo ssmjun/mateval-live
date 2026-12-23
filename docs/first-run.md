@@ -1,6 +1,6 @@
 # Find the largest errors in your first run
 
-Evaluate **312 steel samples and three oxides** with CHGNet, then find the predictions that missed the mark.
+Evaluate **312 steel samples and three WBM materials** with CHGNet, then find the predictions that missed the mark.
 
 ## Installation
 
@@ -27,23 +27,22 @@ The browser opens when the default weights are ready. Click **English** to switc
 
 ## Start the evaluation
 
-In **Run experiment → Benchmarks**, selecting a benchmark opens its task settings. Select both benchmarks and reduce the number of materials in **Oxide example** from 96 to 3.
+Under **Run experiment → Benchmarks**, enable both benchmarks and configure the tasks in each card.
 
 | Setting | Choose |
 |---|---|
 | Model and checkpoint | **CHGNet 0.3.0** · `chgnet-0.3.0.safetensors` |
 | Device | **CPU** |
 | Discovery tasks | **WBM only (2 tasks)** |
-| WBM scope | **Oxide example** · 3 materials · 80 evaluations per structure |
+| WBM scope | Enter 3 under **Materials** · up to 500 steps per structure |
 | Measure MD speed | Off |
 | Matbench tasks | **Steel yield strength** only |
 
-Check that **Run summary** shows three oxides and one Matbench task with five folds. Click **Start evaluation**. Studio downloads the Matbench data on the first run.
+Check that **Run summary** shows three WBM materials and one Matbench task with five folds. Click **Start evaluation**. The first run downloads the WBM source data and Matbench data even for a small sample.
 
-- If the checkpoint is missing, check `checkpoints/chgnet/` and click **Refresh**.
-- A custom WBM sample or full evaluation downloads the source dataset. Check available disk space first.
+If the checkpoint is missing, check `checkpoints/chgnet/` and click **Refresh**.
 
-Three oxides are too few for **Estimated MAE** to appear during the run. Open **Results** once the run finishes.
+Three WBM materials are too few for **Estimated MAE** to appear during the run. Open **Results** once the run finishes.
 
 ## Inspect the steel predictions
 
@@ -53,13 +52,13 @@ Three oxides are too few for **Estimated MAE** to appear during the run. Open **
 
 In the CPU example, the five-fold mean MAE was **156.47 MPa**, an estimated rank of 16th out of 17 as of December 22, 2026. This score reflects both the frozen CHGNet features and a linear predictor trained on the training split of each fold.
 
-## Inspect the oxides
+## Inspect the WBM results
 
-1. Under **Materials → Decision mismatch**, choose the case where DFT says unstable and the model predicts stable. Open `wbm-4-26499`.
-2. On the **Model ΔE** plot for the relaxation trajectory, click evaluation **71**. The prediction changes from unstable at 70 (+3.79) to stable at 71 (−9.63). DFT classifies the material as unstable (+19.68 meV/atom).
-3. Check the maximum force at evaluation 80. The final value of 0.202 eV/Å exceeds the convergence threshold of 0.05 eV/Å. Play the predicted trajectory and compare it with the DFT structure.
+1. Under **Results → Matbench Discovery**, open the structure viewer and select a material.
+2. In the relaxation trajectory, check **Model ΔE** against zero. A final value at or below zero indicates stability. A positive value indicates instability.
+3. Check whether the final maximum force is below the 0.05 eV/Å threshold. Play the predicted trajectory and compare it with the DFT structure.
 
-Open the leaderboard under **Results → Matbench Discovery** to see the sample rank. In the CPU example, CHGNet scored **F1 0.6667 and tied for 52nd out of 58** on three oxides. The trajectory can vary with the computing environment. These samples were chosen to illustrate disagreements, so they cannot establish a full Discovery ranking.
+For a case where the decision changes, open **Results → Steel and three oxides** in the HTML demo. For `wbm-4-26499`, the model’s ΔE changes from +3.79 at evaluation 70 to −9.63 meV/atom at 71. DFT classifies this material as unstable.
 
 ## Save and share
 

@@ -727,7 +727,10 @@ button.btn:disabled,.seg button:disabled,.folds button:disabled,#downloadMenu bu
 .wbmInputs input::-webkit-inner-spin-button,.wbmInputs input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 #presets:not(:empty){display:flex;gap:5px;flex-wrap:wrap;margin:10px 0}
 #presets button{padding:5px 9px;border-radius:6px;background:#eff4f5;color:#456277;font-size:12px}
-#presets button:hover{background:#dff5ea;color:var(--green)}
+#presets button:hover{background:var(--tint);color:var(--green)}
+#presets button.fullDataset{background:var(--tint);color:var(--green);font-weight:650;box-shadow:inset 0 0 0 1px currentColor}
+#presets button[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--green)}
+#presets button.fullDataset:is(:hover,[aria-pressed="true"]){background:var(--green);color:var(--field-bg,#fff);box-shadow:none}
 #recentRuns:focus{outline:2px solid #198570;outline-offset:2px}
 #myRuns{max-height:390px}
 .recentItem{position:relative;margin:0 2px}
@@ -748,10 +751,8 @@ button.btn:disabled,.seg button:disabled,.folds button:disabled,#downloadMenu bu
 .rankBadge small{display:block;font-size:11px;font-weight:400;color:var(--low);margin-top:4px}
 .rankBand{display:flex;gap:22px;flex-wrap:wrap;margin:13px 0 5px}
 .rankNote{color:#627689;font-size:12px;line-height:1.6;margin-top:7px}
-#studio #wbmScope{max-width:56%;font-size:13px;padding:7px}
 @media(max-width:560px){
   .suiteToggle,.suiteOptions{padding:12px}
-  #studio #wbmScope{width:100%;max-width:none}
   #studio #pickCrystal .inputs{grid-template-columns:minmax(0,1fr)}
   #studio #mdHelp{margin-left:0}
 }
@@ -805,6 +806,13 @@ button.btn:disabled,.seg button:disabled,.folds button:disabled,#downloadMenu bu
 
 #languageSwitch{color:var(--ink);font-size:13px;font-weight:600;min-height:36px;min-width:58px;padding:0 7px;border:1px solid var(--line);border-radius:8px}
 #languageSwitch:hover{background:var(--tint);color:var(--green);border-color:var(--green)}
+#stopRun{color:var(--orange);border-color:currentColor;background:transparent;white-space:nowrap}
+#stopRun:enabled:hover{background:var(--peach,#fff1e8)}
+#stopRun:disabled{color:var(--low);border-color:var(--line)}
+@media(max-width:1180px){
+  .nav:has(#stopRun:not([hidden])){flex-wrap:wrap;row-gap:8px}
+  .tools:has(#stopRun:not([hidden])){flex-wrap:wrap;justify-content:flex-end}
+}
 html:lang(en) #studio .inputs label{flex-wrap:wrap;white-space:normal}
 html:lang(en) #studio .inputs input{min-width:76px}
 html:lang(en) .resultHead .actions,html:lang(en) .analysisTools{flex-wrap:wrap}
@@ -1120,6 +1128,7 @@ try{
       <button data-view="explorer" data-en="Materials">물질별 분석</button>
     </nav>
     <div class="tools"><span id="state" data-en="Loading">기록 불러오는 중</span>
+      <button type="button" class="btn noprint" id="stopRun" hidden>실행 중지</button>
       <button class="btn primary" id="exportToggle" aria-expanded="false" data-en="Export">내보내기 <span aria-hidden="true">⌄</span></button>
       <button type="button" id="languageSwitch" lang="en" aria-label="Switch to English">English</button>
       <button type="button" id="themeSwitch" role="switch" aria-label="다크 모드" data-en-label="Dark mode" aria-checked="false" title="다크 모드" data-en-title="Dark mode">
@@ -1129,13 +1138,13 @@ try{
       <div id="downloadMenu" hidden>
         <button data-view="report" data-en="Preview report">리포트 미리보기</button>
         <button id="print" data-en="Print or save PDF">인쇄 또는 PDF 저장</button>
-        <button id="csv" data-en="Task and fold scores (CSV)">태스크 및 폴드별 점수 CSV</button>
+        <button id="csv" data-en="Task and fold scores (CSV)">과제 및 폴드별 점수 CSV</button>
         <button id="json" data-en="Results (JSON)">평가 결과 JSON</button>
         <button id="dlHtml" hidden data-en="Full HTML report">전체 HTML 리포트</button>
         <button id="dlRef" hidden data-en="Reference model card (JSON)">참고 모델 카드 JSON</button>
         <button id="dlTiming" data-en="Runtime (CSV)">실행 시간 CSV</button>
-        <button id="dlRows" hidden data-en="Predictions for this task (CSV)">현재 태스크 예측 CSV</button>
-        <button id="save" hidden data-en="Log for this task (JSONL)">현재 태스크 기록 JSONL</button>
+        <button id="dlRows" hidden data-en="Predictions for this task (CSV)">현재 과제 예측 CSV</button>
+        <button id="save" hidden data-en="Log for this task (JSONL)">현재 과제 기록 JSONL</button>
       </div>
     </div>
   </div>
@@ -1219,7 +1228,7 @@ try{
  <div id="speed" hidden></div>
  <div id="paper" hidden></div>
  <div id="detail" hidden>
- <div class="detailnav"><button class="btn back" type="button" id="back"></button><select id="tabs" aria-label="태스크 선택" data-en-label="Select a task"></select>
+ <div class="detailnav"><button class="btn back" type="button" id="back"></button><select id="tabs" aria-label="과제 선택" data-en-label="Select a task"></select>
  <button class="btn" id="points" data-en="Predictions (CSV) ↓">예측 CSV ↓</button></div>
  <div class="heading">
     <div><div class="kicker" id="kicker"></div><h1 id="title" data-en="Preparing run">실행 준비 중</h1></div>
@@ -1302,6 +1311,8 @@ const serverCopy={
   "시간 간격은 0 초과 10000 fs 이하입니다.": "The time step must be greater than 0 and at most 10,000 fs.",
   "다른 비교를 처리 중입니다. 잠시 후 다시 시도하세요.": "Another comparison is in progress. Try again shortly.",
   "실행 ID를 확인하세요.": "Check the run ID.",
+  "현재 진행 중인 평가만 중지할 수 있습니다.": "Only the currently running evaluation can be stopped.",
+  "이미 종료된 평가입니다.": "This run has already finished.",
   "실행 기록을 찾을 수 없습니다.": "Run not found.",
   "실행 폴더를 확인하세요.": "Check the run folder.",
   "기록 파일이 없거나 변경되었습니다. 실행 폴더를 확인하세요.": "The log is missing or has changed. Check the run folder.",
@@ -2471,6 +2482,9 @@ issueHelp={
   checkpoint_invalid:[tr('체크포인트를 불러오지 못했어요',
       'Cannot load the checkpoint'),tr('모델 종류와 버전이 파일과 일치하는지 확인하세요. 다운로드가 중단됐다면 원본 파일을 다시 받으세요.',
       'Check that the model type and version match the file. If the download stopped, get the original file again.')],
+  wbm_checksum:[tr('WBM 데이터 검증에 실패했어요','WBM data verification failed'),
+    tr('파일이 원본과 달라 평가를 중단했어요. 서버 터미널에서 파일 이름을 확인하고 해당 파일만 다시 받아 주세요.',
+      'The file did not match the expected WBM data. Check the filename in the server terminal and download that file again.')],
   network:[tr('서버에서 파일을 받지 못했어요',
       'The server could not download the file'),tr('계산 서버의 인터넷 연결과 원본 파일 주소를 확인한 뒤 다시 시도하세요.',
       'Check the server connection and source URL, then try again.')],
@@ -2478,8 +2492,8 @@ issueHelp={
       'Cannot connect to Studio'),tr('서버의 Studio 실행 상태와 접속 주소를 확인하세요. SSH로 접속 중이라면 포트 연결도 확인하세요.',
       'Check that Studio is running and the address is correct. If using SSH, check port forwarding.')],
   interrupted:[tr('실행이 중단됐어요',
-      'Run interrupted'),tr('서버 터미널의 마지막 기록과 남은 공간을 확인하세요. 중단한 실행은 자동으로 이어지지 않아요.',
-      'Check the last message in the server terminal and the available space. Interrupted runs do not resume automatically.')],
+      'Run interrupted'),tr('중단 전까지 저장된 기록을 볼 수 있어요. 평가는 자동으로 재개되지 않아요.',
+      'You can review records saved before the interruption. The evaluation does not resume automatically.')],
   unknown:[tr('계산을 마치지 못했어요',
       'The calculation did not finish'),tr('계산 서버 터미널의 마지막 오류를 확인하세요. 같은 모델로 작은 표본을 실행하면 문제가 생긴 단계를 좁힐 수 있어요.',
       'Check the last server error. Run a small sample with the same model to identify the failing step.')]
@@ -2577,10 +2591,10 @@ function runIssues(list,md){
   let filters, labels, mountedEnglish;
   onLanguageChange(() => {
     filters = [
-      ['all',tr('전체 시료','All samples'),tr('같은 시료도 태스크별로 따로 집계합니다','Samples count separately for each task.')],
+      ['all',tr('전체 시료','All samples'),tr('같은 시료도 과제별로 따로 집계합니다','Samples count separately for each task.')],
       ['correctMB',tr('분류 일치','Correct class'),tr('모델의 분류가 실험 또는 계산 기준과 같은 시료','The model matches the measured or calculated class.')],
       ['wrongMB',tr('분류 불일치','Wrong class'),tr('모델의 분류가 실험 또는 계산 기준과 다른 시료','The model disagrees with the measured or calculated class.')],
-      ['large',tr('큰 회귀 오차','Large regression errors'),tr('태스크별 절대 오차 상위 5%','Top 5% by absolute error within each task')],
+      ['large',tr('큰 회귀 오차','Large regression errors'),tr('과제별 절대 오차 상위 5%','Top 5% by absolute error within each task')],
       ['unrelaxed',tr('힘 미수렴','Forces unconverged'),tr('최종 최대 힘이 수렴 기준을 충족하지 못한 물질','The final maximum force does not meet the convergence criterion.')],
       ['unmatched',tr('구조 매칭 실패','Structure match failed'),tr('예측 구조와 DFT 구조를 짝짓지 못한 물질','No atom mapping between the predicted and DFT structures.')]
     ];
@@ -2715,9 +2729,9 @@ function runIssues(list,md){
       <button class="btn" id="mxExport">${tr('필터 결과 CSV','Filtered CSV')} ↓</button></div>
       <div class="card mxPanel">
         <div class="mxControls" id="mxControls">
-          <label>${tr('태스크와 모델','Task and model')}<select id="mxTask"></select></label>
+          <label>${tr('과제별 실행 기록','Run history by task')}<select id="mxTask"></select></label>
           <label>${tr('화학식 또는 시료 ID','Formula or sample ID')}<input type="search" id="mxFind" class="search" placeholder="${tr('예) Fe2O3, wbm-4-26499','e.g. Fe2O3, wbm-4-26499')}"></label>
-          <label id="mxOrderLabel">${tr('표시 순서','Display order')}<select id="mxOrder"><option value="alternate">${tr('태스크별로 번갈아 보기','Alternate tasks')}</option><option value="group">${tr('태스크별로 모아 보기','Group by task')}</option></select></label>
+          <label id="mxOrderLabel">${tr('표시 순서','Display order')}<select id="mxOrder"><option value="alternate">${tr('과제별로 번갈아 보기','Alternate tasks')}</option><option value="group">${tr('과제별로 모아 보기','Group by task')}</option></select></label>
           <button class="btn" id="mxClear">${tr('초기화','Reset')}</button>
         </div>
         <div id="mxFilters">
@@ -2733,7 +2747,7 @@ function runIssues(list,md){
         </div>
         <div class="roll" id="mxScroll">
           <table><thead><tr><th>${tr('물질과 시료 ID','Material and ID')}</th><th>${tr('판정과 오차 방향','Decision and error direction')}</th>
-            <th id="mxReference">${tr('기준값','Reference')}</th><th id="mxPrediction">${tr('모델 예측','Prediction')}</th><th title="${tr('태스크별로 큰 오차부터 표시','Largest errors first within each task')}">${tr('절대 오차 ↓','Absolute error ↓')}</th><th>${tr('태스크와 모델','Task and model')}</th><th>${tr('태스크 성능','Task score')}</th><th>${tr('폴드','Fold')}</th><th></th></tr></thead>
+            <th id="mxReference">${tr('기준값','Reference')}</th><th id="mxPrediction">${tr('모델 예측','Prediction')}</th><th title="${tr('과제별로 큰 오차부터 표시','Largest errors first within each task')}">${tr('절대 오차 ↓','Absolute error ↓')}</th><th>${tr('과제별 실행 기록','Run history by task')}</th><th>${tr('과제 성능','Task score')}</th><th>${tr('폴드','Fold')}</th><th></th></tr></thead>
           <tbody id="mxResults"></tbody></table>
         </div>
         <div class="line mxPager" id="mxPager"><small id="mxRange"></small>
@@ -2743,7 +2757,7 @@ function runIssues(list,md){
         </div>
         <details class="baseNote"><summary>${tr('판정 기준','How to read the results')}</summary>
           <p id="mxHull">${tr('힘 미수렴은 최종 최대 힘이 기준을 충족하지 못했다는 뜻입니다. 구조 매칭 실패는 DFT 구조와 모델 구조 사이의 원자 대응을 찾지 못한 경우입니다. 두 항목은 안정성 판정과 별도로 집계합니다.','Forces are unconverged when the final maximum force misses the threshold. Structure matching fails when no atom mapping between the DFT and model structures is found. Both counts are independent of stability.')}</p>
-          <p id="mxLarge">${tr('태스크마다 절대 오차가 가장 큰 상위 5%를 표시합니다. 기준값과 같은 오차는 포함하고 오차가 0인 시료는 제외합니다.','Large errors are the top 5% by absolute error within each task. Ties at the cutoff are included. Zero errors are excluded.')}</p>
+          <p id="mxLarge">${tr('과제마다 절대 오차가 가장 큰 상위 5%를 표시합니다. 기준값과 같은 오차는 포함하고 오차가 0인 시료는 제외합니다.','Large errors are the top 5% by absolute error within each task. Ties at the cutoff are included. Zero errors are excluded.')}</p>
           <p id="mxClass">${tr('금속 또는 완전 비정질 형성 확률이 0.5를 초과하면 해당 분류(1)를 부여합니다. 절대 오차는 기준 분류(0 또는 1)와 예측 확률의 차이입니다. ROC AUC에는 확률을 그대로 사용합니다.','A probability above 0.5 predicts class 1 (metal or fully amorphous). Absolute error is the distance between the reference class (0 or 1) and the predicted probability. ROC AUC uses the original probabilities.')}</p>
         </details>
       </div>`;
@@ -2809,7 +2823,7 @@ function runIssues(list,md){
       .map((label,i)=>`<option value="${i}">${esc(label)}</option>`).join('');
     if (menu !== previousOptions) {
       const selected = saved?.task ?? $('mxTask').value;
-      $('mxTask').innerHTML = '<option value="">'+tr('전체 태스크','All tasks')+'</option>'+menu;
+      $('mxTask').innerHTML = '<option value="">'+tr('전체 과제','All tasks')+'</option>'+menu;
       $('mxTask').value = selected;
       previousOptions = menu;
     }
@@ -3031,6 +3045,40 @@ function historyLabel(r){
   const date=stamp?stamp+' KST':legacy?legacy[1]+'_'+legacy[2]+'h'+legacy[3]+tr('m (서버 시각)','m (server time)'):'';
   return {title,description:parts.join(', '),date};
 }
+let stoppingID='';
+function stoppableRun(){
+  if(!studio||extra.demo)return;
+  return config?.runs?.find(r=>r.status==='running'&&(view==='studio'||r.id===runID));
+}
+function updateStopControl(){
+  const button=$('stopRun'),run=stoppableRun();
+  button.hidden=!run;
+  if(!run)return;
+  button.disabled=!!run.stopping||stoppingID===run.id;
+  button.textContent=button.disabled?tr('중지 중…','Stopping…'):tr('실행 중지','Stop run');
+}
+async function requestStop(){
+  const run=stoppableRun();
+  if(!run||run.stopping||stoppingID)return;
+  if(!window.confirm(tr('진행 중인 평가를 중지할까요? 지금까지 저장된 기록은 이전 실행에 남아요.',
+                        'Stop the current evaluation? Saved progress will remain in Previous runs.')))return;
+  stoppingID=run.id;
+  updateStopControl();
+  try{
+    await callAPI('stop-run',{id:run.id});
+    run.stopping=true;
+    await getConfig();
+  }catch(e){
+    await getConfig();
+    if(stoppableRun()?.id===run.id){
+      showIssue($('message'),e);
+      $('message').hidden=false;
+    }
+  }finally{
+    stoppingID='';
+    updateStopControl();
+  }
+}
 function updateStudio(){
   if(!config||!$('model'))return;
   if(!studio){fields();return}
@@ -3221,10 +3269,14 @@ function describeBenchmarks(m){
 }
 function getPlan(){
   const m=currentModel(),mb=$('enableMB').checked,wbm=$('enableWBM').checked;
-  const suite=mb&&wbm?'auto':mb?'matbench':wbm?'discovery':'', scope=wbm?$('wbmScope').value:'preview';
+  const suite=mb&&wbm?'auto':mb?'matbench':wbm?'discovery':'';
+  const limit=wbm?+$('nWBM').value:1;
+  // Matbench-only requests use the server's neutral WBM defaults.
+  const scope=!wbm?'preview':limit===wbmTotal?'full':'sample';
   const md=wbm&&$('timeMD').checked;
   const data={model:m.id,suite,tasks:mb?selectedTasks():[],device:$('device').value,
-    discovery_tasks:wbm&&$('discoveryAll').checked?'all':'wbm',wbm_scope:scope,limit:wbm?(scope==='full'?256963:+$('nWBM').value):1,steps:wbm?(scope==='preview'?+$('nSteps').value:500):1,md_steps:md?+$('nMD').value:0,dt_fs:md?+$('dtMD').value:1};
+    discovery_tasks:wbm&&$('discoveryAll').checked?'all':'wbm',wbm_scope:scope,limit,steps:wbm?500:1,
+    md_steps:md?+$('nMD').value:0,dt_fs:md?+$('dtMD').value:1};
   if(m.requires_checkpoint)data.checkpoint=$('checkpoint').value;
   const valid=(n,max)=>Number.isInteger(n)&&n>=1&&n<=max;
   let msg='';
@@ -3236,8 +3288,7 @@ function getPlan(){
   else if(studio&&m.preset&&!m.installed)msg=tr('서버에 ','Connect the ')+(m.preset==='mace'?'MACE':'MatterSim')+tr(' 환경을 연결하세요.',' environment on the server.');
   else if(m.requires_checkpoint&&!data.checkpoint)msg=lostWeight?tr('선택한 파일이 변경되었습니다. 다시 선택하세요.','The file has changed. Select it again.'):tr('체크포인트 파일을 선택하세요.','Select a checkpoint file.');
   else if(mb&&!data.tasks.length)msg=tr('Matbench 과제를 한 개 이상 선택하세요.','Select at least one Matbench task.');
-  else if(!valid(data.limit,scope==='preview'?96:scope==='sample'?256962:256963))msg=tr('표시된 범위 내에서 물질 수를 입력하세요.','Enter a material count within the range shown.');
-  else if(!valid(data.steps,10000))msg=tr('평가 횟수를 확인하세요.','Check the number of evaluations.');
+  else if(!valid(data.limit,wbmTotal))msg=tr('표시된 범위 내에서 물질 수를 입력하세요.','Enter a material count within the range shown.');
   else if(md&&(!valid(data.md_steps,1000000)||!(data.dt_fs>0&&data.dt_fs<=10000)))msg=tr('MD 스텝 수와 시간 간격을 확인하세요.','Check the MD step count and time step.');
   return {data,msg,mb,wbm,md};
 }
@@ -3256,8 +3307,11 @@ function fields(){
   $('nChosen').textContent=number(d.tasks.length)+' / '+(m.tasks?.length??config.tasks.length)+tr('개','');
   $('addSDK').hidden=!(m.preset&&(!studio||!m.installed));
   $('sdkCmd').textContent=m.preset?'python -m pip install -e ".[all,'+m.preset+']"':'';
-  const official=d.wbm_scope!=='preview',full=d.wbm_scope==='full';
-  const unsupported=m.preset&&($('wbmScope').value==='preview'||!['mace_mpa','mattersim_5m'].includes(m.id))||
+  const full=d.wbm_scope==='full';
+  for(const button of $('presets').querySelectorAll('button[data-count]')){
+    button.setAttribute('aria-pressed',String(+button.dataset.count===d.limit));
+  }
+  const unsupported=m.preset&&!['mace_mpa','mattersim_5m'].includes(m.id)||
     m.id==='chgnet_probe'&&f?.name==='chgnet-r2scan.safetensors';
   // The calculator determines energy compatibility for uploaded weights and registered modules.
   const conditional=!m.preset&&!['chgnet','both'].includes(m.id);
@@ -3265,14 +3319,14 @@ function fields(){
   const hint=[];
   if(unsupported)hint.push(tr('이 모델은 에너지 기준이 달라 WBM에서 구조 최적화만 평가해요.','This model uses a different energy reference. WBM will only evaluate structure relaxation.'));
   else if(conditional&&m.id!=='chgnet_probe')hint.push(tr('에너지 기준이 맞는 모델에서 결정 안정성도 평가해요.','Models with a compatible energy reference also predict stability.'));
-  if(allDiscovery&&!extra.demo)hint.push(official?tr('추가 과제 3개는 전체 기준 데이터를 받아 계산하므로 시간이 오래 걸려요.','The three additional tasks use the full reference datasets and can take a long time.'):tr('추가 과제 3개도 작은 예제로 실행해요.','The three additional tasks also use small examples.'));
+  if(allDiscovery&&!extra.demo)hint.push(tr('추가 과제 3개는 WBM 물질 수와 관계없이 전체 데이터를 사용해 시간이 오래 걸려요.','The three additional tasks use their full datasets regardless of the WBM count. They can take a long time.'));
   $('discHint').textContent=hint.join(' ');
   $('discHint').hidden=!hint.length;
   $('scopeHint').hidden=!!extra.demo;
-  $('scopeHint').textContent=full?tr('처음 실행하면 WBM 데이터를 다운로드해요.','Studio downloads the WBM data on the first run.'):
-    official?tr('물질 수가 같으면 매번 같은 표본으로 평가해요.','The same sample size always gives the same materials.'):tr('산화물 예제로 구조가 어떻게 변하는지 확인할 수 있어요.','Follow the structures as the oxides relax.');
+  $('scopeHint').textContent=full?tr('WBM 전체를 평가하므로 시간이 오래 걸려요.','Evaluating the full WBM dataset can take a long time.'):
+    tr('물질 수가 같으면 매번 같은 표본으로 평가해요.','The same sample size always gives the same materials.');
   $('rankSource').hidden=!full||unsupported;
-  $('methodNote').textContent=official?tr('최대 힘이 ','Stop when the maximum force falls below ')+(m.id==='mattersim_5m'?'0.02':'0.05')+tr(' eV/Å 미만이면 멈춰요',' eV/Å'):tr('초기 구조 평가도 포함해요','Includes the initial structure');
+  $('methodNote').textContent=tr('최대 힘이 ','Stop when the maximum force falls below ')+(m.id==='mattersim_5m'?'0.02':'0.05')+tr(' eV/Å 미만이면 멈춰요',' eV/Å');
   $('modelTag').textContent=benchmarkLabel(m);
   $('selectedModel').textContent=(m.id==='chgnet_probe'&&f?.name==='chgnet-0.3.0.safetensors')?'CHGNet 0.3.0':friendly(m);
   const captions={
@@ -3287,8 +3341,8 @@ function fields(){
   $('planModel').textContent=(f?.name||(isEnglish()?friendly(m):m.label)).replaceAll('\u00b7',' ').replace(/\.safetensors$|\.json$/,'');
   $('planDevice').textContent=d.device.toUpperCase();
   if(wbm)plan.push([scopeNames[d.wbm_scope],number(d.limit)+tr('개, 구조당 ',d.limit===1?' material, ':' materials, ')+
-    (official?tr('최대 500스텝','up to 500 steps each'):number(d.steps)+tr('회',' evaluations each'))]);
-  if(allDiscovery)plan.push([tr('Discovery 추가 과제','Additional Discovery tasks'),official?tr('포논과 열전도도, 분자동역학, 이원자 분자','Phonons and thermal conductivity, MD, diatomic molecules'):tr('MgO 열전도도, 구리 분자동역학, 이원자 분자 3종','MgO thermal conductivity, copper MD, three diatomics')]);
+    tr('최대 500스텝','up to 500 steps each')]);
+  if(allDiscovery)plan.push([tr('Discovery 추가 과제','Additional Discovery tasks'),tr('포논과 열전도도, 분자동역학, 이원자 분자','Phonons and thermal conductivity, MD, diatomic molecules')]);
   if(mb)plan.push(['Matbench v0.1',number(d.tasks.length)+tr('개 과제, ',d.tasks.length===1?' task, ':' tasks, ')+number(d.tasks.length*5)+tr('개 폴드',' folds')]);
   if(md)plan.push([tr('MD 계산 속도 측정','Measure MD speed'),tr('10원자 셀과 80원자 셀에서 각각 ','')+number(d.md_steps)+tr('스텝',' steps each for the 10- and 80-atom cells')]);
   if(wbm||mb)plan.push(extra.demo?[tr('저장된 예제 열기','Open saved example'),tr('선택한 모델이나 평가 범위가 예제와 다를 수 있어요.','The saved example may use a different model or scope.')]:[tr('결과 확인 및 저장','Review and save results'),tr('점수와 실행 기록, 리포트','Scores, run logs and report')]);
@@ -3298,7 +3352,7 @@ function fields(){
   const running=!!config.runs?.some(r=>r.status==='running');
   $('launch').disabled=!!msg||busyLaunch||importing||running;
   if(studio)syncImportControls();
-  $('launch').textContent=studio?(running?tr('기존 작업 진행 중','Another run is in progress'):busyLaunch?tr('시작하는 중…','Starting…'):extra.demo?tr('예제 결과 열기  →','Open example results  →'):full?tr('전체 256,963개 평가 시작 →','Evaluate all 256,963 materials →'):tr('평가 시작  →','Start evaluation  →')):tr('실행 명령 복사','Copy command');
+  $('launch').textContent=studio?(running?tr('기존 작업 진행 중','Another run is in progress'):busyLaunch?tr('시작하는 중…','Starting…'):extra.demo?tr('예제 결과 열기  →','Open example results  →'):full?tr(`전체 ${number(wbmTotal)}개 평가 시작 →`,`Evaluate all ${number(wbmTotal)} materials →`):tr('평가 시작  →','Start evaluation  →')):tr('실행 명령 복사','Copy command');
   if(!studio){
     const args=['python -m matfm_live run --model',m.module||m.id,'--suite',d.suite];
     if(f)args.push('--checkpoint','checkpoints/'+dir+f.name);
@@ -3309,21 +3363,6 @@ function fields(){
     if(md)args.push('--md-steps',d.md_steps,'--dt-fs',d.dt_fs);
     $('commandText').textContent=msg?'—':args.join(' ');
   }
-}
-function setupScope(){
-  const v=$('wbmScope').value,all=v==='full',preview=v==='preview';
-  const limit=all?256963:preview?96:256962;
-  $('nWBM').value=all?256963:96;
-  $('nWBM').max=limit;$('nWBM').min=all?256963:1;$('nWBM').readOnly=all;
-  $('nSteps').value=preview?80:500;$('nSteps').readOnly=!preview;
-  $('numberLock').hidden=!all;$('stepLock').hidden=preview;
-  describeScope();
-}
-function describeScope(){
-  const preview=$('wbmScope').value==='preview',all=$('wbmScope').value==='full';
-  $('stepName').textContent=preview?tr('구조당 평가 횟수','Evaluations per structure'):tr('최대 최적화 스텝','Max relaxation steps');
-  $('countRange').textContent=all?tr('WBM 전체 물질','All WBM materials'):tr('1개부터 ','1 to ')+number(+$('nWBM').max)+tr('개까지',' materials');
-  $('presets').innerHTML=(all?[]:preview?[3,12,48,96]:[1,96,1000,10000,256962]).map(x=>'<button data-count="'+x+'">'+number(x)+'</button>').join('');
 }
 function drawStudio(){
   const models=config.models;
@@ -3377,10 +3416,16 @@ function drawStudio(){
       <label><input type="radio" id="discoveryWBM" name="discoverySet" checked><span data-en="WBM only (2 tasks)">WBM만 (기본 2개)<small data-en="Crystal stability and structure relaxation">결정 안정성과 구조 최적화</small></span></label>
       <label><input type="radio" id="discoveryAll" name="discoverySet"><span data-en="All tasks (5)">전체 과제 (5개)<small data-en="Adds diatomics, molecular dynamics, and phonons and thermal conductivity">WBM 2개에 이원자 분자, 분자동역학, 포논과 열전도도 추가</small></span></label>
     </div><p id="discHint" hidden></p></fieldset>
-    <div class="line"><h3 data-en="WBM scope">WBM 평가 범위</h3><select id="wbmScope" aria-label="WBM 평가 범위" data-en-label="WBM scope"><option value="full" data-en="Full set (256,963)">전체 (256,963개)</option><option value="sample" data-en="Custom sample">일부 직접 지정</option><option value="preview" data-en="Oxide example (1–96)">산화물 예제 (1~96개)</option></select></div>
-    <div class="wbmInputs"><label><span data-en="Materials">물질 수<span class="fixedTag" id="numberLock" hidden data-en="Fixed">고정</span></span><input type="number" inputmode="numeric" id="nWBM"><small id="countRange"></small></label>
-    <label><span><span id="stepName"></span><span class="fixedTag" id="stepLock" hidden data-en="Fixed">고정</span></span><input type="number" min="1" max="10000" inputmode="numeric" id="nSteps"><small id="methodNote"></small></label></div>
-    <div id="presets"></div>
+    <h3 data-en="WBM scope">WBM 평가 범위</h3>
+    <div class="wbmInputs"><label><span data-en="Materials">물질 수</span>
+      <input type="number" inputmode="numeric" id="nWBM" min="1" max="${wbmTotal}" required aria-describedby="countRange">
+      <small id="countRange" data-en="1 to ${number(wbmTotal)} materials">1개부터 ${number(wbmTotal)}개까지</small></label>
+    <label><span data-en="Max relaxation steps">최대 최적화 스텝<span class="fixedTag" data-en="Fixed">고정</span></span>
+      <input type="number" id="nSteps" value="500" readonly><small id="methodNote"></small></label></div>
+    <div id="presets" role="group" aria-label="물질 수 빠른 선택" data-en-label="Material count presets">
+      ${[1,96,1000,10000].map(n=>`<button type="button" data-count="${n}">${number(n)}</button>`).join('')}
+      <button type="button" class="fullDataset" data-count="${wbmTotal}" data-en="${number(wbmTotal)} (Full dataset)">${number(wbmTotal)} (전체 데이터 사용)</button>
+    </div>
     <p class="muted" id="scopeHint"></p>
     <p class="rankNote" id="rankSource" hidden><a href="https://matbench-discovery.materialsproject.org/?sort=-F1" target="_blank" rel="noopener noreferrer" data-en="Official F1 leaderboard ↗">공식 F1 표 ↗</a> <span data-en="(215,488 unique prototypes, force models)">(고유 원형 215,488개, 힘 예측 모델)</span></p>
     <div class="mdOption">
@@ -3430,10 +3475,13 @@ function drawStudio(){
   };
   $('model').onchange=()=>{suiteOptions();$('launchError').textContent='';if(!$('model').hidden)$('changeModel').click()};
   $('enableWBM').onchange=$('enableMB').onchange=fields;
-  $('wbmScope').onchange=()=>{setupScope();fields()};
-  $('presets').onclick=e=>{if(e.target.dataset.count){$('nWBM').value=e.target.dataset.count;fields()}};
-  $('wbmScope').value='preview';
-  setupScope();
+  $('nWBM').value=96;
+  $('presets').onclick=e=>{
+    if(!e.target.dataset.count)return;
+    $('nWBM').value=e.target.dataset.count;
+    $('launchError').textContent='';
+    fields();
+  };
   $('studio').oninput=ev=>{
     if(ev.target.id==='model')return;
     if(ev.target.id==='checkpoint')lostWeight=false;
@@ -3445,6 +3493,7 @@ function drawStudio(){
     const on=!boxes.every(b=>b.checked);boxes.forEach(b=>b.checked=on);fields();
   };
   if(studio){
+    $('stopRun').onclick=requestStop;
     historySetup();dropSetup();linkSetup();
   }
   $('launch').onclick=async()=>{
@@ -3476,7 +3525,6 @@ function drawStudio(){
         input.nextElementSibling.innerHTML=taskCaption(input.value);
       }
       if(!studio)$('studioTab').textContent=tr('실행 설정','Run settings');
-      describeScope();
       describeBenchmarks(currentModel());
       describeFiles(currentModel().checkpoints||[]);
       lastHistory='';
@@ -3493,8 +3541,9 @@ async function getConfig(){
     if(seq!==readCount)return;
     config=data;
     if(!$('model'))drawStudio();
-    if(view==='studio')$('message').hidden=true;
     updateStudio();
+    if(view==='studio')updateStatus();
+    else updateStopControl();
   }catch(e){showAlert('',e.issue||'connection')}
 }
 function configureOffline(){
@@ -4353,7 +4402,7 @@ onLanguageChange(()=>{
   backTo={studio:tr('실험 실행으로','Run experiment'),overview:tr('평가 결과로','Results'),explorer:tr('물질별 분석으로','Materials'),
     detail:tr('상세 보기로','Details'),report:tr('리포트로','Report'),time:tr('실행 시간으로','Runtime'),history:tr('이전 실행 목록으로','Previous runs')};
   groupNames={regression:tr('회귀','Regression'),classification:tr('분류','Classification'),discovery:'Discovery'};
-  statusNames={complete:tr('완료','Complete'),invalid:tr('검증 실패','Invalid'),skipped:tr('미지원','Unsupported'),
+  statusNames={complete:tr('완료','Complete'),interrupted:tr('중단','Interrupted'),invalid:tr('검증 실패','Invalid'),skipped:tr('미지원','Unsupported'),
     partial:tr('미완료','Incomplete'),failed:tr('오류','Failed'),running:tr('진행 중','Running'),queued:tr('대기','Queued')};
 });
 let detailFrom='overview', flowInitialized=false;
@@ -4367,7 +4416,13 @@ const kind=j=>isDiscovery(j)?'discovery':(mbTarget(j)?.classes?'classification':
 const presetNames={'examples.mace_mpa':'MACE-MPA-0 Medium','examples.mace_mp':'MACE-MP-0b3 Medium',
   'examples.mattersim_1m':'MatterSim v1.0.0 1M','examples.mattersim_5m':'MatterSim v1.0.0 5M'};
 const modelName=j=>presetNames[j.meta.model||j.queued?.model]||(!['baseline','chgnet','both',undefined].includes(j.meta.model)?j.meta.model:j.task.model||j.meta.model||j.queued?.model||'');
-const reportOf=j=>audits[j.key]||{metrics:{},status:j.error?'failed':j.skip?'skipped':fetching?(j.meta.type||j.task.task?'running':'queued'):'partial'};
+function reportOf(j){
+  const report=audits[j.key];
+  if((report?.reason||j.error)==='Interrupted'){
+    return {metrics:{},...report,status:'interrupted',reason:tr('실행이 중단되었습니다.','Run interrupted.')};
+  }
+  return report||{metrics:{},status:j.error?'failed':j.skip?'skipped':fetching?(j.meta.type||j.task.task?'running':'queued'):'partial'};
+}
 const ready=j=>reportOf(j).status==='complete';
 const mbs=()=>items().filter(j=>!isDiscovery(j));
 const wbms=()=>items().filter(isDiscovery);
@@ -4468,7 +4523,7 @@ function liveStage(){
     total&&done===total?tr('결과 검산 중','Verifying scores'):phaseCaption(run);
   return {run,title:taskName(run),short:features?tr('특징 추출','Features'):d?'WBM':'Matbench',
     caption:esc(caption),done,total,unit,remaining:features?null:eta(run),
-    scope:tr('이 태스크','This task'),time:duration(run)??now()};
+    scope:tr('이 과제','This task'),time:duration(run)??now()};
 }
 function liveBlock(){
   const s=liveStage();
@@ -4483,13 +4538,16 @@ function liveBlock(){
 }
 function stateLabel(){
   if(loading)return tr('불러오는 중','Loading');
+  if(studio&&view==='studio'&&stoppableRun())return tr('평가 진행 중','Evaluation running');
   if(studio&&!runID)return tr('실행 대기','Ready');
+  if(studio&&runStatus==='interrupted')return tr('실행 중단','Interrupted');
   const s=liveStage();
   if(!s)return Object.values(extra.extended?.tasks||{}).some(t=>t.status!=='complete')?tr('일부 완료','Partially complete'):tr('저장된 결과','Saved results');
   if(s.unit==='MiB')return s.short;
   return s.total?s.short+' '+number(s.done)+' / '+number(s.total):s.short;
 }
 function updateStatus(){
+  if(studio)updateStopControl();
   $('state').textContent=stateLabel();
   for(const b of $('views').children)if(b.id!=='studioTab'){
     b.disabled=studio&&!runID||loading;
@@ -4698,7 +4756,7 @@ function drawTable(){
     <td>${flag?`<div class="meter ${scale>1?'weak':''}"><span><i style="width:${100*scale/cap}%"></i><u style="left:${100/cap}%"></u></span><b>${fixed(scale,3)}</b></div>`:'—'}</td>
     <td data-duration="${ix(j)}">${formatTime(duration(j))}</td><td>${diagnosticLink(j)}</td></tr>`;
   }).join('');
-  $('tableMain').innerHTML=`<div class="roll"><table class="mainTable"><thead><tr><th>${tr('태스크','Task')}</th><th>${tr('폴드 진행 상황','Folds')}</th><th>${tr('시료 수','Samples')}</th><th>${tr('주 지표','Metric')}</th><th><span class="desktopMetric">${tr('평균 ± 표준편차','Mean ± SD')}</span><span class="mobileMetric">${tr('주 지표','Metric')}</span></th><th>${tr('상대 오차 ↓','Relative error ↓')}</th><th>${tr('소요 시간','Runtime')}</th><th>${tr('예측 차이','Errors')}</th></tr></thead><tbody>${rows||'<tr><td colspan="8">'+tr('해당하는 태스크가 없습니다.','No matching tasks.')+'</td></tr>'}</tbody></table></div>`;
+  $('tableMain').innerHTML=`<div class="roll"><table class="mainTable"><thead><tr><th>${tr('과제','Task')}</th><th>${tr('폴드 진행 상황','Folds')}</th><th>${tr('시료 수','Samples')}</th><th>${tr('주 지표','Metric')}</th><th><span class="desktopMetric">${tr('평균 ± 표준편차','Mean ± SD')}</span><span class="mobileMetric">${tr('주 지표','Metric')}</span></th><th>${tr('상대 오차 ↓','Relative error ↓')}</th><th>${tr('소요 시간','Runtime')}</th><th>${tr('예측 차이','Errors')}</th></tr></thead><tbody>${rows||'<tr><td colspan="8">'+tr('해당하는 과제가 없습니다.','No matching tasks.')+'</td></tr>'}</tbody></table></div>`;
 }
 function scoreTiles(j){
   const a=reportOf(j);
@@ -5098,15 +5156,15 @@ function timePage(){
     <div class="graph">${traceSVG(c.times_s)}<div class="line muted"><span>${tr('1번째','1')}</span><span>${tr('최소 ','Min ')}${fixed(c.times_s.reduce((a,b)=>Math.min(a,b)),4)}${tr('초 / 최대 ',' s / max ')}${fixed(c.times_s.reduce((a,b)=>Math.max(a,b)),4)}${tr('초',' s')}</span><span>${+c.steps}${tr('번째','')}</span></div></div>
     <p class="muted">${tr('모델 로딩 ','Model load ')}${fixed(d.model_load_s,2)}${tr('초, 최초 힘 계산 ',' s, initial force calculation ')}${fixed(c.initial_force_s,3)}${tr('초, 예열 ',' s, warm-up ')}${+c.warmup_steps}${tr('스텝 ',' steps in ')}${fixed(c.warmup_s,2)}${tr('초, 측정 ',' s, timed run ')}${+c.steps}${tr('스텝 ',' steps in ')}${fixed(c.measured_wall_s,2)}${tr('초',' s')}</p></section>`:
     tr('<div class="card pad">이 기록에는 별도로 측정한 MD 속도가 없습니다. MD 속도를 추가하려면 계산기 모델 실행 시 <code>--md-steps 60</code>을 지정하세요.</div>','<div class="card pad">This run has no separate MD timing. To measure speed, add <code>--md-steps 60</code> when running a calculator model.</div>')}
-    <section class="card"><div class="line section"><h2>${tr('태스크별 소요 시간','Runtime by task')}</h2><small>${tr('개별 실행 기준','Per run')}</small></div>
-    <div class="roll"><table><thead><tr><th>${tr('태스크','Task')}</th><th>${tr('전체 경과','Total')}</th><th>${tr('측정 단위','Units')}</th><th>${tr('단위당 평균','Mean per unit')}</th><th>${tr('최소','Min')}</th><th>${tr('최대','Max')}</th><th>${tr('상세','Details')}</th></tr></thead><tbody>
+    <section class="card"><div class="line section"><h2>${tr('과제별 소요 시간','Runtime by task')}</h2><small>${tr('개별 실행 기준','Per run')}</small></div>
+    <div class="roll"><table><thead><tr><th>${tr('과제','Task')}</th><th>${tr('전체 경과','Total')}</th><th>${tr('측정 단위','Units')}</th><th>${tr('단위당 평균','Mean per unit')}</th><th>${tr('최소','Min')}</th><th>${tr('최대','Max')}</th><th>${tr('상세','Details')}</th></tr></thead><tbody>
     ${times.map(({j,series,unit,average,first,last})=>`<tr data-job="${ix(j)}" class="pick"><td><b>${esc(taskName(j))}</b></td>
       <td><div class="meter tmeter"><span><i style="width:${100*duration(j)/max}%"></i></span><b>${formatTime(duration(j))}</b></div></td>
       <td>${series.length?series.length+' '+(isEnglish()?(isDiscovery(j)?'material':'fold')+(series.length===1?'':'s'):unit):'—'}</td><td>${formatTime(average)}</td><td>${formatTime(first)}</td><td>${formatTime(last)}</td><td>›</td></tr>`).join('')}
     ${extendedTimes.map(([key,t])=>`<tr><td><b>${discoveryLabels[key]}</b></td>
       <td><div class="meter tmeter"><span><i style="width:${100*t.elapsed_s/max}%"></i></span><b>${formatTime(t.elapsed_s)}</b></div></td>
       <td>${t.n||0}${tr('개','')}</td><td colspan="4">${discStatus(key)}</td></tr>`).join('')}</tbody></table></div>
-    <div class="baseNote">${tr('태스크별 경과 시간에는 준비 시간이 포함됩니다. 폴드는 학습 시작부터 평가 완료까지, 물질은 구조 완화 시작부터 채점까지입니다. 병렬 작업은 시간이 겹칩니다. 전체 경과 시간을 단순 합산하지 않습니다. 구조 최적화와 학습에는 MD 물리 시간이 적용되지 않습니다.','Task runtimes include setup. Fold timing runs from the start of training to the end of evaluation. Material timing runs from the start of relaxation to scoring. Parallel tasks overlap, so their runtimes do not add up to total elapsed time. Simulated MD time does not apply to relaxation or training.')}</div></section>`;
+    <div class="baseNote">${tr('과제별 경과 시간에는 준비 시간이 포함됩니다. 폴드는 학습 시작부터 평가 완료까지, 물질은 구조 완화 시작부터 채점까지입니다. 병렬 작업은 시간이 겹칩니다. 전체 경과 시간을 단순 합산하지 않습니다. 구조 최적화와 학습에는 MD 물리 시간이 적용되지 않습니다.','Task runtimes include setup. Fold timing runs from the start of training to the end of evaluation. Material timing runs from the start of relaxation to scoring. Parallel tasks overlap, so their runtimes do not add up to total elapsed time. Simulated MD time does not apply to relaxation or training.')}</div></section>`;
   $('timeCSV').onclick=timingCSV;
   if(c){$('dtInput').oninput=mdCalc;$('stepsInput').oninput=mdCalc;mdCalc()}
 }
@@ -5137,7 +5195,7 @@ function paper(){
       return `<tr class="pick" data-job="${ix(j)}"><td><b>${esc(taskName(j))}</b><small>${esc(slug(j))}, ${mbReference(j)}</small></td><td>${number(r.n)}</td><td>${esc(mbUnit(j)||'—')}</td>${keys.map(m=>`<td>${fmt(r,m,true)}${rankBadge(r,m)}</td>`).join('')}</tr>`;
     }).join('');
     return `<section class="card reportGroup"><div class="line section"><h2>Matbench ${groupNames[k]}</h2><small>${group.length}${tr('개',group.length===1?' task':' tasks')}, ${esc(unique(group.map(modelName)).join(' / '))}</small></div>
-     <div class="roll"><table><thead><tr><th>${tr('태스크','Task')}</th><th>${tr('시료 수','Samples')}</th><th>${tr('단위','Unit')}</th>${keys.map(m=>'<th>'+mLabels[m]+'</th>').join('')}</tr></thead><tbody>${rows}</tbody></table></div>
+     <div class="roll"><table><thead><tr><th>${tr('과제','Task')}</th><th>${tr('시료 수','Samples')}</th><th>${tr('단위','Unit')}</th>${keys.map(m=>'<th>'+mLabels[m]+'</th>').join('')}</tr></thead><tbody>${rows}</tbody></table></div>
      <div class="baseNote">${k==='regression'?tr('MAE와 최대 오차는 과제별 단위로 표시했습니다. MAPE는 |기준값| > 10⁻⁵인 시료만 포함한 백분율입니다.','MAE and maximum error use the units of each task. MAPE is a percentage computed only for samples with |reference| > 10⁻⁵.'):tr('ROC AUC는 예측 확률을 그대로 사용합니다. 나머지 지표에서는 금속 또는 완전 비정질 형성 확률이 0.5를 초과할 때 해당 분류(1)를 부여했습니다.','ROC AUC uses the predicted probabilities directly. Other metrics assign class 1 only when the probability of being metallic or fully amorphous exceeds 0.5.')}</div></section>`;
   }).join('');
   $('paper').innerHTML=`<div class="heading"><div><h1>${tr('소재 모델 평가 리포트','Materials model evaluation report')}</h1></div><button id="printReport" class="btn noprint">${tr('인쇄 또는 PDF 저장','Print or save as PDF')}</button></div>
@@ -5231,7 +5289,7 @@ $('dlHtml').onclick=()=>{
   a.download='report.html';a.click();
 };
 const studio=!!extra.studio;
-let config,runID='',pollNo=0,hasConnection=false;
+let config,runID='',runStatus='',pollNo=0,hasConnection=false;
 function showAlert(s,code){
   $('message').hidden=false;
   if(code)$('message').innerHTML=diagnosticCard(code);
@@ -5252,6 +5310,14 @@ async function poll(n){
     const data=await callAPI(studio?'events?id='+encodeURIComponent(runID)+'&after='+offset:'events?'+offset);
     if(n!==pollNo)return;
     const {rows,done,checks}=data;
+    if(studio&&data.status){
+      runStatus=data.status;
+      const row=config?.runs?.find(r=>r.id===runID);
+      if(row){
+        row.status=data.status;
+        if(data.stopping)row.stopping=true;
+      }
+    }
     if(checks)Object.assign(audits,checks);
     if(data.extra)Object.assign(extra,data.extra);
     if(data.extra?.md&&!data.extra?.measuring)delete extra.measuring;
@@ -5284,7 +5350,7 @@ function openRun(id){
   analysisPanel.reset();
   trail.length=0;
   if(view!=='studio')trail.push({view:'studio',y:0});
-  flowInitialized=false;runID=id;pollNo++;offset=0;active=null;mdIndex=0;requestedDt=null;requestedSteps=1000;
+  flowInitialized=false;runID=id;runStatus='';pollNo++;offset=0;active=null;mdIndex=0;requestedDt=null;requestedSteps=1000;
   viewer?.destroy();viewer=null;resize?.disconnect();resize=null;stageJob=null;
   delete extra.extended;delete extra.md;delete extra.measuring;delete extra.check;delete extra.md_error;delete extra.md_issue;
   for(const k of Object.keys(audits))delete audits[k];

@@ -41,7 +41,7 @@ assert.equal(nav['aria-label'],'결과 탭');
     def test_benchmark_settings_belong_to_the_selected_suite(self):
         launcher = (STATIC / "launcher.js").read_text(encoding="utf8")
         check_js("const setInterval=()=>{};\n" + launcher + r"""
-const studio=true,extra={},esc=String,number=String,physical=String;
+const studio=true,extra={},esc=String,number=n=>n.toLocaleString('en-US'),physical=String,wbmTotal=256963;
 const parseCheckpointLink=()=>({}),nodes={};
 const $=id=>nodes[id]??={value:'',checked:false,options:[],classList:{toggle(){}},querySelectorAll:()=>[]};
 const config={tasks:['matbench_steels'],models:[
@@ -53,6 +53,12 @@ $('taskSet').querySelectorAll=selector=>selector.includes(':checked')&&!task.che
 const mbTarget=()=>null;
 historySetup=dropSetup=linkSetup=()=>{};
 drawStudio();
+assert.doesNotMatch($('studio').innerHTML,/id="wbmScope"|일부 직접 지정/);
+assert.match($('studio').innerHTML,/id="nWBM" min="1" max="256963"/);
+assert.match($('studio').innerHTML,/id="nSteps" value="500" readonly/);
+assert.match($('studio').innerHTML,/data-count="256963".*256,963 \(Full dataset\).*256,963 \(전체 데이터 사용\)/);
+const full={dataset:{count:'256963'},setAttribute(k,v){this[k]=v}};
+$('presets').querySelectorAll=()=>[full];
 function check(suite,discovery,mb){
   fields();
   assert.equal(getPlan().data.suite,suite);
@@ -69,12 +75,33 @@ $('enableWBM').checked=true;
 check('discovery',true,false);
 assert.equal($('formHint').textContent,'');
 assert.equal(getPlan().data.discovery_tasks,'wbm');
-assert.equal(getPlan().data.wbm_scope,'preview');
+assert.equal(getPlan().data.wbm_scope,'sample');
 assert.equal(getPlan().data.limit,96);
-assert.equal(getPlan().data.steps,80);
-$('wbmScope').value='full';
-$('wbmScope').onchange();
+assert.equal(getPlan().data.steps,500);
+assert.equal(full['aria-pressed'],'false');
+for(const bad of ['',0,-1,3.5,256964]){
+  $('nWBM').value=bad;
+  fields();
+  assert.equal($('launch').disabled,true);
+}
+$('presets').onclick({target:full});
+assert.equal(getPlan().data.wbm_scope,'full');
 assert.equal(getPlan().data.limit,256963);
+assert.equal(getPlan().data.steps,500);
+assert.equal(full['aria-pressed'],'true');
+assert.equal($('launch').disabled,false);
+for(const n of [1,3,96,1000,10000,256962]){
+  $('nWBM').value=String(n);
+  fields();
+  assert.equal(getPlan().data.limit,n);
+  assert.equal(getPlan().data.wbm_scope,'sample');
+  assert.equal(full['aria-pressed'],'false');
+  assert.equal($('launch').disabled,false);
+}
+$('nWBM').value='256963';
+fields();
+assert.equal(getPlan().data.wbm_scope,'full');
+assert.equal(full['aria-pressed'],'true');
 $('enableMB').checked=$('discoveryAll').checked=$('timeMD').checked=true;
 $('nMD').value=60;
 $('dtMD').value=1;
@@ -92,6 +119,9 @@ setLanguage('ko');
 assert.equal(JSON.stringify(getPlan().data),before);
 $('enableWBM').checked=false;
 check('matbench',false,true);
+assert.equal(getPlan().data.wbm_scope,'preview');
+assert.equal(getPlan().data.limit,1);
+assert.equal(getPlan().data.steps,1);
 assert.equal(getPlan().data.discovery_tasks,'wbm');
 assert.equal(getPlan().data.md_steps,0);
 assert.equal($('mdValues').hidden,true);
@@ -105,10 +135,56 @@ assert.ok($('enableWBM').disabled);
 assert.equal($('benchWBM').textContent,'지원하지 않음');
 """)
 
+    def test_stop_is_limited_to_the_live_run(self):
+        launcher = (STATIC / "launcher.js").read_text(encoding="utf8")
+        check_js(launcher[launcher.index("let stoppingID="):launcher.index("function updateStudio()")] + r"""
+const button={}, $=id=>{assert.equal(id,'stopRun');return button};
+const studio=true, extra={}, row={id:'live',status:'running'},config={runs:[row]};
+let view='overview',runID='old',confirmed=false,finish;
+const window={confirm:()=>confirmed},calls=[];
+const getConfig=async()=>{};
+const callAPI=(path,payload)=>new Promise(resolve=>{calls.push([path,payload]);finish=resolve});
+(async()=>{
+  updateStopControl();
+  assert.ok(button.hidden);
+  view='studio';
+  updateStopControl();
+  assert.equal(button.hidden,false);
+  assert.equal(button.textContent,'실행 중지');
+  await requestStop();
+  assert.equal(calls.length,0);
+  view='overview';runID=row.id;
+  extra.demo=true;
+  updateStopControl();
+  assert.ok(button.hidden);
+  extra.demo=false;
+  confirmed=true;
+  setLanguage('en');
+  updateStopControl();
+  assert.equal(button.textContent,'Stop run');
+  const pending=requestStop();
+  assert.equal(button.disabled,true);
+  assert.equal(button.textContent,'Stopping…');
+  await requestStop();
+  assert.deepEqual(calls,[['stop-run',{id:'live'}]]);
+  finish();
+  await pending;
+  assert.equal(button.disabled,true);
+  row.status='interrupted';
+  updateStopControl();
+  assert.ok(button.hidden);
+})().catch(e=>{console.error(e);process.exitCode=1});
+""")
+
     def test_public_link_normalization_and_local_history(self):
         diagnostics = (STATIC / "diagnostics.js").read_text(encoding="utf8")
         launcher = (STATIC / "launcher.js").read_text(encoding="utf8")
         check_js(diagnostics + launcher[launcher.index("function recentCheckpoints()"):] + r"""
+const esc=String;
+assert.match(diagnosticCard('wbm_checksum'),/WBM 데이터 검증/);
+setLanguage('en');
+assert.match(diagnosticCard('wbm_checksum'),/WBM data verification failed/);
+setLanguage('ko');
 const root='https://huggingface.co/lab/model', file=root+'/resolve/main/sub/weight.safetensors';
 assert.deepEqual(parseCheckpointLink(root+'/tree/main/'),{repo:true,url:root});
 assert.deepEqual(parseCheckpointLink(file.replace('/resolve/','/blob/')+'?download=true'),

@@ -50,12 +50,12 @@ conda activate matfm-live && python start.py
 
 </details>
 
-### Start with three oxides
+### Start with three WBM materials
 
 1. In **Run experiment**, check that the model is **CHGNet 0.3.0** and the device is **CPU**.
 2. Under **Benchmarks**, select **Matbench Discovery**. Leave **Discovery tasks** set to **WBM only (2 tasks)**.
-3. In **Oxide example**, reduce the material count to 3 for a quick run. Keep the default of 96 to see **Estimated MAE** during the run.
-4. Check the count in **Run summary** and click **Start evaluation**.
+3. Enter 3 under **Materials**. Keep the default of 96 to see **Estimated MAE** during the run.
+4. Check the count in **Run summary** and click **Start evaluation**. Studio downloads the WBM data on the first run.
 
 ## Live predictions and results analysis
 
@@ -119,14 +119,14 @@ The 96 oxides have a **WBM MAE of 32.53 meV/atom**. Open **Weak spots** to see t
 <details>
 <summary><strong>Video tutorials</strong></summary>
 
-**Your first run with three oxides and 312 steel samples (49 seconds)**
+<strong>Saved example with three oxides and 312 steel samples (49 seconds)</strong>
 
 ![Launch Studio, select tasks and compare stability predictions with DFT](docs/media/tutorial-mae-61b5083dac.webp)
 
 **Download videos (1440p MP4)**
 
-- [Your first evaluation (49 seconds)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Live-Tutorial.mp4?v=eaac2a444c)
-- [Run all five Discovery tasks (36 seconds)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Discovery-Extras.mp4?v=de271fdab6)
+- [Steel and oxide example (49 seconds)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Live-Tutorial.mp4?v=eaac2a444c)
+- [Example with all five Discovery tasks (36 seconds)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Discovery-Extras.mp4?v=de271fdab6)
 - [Target MAE and individual materials (29 seconds)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Results.mp4?v=7ab85d0c51)
 
 </details>

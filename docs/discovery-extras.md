@@ -1,24 +1,24 @@
 # Run all five Discovery tasks
 
-Choose **All tasks (5)** with **Oxide example** to try each task on a small dataset.
+The **Materials** count applies only to the two WBM tasks. When you run all five tasks in Studio, the other three use their full datasets and can take a long time.
 
 ## Run in Studio
 
 1. Under **Run experiment → Benchmarks**, select **Matbench Discovery**.
 2. Under **Discovery tasks**, choose **All tasks (5)**.
-3. Leave **WBM scope** set to **Oxide example** and reduce the material count to 3.
-4. Click **Start evaluation**.
+3. Enter 3 under **Materials**. To evaluate all of WBM, click **256,963 (Full dataset)**.
+4. Start the evaluation.
 
-![Select Matbench Discovery, choose all five tasks, set the scope to the oxide example and start the evaluation.](media/studio-discovery.png)
+![Select Matbench Discovery, choose all five tasks, enter 3 under Materials and start the evaluation.](media/studio-discovery.png)
 
 The server downloads missing files as each task starts and verifies cached files before reusing them. No separate check is required. The HTML demo shows saved examples only.
 
 <details>
-<summary>Watch the 36-second walkthrough</summary>
+<summary>Watch the saved small-scale example (36 seconds)</summary>
 
-![Switch from the two default tasks to all five and read the results for each task](media/discovery-extras-174433a083.webp)
+![Saved example showing results for three oxides and the three additional tasks](media/discovery-extras-174433a083.webp)
 
-[Run all five Discovery tasks (MP4, 36 seconds)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Discovery-Extras.mp4?v=de271fdab6)
+[Example with all five Discovery tasks (MP4, 36 seconds)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Discovery-Extras.mp4?v=de271fdab6)
 
 </details>
 
@@ -26,7 +26,7 @@ The server downloads missing files as each task starts and verifies cached files
 
 **WBM only (2 tasks)** evaluates crystal stability and structure relaxation. **All tasks (5)** adds the other three tasks.
 
-| Task | Oxide example | Custom WBM sample or full run |
+| Task | Terminal example (`--wbm-scope preview`) | Studio |
 | --- | --- | --- |
 | Crystal stability | 1–96 oxides | Selected WBM materials |
 | Structure relaxation | Same oxides | Same WBM materials |
@@ -34,11 +34,11 @@ The server downloads missing files as each task starts and verifies cached files
 | Molecular dynamics | 100 steps for copper | 20 ps for each of 8 DynaMat systems |
 | Phonons and thermal conductivity | MgO | 103 PhononDB structures |
 
-A **full WBM evaluation** covers 256,963 materials. Choosing a smaller WBM sample still runs the three additional tasks on their full datasets.
+To try all five tasks on small datasets, use the first command in the terminal section below.
 
 ## Read each result
 
-Under **Results → Matbench Discovery**, look for the additional task examples. Runs on a custom WBM sample or the full dataset show the additional tasks at full scale.
+Open **Results → Matbench Discovery → Additional tasks**. The small example labels this section **Additional task examples**.
 
 **WBM MAE** includes only WBM materials with a valid DFT comparison. In the video, the mean absolute error for three oxides is **37.8766 meV/atom**.
 
