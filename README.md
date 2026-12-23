@@ -12,7 +12,7 @@ Unzip the download and open `MatEval-Live-Preview.html`. Under **Run experiment 
 
 Choose **Materials → Decision mismatch** to see the four oxides out of 96 where the model and DFT disagree on stability.
 
-![A 29-second walkthrough comparing MAE with targets of 50, 30 and 20 meV/atom and finding the four mismatches](docs/media/results-mae-a464ae7bdd.webp)
+![A 29-second walkthrough comparing MAE with targets of 50, 30 and 20 meV/atom and finding the four mismatches](docs/media/results-mae-aaad4712a8.webp)
 
 ## Get started
 
@@ -121,7 +121,7 @@ The 96 oxides have a **WBM MAE of 32.53 meV/atom**. Open **Weak spots** to see t
 
 **Your first run with three oxides and 312 steel samples (49 seconds)**
 
-![Launch Studio, select tasks and compare stability predictions with DFT](docs/media/tutorial-mae-5c4e4b25bb.webp)
+![Launch Studio, select tasks and compare stability predictions with DFT](docs/media/tutorial-mae-61b5083dac.webp)
 
 **Download videos (1440p MP4)**
 

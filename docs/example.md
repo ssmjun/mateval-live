@@ -4,7 +4,7 @@
 
 Unzip the file, open `MatEval-Live-Preview.html` and click **English**. Under **Run experiment → Benchmarks**, select only **Matbench Discovery**. Click **Open example results** to load saved results for **96 WBM oxides**.
 
-![A 29-second walkthrough of MAE, targets and the 3D structures of oxides where DFT and CHGNet disagree](media/results-mae-a464ae7bdd.webp)
+![A 29-second walkthrough of MAE, targets and the 3D structures of oxides where DFT and CHGNet disagree](media/results-mae-aaad4712a8.webp)
 
 ## Results
 
