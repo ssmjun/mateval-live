@@ -10,6 +10,8 @@ Matbench와 Matbench Discovery에서 소재 모델을 직접 평가하고 진행
 
 ## 시작하기
 
+데모와 첫 실험에서는 머신러닝 기반 원자 간 퍼텐셜(MLIP)의 한 예로 **CHGNet 0.3.0**을 사용해요.
+
 HTML 데모는 저장된 결과를 보여 줘요. 직접 평가하려면 Studio를 실행하세요.
 
 ### Studio 열기
