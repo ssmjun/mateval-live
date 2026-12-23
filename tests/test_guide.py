@@ -10,7 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
-RAW = "https://github.com/ssmjun/matfm-live/raw/refs/heads/main/"
+RAW = "https://github.com/ssmjun/matfm-live/raw/refs/heads/english/"
 
 
 class GuideTest(unittest.TestCase):
@@ -362,20 +362,20 @@ const run=code=>vm.runInContext(code,ctx);
             self.assertEqual(data[8:12], b"WEBP")
             self.assertIn(b"ANIM", data[:128])
             self.assertGreater(data.count(b"ANMF"), 10)
-            if path.name.startswith(("results-mae-", "tutorial-mae-")):
-                # README walkthroughs need enough resolution for small dashboard labels.
+            if path.name != "relaxation.webp":
+                # Keep the walkthroughs at the same 1440p resolution as the MP4 downloads.
                 # VP8X stores canvas dimensions minus one as 24-bit little-endian values.
                 self.assertEqual(data[12:16], b"VP8X", path.name)
                 width = int.from_bytes(data[24:27], "little") + 1
                 height = int.from_bytes(data[27:30], "little") + 1
-                self.assertGreaterEqual(width, 1920, path.name)
-                self.assertGreaterEqual(height, 1080, path.name)
+                self.assertGreaterEqual(width, 2560, path.name)
+                self.assertGreaterEqual(height, 1440, path.name)
 
     def test_results_walkthrough_and_stills(self):
         readme = (ROOT / "README.md").read_text(encoding="utf8")
         self.assertIn("](docs/media/results-mae-", readme)
         self.assertIn("](docs/media/tutorial-mae-", readme)
-        for name in ("results", "rank", "materials", "md", "cps"):
+        for name in ("results", "rank", "materials", "overlay", "md", "cps"):
             data = (DOCS / "media" / f"wbm-{name}.png").read_bytes()
             self.assertEqual(data[1:4], b"PNG")
             width, height = struct.unpack(">II", data[16:24])

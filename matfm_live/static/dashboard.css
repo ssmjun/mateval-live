@@ -249,6 +249,7 @@ button.btn:disabled,.seg button:disabled,.folds button:disabled,#downloadMenu bu
 #home .scopeNote a,#paper .rankNote a{color:var(--green)}
 #home .scopeNote .scopeGrid{margin-top:0}
 .wbmGoal{display:flex;align-items:center;gap:12px 26px;background:#f0f6ff;color:var(--ink);border-radius:12px;padding:15px 20px;margin:-4px 0 18px;line-height:1.5;font-size:13px}
+.discoHead + .wbmGoal{margin-top:16px}
 .wbmGoal>div:first-child{flex:none;min-width:205px}
 .wbmGoal>div+div{border-left:1px solid #ceddf2;padding-left:26px}
 .wbmGoal strong{font-size:16px;color:#164d99}

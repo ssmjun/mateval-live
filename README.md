@@ -4,15 +4,15 @@
 
 Run materials models on Matbench and Matbench Discovery and watch predictions come in. After a run, compare checkpoints to see which materials changed from stable to unstable or vice versa.
 
-**[Download the standalone HTML demo (ZIP)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Live-Preview.zip)**
+**[Download the standalone HTML demo (ZIP)](https://github.com/ssmjun/matfm-live/raw/refs/heads/english/docs/media/MatEval-Live-Preview.zip)**
 
-Studio and the demo open in Korean by default. Click **English** to switch languages. The screenshots and videos in this guide use Korean.
+Studio and the demo open in Korean by default. Click **English** to switch languages.
 
 Unzip the download and open `MatEval-Live-Preview.html`. Under **Run experiment → Benchmarks**, select only **Matbench Discovery** and click **Open example results**.
 
 Choose **Materials → Decision mismatch** to see the four oxides out of 96 where the model and DFT disagree on stability.
 
-![A 29-second walkthrough comparing MAE with targets of 50, 30 and 20 meV/atom and finding the four mismatches](docs/media/results-mae-aaad4712a8.webp)
+![Set a target MAE, filter the four stability mismatches and compare model and DFT structures in 29 seconds](docs/media/results-mae-1c6794b53e.webp)
 
 ## Get started
 
@@ -25,24 +25,28 @@ The HTML demo shows saved results. To run an evaluation, open Studio.
 <details>
 <summary><strong>Install and launch for the first time</strong> (Linux, Conda, NVIDIA GPU)</summary>
 
-If you already cloned the repository, start at `conda create` inside `matfm-live`. On the first launch, Studio prepares CHGNet 0.3.0 and opens your browser.
+Use a terminal with access to your allocated GPU. If you already cloned the repository, start at `conda create` inside `matfm-live`.
 
 ```bash
-git clone https://github.com/ssmjun/matfm-live.git &&
-cd matfm-live &&
-conda create -n matfm-live python=3.12 pip &&
+git clone https://github.com/ssmjun/matfm-live.git
+cd matfm-live
+conda create -n matfm-live python=3.12 pip
 conda activate matfm-live
+nvidia-smi
 ```
 
-This example uses **CUDA 13.0** on a Linux GPU server such as an H200 with driver `580.65.06` or newer. For other configurations, replace the first command with the one from the [PyTorch installation selector](https://pytorch.org/get-started/locally/).
+The `CUDA Version` in `nvidia-smi` is the highest version the driver supports. PyTorch can use a different compatible CUDA version.
+
+In the [PyTorch installation selector](https://pytorch.org/get-started/locally/), choose **Stable → Linux → Pip → Python**. Under **Compute Platform**, choose a **CUDA** version supported by both your GPU and driver. Run the generated command in the same terminal.
+
+Install Studio and check that PyTorch can access the GPU.
 
 ```bash
-python -m pip install --no-cache-dir "torch==2.13.0+cu130" --index-url https://download.pytorch.org/whl/cu130 &&
 python -m pip install --no-cache-dir -e ".[all]" &&
 python -c "import torch; print(torch.__version__, torch.version.cuda, torch.cuda.is_available())"
 ```
 
-When you see a CUDA version and `True`, run `python start.py` to open Studio.
+If you see a CUDA version and `True`, run `python start.py`. On first launch, Studio prepares CHGNet 0.3.0 and opens your browser.
 
 </details>
 
@@ -84,7 +88,7 @@ Open **Weak spots** and click a sample ID. Materials where DFT and the model dis
 
 ### Did the new checkpoint improve predictions?
 
-Repeat the evaluation in Studio, changing only the checkpoint. Under **Model comparison**, select the previous run as the baseline. Expand the lists of predictions that changed from correct to incorrect and vice versa.
+Repeat the evaluation in Studio, changing only the checkpoint. Under **Model comparison → Baseline**, select **Previous run under the same conditions**. Expand **Newly incorrect** and **Newly correct**.
 
 ![In a test with three oxides, MAE fell from 27.4983 to 11.0450 meV/atom, but F1 fell from 0.6667 to 0. The model got wbm-1-40871 wrong this time.](docs/media/studio-previous-run.png)
 
@@ -130,12 +134,12 @@ The 96 oxides have a **WBM MAE of 32.53 meV/atom**. Open **Weak spots** to see t
 
 <strong>Saved example with three oxides and 312 steel samples (49 seconds)</strong>
 
-![Launch Studio, select tasks and compare stability predictions with DFT](docs/media/tutorial-mae-61b5083dac.webp)
+![Open the demo, select both benchmarks, inspect steel predictions and compare structures with DFT](docs/media/tutorial-mae-1c3e1e972c.webp)
 
 **Download videos (1440p MP4)**
 
-- [Steel and oxide example (49 seconds)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Live-Tutorial.mp4?v=eaac2a444c)
-- [Example with all five Discovery tasks (36 seconds)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Discovery-Extras.mp4?v=de271fdab6)
-- [Target MAE and individual materials (29 seconds)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Results.mp4?v=7ab85d0c51)
+- [Steel and oxide example (49 seconds)](https://github.com/ssmjun/matfm-live/raw/refs/heads/english/docs/media/MatEval-Live-Tutorial.mp4?v=d6d7f785e2)
+- [Example with all five Discovery tasks (36 seconds)](https://github.com/ssmjun/matfm-live/raw/refs/heads/english/docs/media/MatEval-Discovery-Extras.mp4?v=3511c8c925)
+- [Target MAE and individual materials (29 seconds)](https://github.com/ssmjun/matfm-live/raw/refs/heads/english/docs/media/MatEval-Results.mp4?v=291139cd09)
 
 </details>

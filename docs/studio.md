@@ -34,7 +34,7 @@ Studio estimates time remaining for each task from completed materials or folds.
 
 After the run, open **Results → Results analysis**. If you evaluated multiple tasks, choose one first.
 
-![For 96 oxides, open Results analysis, choose Model comparison, select the public model MACE-MP-0 as the baseline and pin it. CHGNet has a 1.1113 meV/atom lower MAE and a 0.0421 lower F1.](media/studio-model-comparison.png)
+![For 96 oxides, open Results analysis, choose Model comparison, select the public model MACE-MP-0 as the baseline. CHGNet has a 1.1113 meV/atom lower MAE and a 0.0421 lower F1.](media/studio-model-comparison.png)
 
 | Goal | How to do it |
 |---|---|

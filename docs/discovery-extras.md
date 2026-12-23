@@ -16,9 +16,9 @@ The server downloads missing files as each task starts and verifies cached files
 <details>
 <summary>Watch the saved small-scale example (36 seconds)</summary>
 
-![Saved example showing results for three oxides and the three additional tasks](media/discovery-extras-174433a083.webp)
+![Saved example showing results for three oxides and the three additional tasks](media/discovery-extras-4e4c2c8b95.webp)
 
-[Example with all five Discovery tasks (MP4, 36 seconds)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Discovery-Extras.mp4?v=de271fdab6)
+[Example with all five Discovery tasks (MP4, 36 seconds)](https://github.com/ssmjun/matfm-live/raw/refs/heads/english/docs/media/MatEval-Discovery-Extras.mp4?v=3511c8c925)
 
 </details>
 

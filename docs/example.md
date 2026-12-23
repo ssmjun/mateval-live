@@ -1,10 +1,10 @@
 # Which oxides did DFT and CHGNet classify differently?
 
-**[Download the standalone HTML demo (ZIP)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Live-Preview.zip)**
+**[Download the standalone HTML demo (ZIP)](https://github.com/ssmjun/matfm-live/raw/refs/heads/english/docs/media/MatEval-Live-Preview.zip)**
 
 Unzip the file, open `MatEval-Live-Preview.html` and click **English**. Under **Run experiment → Benchmarks**, select only **Matbench Discovery**. Click **Open example results** to load saved results for **96 WBM oxides**.
 
-![A 29-second walkthrough of MAE, targets and the 3D structures of oxides where DFT and CHGNet disagree](media/results-mae-aaad4712a8.webp)
+![A 29-second walkthrough of MAE, targets and the 3D structures of oxides where DFT and CHGNet disagree](media/results-mae-1c6794b53e.webp)
 
 ## Results
 
@@ -70,6 +70,8 @@ Return to **Materials** and open **Sr₂CoPtO₆**. Its forces converged, but th
 
 Under **Results → Matbench Discovery → Materials**, open **Yb₂CrSbO₆** and **MnSbO₄** in turn. Click **Overlay final structures** to see the model’s final atomic positions as spheres and DFT positions as cyan rings. Select the first row under **Atomic displacements** to highlight the largest difference in orange.
 
+![The model atoms and DFT rings are offset for Yb₂CrSbO₆ on the left and nearly coincide for MnSbO₄ on the right.](media/wbm-overlay.png)
+
 | Material | Normalized RMSD ↓ | Structure score ↑ |
 |---|---:|---:|
 | Yb₂CrSbO₆ | 0.1650 | 0 |
@@ -101,15 +103,15 @@ This run used frozen CHGNet 0.3.0 elemental embeddings and a linear predictor fi
 
 ## Metal classification
 
-In **Results**, select the Matbench visualization example and open the experimental metal classification task. ExtraTrees disagreed with the experimental labels for 558 samples. Of these, 251 were nonmetals that the model classified as metals. Click **251** in the table to see the predicted probability for each sample.
+Open **Results → Matbench charts → Metallicity (experiment)**. ExtraTrees disagreed with the experimental labels for 558 samples. Of these, 251 were nonmetals that the model classified as metals. Click **251** in the table to see the predicted probability for each sample.
 
 ![Selecting the 558 samples where experiment and model disagreed on metal classification](media/metal-confusion.png)
 
 <details>
 <summary>Download the walkthrough or the small example</summary>
 
-- [Results analysis video (29 seconds, 1440p MP4)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Results.mp4?v=7ab85d0c51)
-- [Three-oxide report (ZIP)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Example.zip)
+- [Results analysis video (29 seconds, 1440p MP4)](https://github.com/ssmjun/matfm-live/raw/refs/heads/english/docs/media/MatEval-Results.mp4?v=291139cd09)
+- [Three-oxide report (ZIP)](https://github.com/ssmjun/matfm-live/raw/refs/heads/english/docs/media/MatEval-Example.zip)
 
 </details>
 

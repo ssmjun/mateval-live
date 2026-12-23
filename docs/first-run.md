@@ -13,22 +13,32 @@ git clone https://github.com/ssmjun/matfm-live.git
 cd matfm-live
 ```
 
-Create a Python 3.12 environment once.
+Create the Python 3.12 environment once. Activate it and check the GPU name and driver version.
 
 ```bash
-conda create -n matfm-live python=3.12 pip &&
+conda create -n matfm-live python=3.12 pip
 conda activate matfm-live
+nvidia-smi
 ```
 
-This example uses **CUDA 13.0** on a Linux GPU server such as an H200 with driver `580.65.06` or newer. For other configurations, replace the first command with the one from the [PyTorch installation selector](https://pytorch.org/get-started/locally/).
+The `CUDA Version` in `nvidia-smi` is the highest version the driver supports. PyTorch can use a different compatible CUDA version.
+
+In the [PyTorch installation selector](https://pytorch.org/get-started/locally/), choose **Stable → Linux → Pip → Python**. Under **Compute Platform**, choose a **CUDA** version supported by both your GPU and driver. Run the generated command in the same terminal.
+
+For example, if your GPU and driver support **CUDA 13.0**, you can install PyTorch with the following command. Skip this example if you already ran the command from the selector.
 
 ```bash
-python -m pip install --no-cache-dir "torch==2.13.0+cu130" --index-url https://download.pytorch.org/whl/cu130 &&
+python -m pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cu130
+```
+
+In the same environment, install Studio and check that PyTorch can access the GPU.
+
+```bash
 python -m pip install --no-cache-dir -e ".[all]" &&
 python -c "import torch; print(torch.__version__, torch.version.cuda, torch.cuda.is_available())"
 ```
 
-When you see a CUDA version and `True`, run `python start.py` to open Studio.
+If you see a CUDA version and `True`, run `python start.py` to open Studio.
 
 The browser opens when the default weights are ready. Click **English** to switch from Korean. Keep the terminal open while the evaluation runs.
 
@@ -65,7 +75,7 @@ In the saved CPU example, the five-fold mean MAE was **156.47 MPa**, an estimate
 2. In the relaxation trajectory, check **Model ΔE** against zero. A final value at or below zero indicates stability. A positive value indicates instability.
 3. Check whether the final maximum force is below the 0.05 eV/Å threshold. Press play to compare the model trajectory with the fixed final DFT structure on the right. Drag either view to rotate both.
 
-For a case where the decision changes, open **Results → Steel and three oxides** in the HTML demo. For `wbm-4-26499`, the model’s ΔE changes from +3.79 at evaluation 70 to −9.63 meV/atom at 71. DFT classifies this material as unstable.
+For a case where the decision changes, open **Results → Steel and three oxides → Materials** in the HTML demo. Select `wbm-4-26499`. The model’s ΔE changes from +3.79 at evaluation 70 to −9.63 meV/atom at 71. DFT classifies this material as unstable.
 
 ## Save and share
 
@@ -130,7 +140,9 @@ Reopen Studio with `.venv/bin/python start.py`.
 
 ### Replace CPU-only PyTorch
 
-Stop Studio and keep the environment that runs your model active. PyTorch `2.13.0+cpu` already satisfies CHGNet’s version requirement, so repeating `pip install -e ".[all]"` can leave the CPU build in place.
+Stop Studio and activate the environment used for your model. CPU-only PyTorch can satisfy CHGNet’s version requirement, so reinstalling Studio alone can leave the CPU build in place.
+
+Check available disk space first.
 
 ```bash
 python -m pip cache info
@@ -145,15 +157,9 @@ python -m pip cache purge
 df -h "$(python -c 'import sys; print(sys.prefix)')" "${TMPDIR:-/tmp}"
 ```
 
-On an H200 with Linux driver `580.65.06` or newer, specify `+cu130` to keep PyTorch 2.13.0. Run the following in a terminal with a GPU allocated to test a small tensor operation.
+In the PyTorch selector above, choose a CUDA version compatible with your GPU and driver. Add `--force-reinstall --no-cache-dir` after `install` in the generated command and run it in the same environment.
 
-```bash
-python -m pip install --no-cache-dir "torch==2.13.0+cu130" --index-url https://download.pytorch.org/whl/cu130 &&
-python -m pip check &&
-python -c "import torch; print(torch.__version__, torch.version.cuda, torch.cuda.is_available()); print(torch.cuda.get_device_name(0), torch.ones(1, device='cuda').sum().item())"
-```
-
-Look for `2.13.0+cu130 13.0 True`, your GPU name and the result `1.0`. Then restart Studio with `python start.py`.
+Run `python -m pip check` to check dependencies, then repeat the GPU check above. Once you see a CUDA version and `True`, restart Studio with `python start.py`.
 
 ### Preview the interface
 
