@@ -2,6 +2,7 @@
 import csv
 import gzip
 import hashlib
+from http.client import IncompleteRead
 import io
 import json
 from pathlib import Path
@@ -75,6 +76,47 @@ class WbmSourceTests(unittest.TestCase):
             self.assertEqual(data._get(self.root, "wbm_summary", None, True, report), path)
             self.assertEqual(events, [])
             path.unlink()
+
+    def test_empty_download_retries_same_figshare_file_before_verifying(self):
+        asset = data._FILES["wbm_summary"]
+        payload = self.files[asset.url]
+        empty = io.BytesIO(b"")
+        empty.headers = {"Content-Length": "0"}
+        self.net.side_effect = [empty, io.BytesIO(payload)]
+        events = []
+        def report(name, received, total, verifying=False):
+            if verifying:
+                events.append(received)
+        path = data._get(self.root, "wbm_summary", None, False, report)
+        self.assertEqual([call.args[0].full_url for call in self.net.call_args_list],
+                         [asset.url, "https://ndownloader.figshare.com/files/71653870"])
+        self.assertEqual(events, [len(payload)])
+        self.assertEqual(path.read_bytes(), payload)
+        self.assertEqual(list(self.root.iterdir()), [path])
+
+    def test_interrupted_transfers_retry_without_combining_partial_files(self):
+        asset = data._FILES["wbm_summary"]
+        payload = self.files[asset.url]
+        partial = io.BytesIO(payload[:10])
+        partial.headers = {"Content-Length": str(len(payload))}
+        self.net.side_effect = [partial, IncompleteRead(b"", 100), io.BytesIO(payload)]
+        self.assertEqual(list(data.iter_references(3, cache=self.root)), self.expected)
+        self.assertEqual(self.net.call_args.args[0].full_url,
+                         "https://api.figshare.com/v2/file/download/71653870")
+        self.assertEqual((self.root / asset.filename).read_bytes(), payload)
+
+    def test_all_downloads_empty_never_publish(self):
+        self.net.side_effect = lambda *args, **kwargs: io.BytesIO(b"")
+        with self.assertRaisesRegex(URLError, "0 bytes"):
+            list(data.iter_references(3, cache=self.root))
+        self.assertFalse(list(self.root.iterdir()))
+
+    def test_retry_with_corrupt_payload_still_fails_checksum(self):
+        self.net.side_effect = [io.BytesIO(b""), io.BytesIO(b"corrupt")]
+        with self.assertRaisesRegex(ValueError, "md5 mismatch"):
+            list(data.iter_references(3, cache=self.root))
+        self.assertEqual(self.net.call_count, 2)
+        self.assertFalse(list(self.root.iterdir()))
 
     def _structures(self):
         try:
