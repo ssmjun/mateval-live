@@ -14,8 +14,11 @@
 .discCards header b{font-size:14px}
 .discCards header span{color:var(--green);font-size:12px}
 .discCards header span.incomplete{color:var(--orange)}
-.discMeasure{font-size:20px;font-weight:730;margin:0 0 4px;line-height:1.35}
-.discMeasure span{font-size:12px;color:var(--low);font-weight:500}
+.discMeasure{font-size:22px;font-weight:730;margin-bottom:10px;line-height:1.35}
+.discMeasure span{font-size:13px;color:var(--low);font-weight:500;white-space:nowrap}
+.discMeasure span:first-child{display:block;font-size:14px;font-weight:600;white-space:normal}
+.discDetail{font-size:13px;color:var(--low);line-height:1.5;margin-top:5px}
+.discDetail b{font-size:14px;color:var(--ink);white-space:nowrap}
 .discCards progress{accent-color:var(--green);width:100%}
 #exampleMenu{color:var(--green);background:var(--tint);border:1px solid var(--line);max-width:100%;padding:8px 14px;border-radius:10px;font-weight:650;cursor:pointer}
 @media(max-width:860px){.discCards{grid-template-columns:1fr}.discCards header{margin-bottom:7px}}

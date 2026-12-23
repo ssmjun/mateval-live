@@ -30,6 +30,10 @@ assert.equal(serverMessage('기록 검증 실패, WBM ID 불일치'), 'Log verif
 setLanguage('ko');
 assert.equal(label.data,'평가 결과 ');
 assert.equal(nav['aria-label'],'결과 탭');
+assert.equal(serverMessage('이미 종료된 평가입니다.'),'이미 끝난 평가예요.');
+assert.equal(serverMessage('연구실 모델'),'연구실 모델');
+setLanguage('en');
+assert.equal(serverMessage('이미 종료된 평가입니다.'),'This run has already finished.');
 """)
         locale = (STATIC / "locale.js").read_text(encoding="utf8")
         for getter, expected in (("return 'en'", "en"), ("return 'invalid'", "ko"),
@@ -57,8 +61,12 @@ assert.doesNotMatch($('studio').innerHTML,/id="wbmScope"|일부 직접 지정/);
 assert.match($('studio').innerHTML,/id="nWBM" min="1" max="256963"/);
 assert.match($('studio').innerHTML,/id="nSteps" value="500" readonly/);
 assert.match($('studio').innerHTML,/data-count="256963".*256,963 \(Full dataset\).*256,963 \(전체 데이터 사용\)/);
-const full={dataset:{count:'256963'},setAttribute(k,v){this[k]=v}};
-$('presets').querySelectorAll=()=>[full];
+assert.match($('studio').innerHTML,/리포트와 결과 파일을 영구 삭제해요.*체크포인트는 그대로 남아요/);
+const presets=Array.from($('studio').innerHTML.matchAll(/data-count="(\d+)"/g),
+  ([,count])=>({dataset:{count},setAttribute(k,v){this[k]=v}}));
+const full=presets.find(b=>+b.dataset.count===wbmTotal);
+$('presets').querySelectorAll=()=>presets;
+const pressed=()=>presets.filter(b=>b['aria-pressed']==='true').map(b=>+b.dataset.count);
 function check(suite,discovery,mb){
   fields();
   assert.equal(getPlan().data.suite,suite);
@@ -68,6 +76,7 @@ function check(suite,discovery,mb){
   assert.deepEqual(getPlan().data.tasks,mb?[task.value]:[]);
 }
 check('',false,false);
+assert.deepEqual(pressed(),[]);
 assert.equal(getPlan().data.device,'cuda');
 assert.equal($('device').textContent,'GPU (CUDA)');
 assert.equal($('planDevice').textContent,'GPU (CUDA)');
@@ -81,30 +90,31 @@ assert.equal(getPlan().data.discovery_tasks,'wbm');
 assert.equal(getPlan().data.wbm_scope,'sample');
 assert.equal(getPlan().data.limit,96);
 assert.equal(getPlan().data.steps,500);
-assert.equal(full['aria-pressed'],'false');
+assert.deepEqual(pressed(),[96]);
 for(const bad of ['',0,-1,3.5,256964]){
   $('nWBM').value=bad;
   fields();
+  assert.deepEqual(pressed(),[]);
   assert.equal($('launch').disabled,true);
 }
 $('presets').onclick({target:full});
 assert.equal(getPlan().data.wbm_scope,'full');
 assert.equal(getPlan().data.limit,256963);
 assert.equal(getPlan().data.steps,500);
-assert.equal(full['aria-pressed'],'true');
+assert.deepEqual(pressed(),[wbmTotal]);
 assert.equal($('launch').disabled,false);
 for(const n of [1,3,96,1000,10000,256962]){
   $('nWBM').value=String(n);
   fields();
   assert.equal(getPlan().data.limit,n);
   assert.equal(getPlan().data.wbm_scope,'sample');
-  assert.equal(full['aria-pressed'],'false');
+  assert.deepEqual(pressed(),[1,96,1000,10000].includes(n)?[n]:[]);
   assert.equal($('launch').disabled,false);
 }
 $('nWBM').value='256963';
 fields();
 assert.equal(getPlan().data.wbm_scope,'full');
-assert.equal(full['aria-pressed'],'true');
+assert.deepEqual(pressed(),[wbmTotal]);
 $('enableMB').checked=$('discoveryAll').checked=$('timeMD').checked=true;
 $('nMD').value=60;
 $('dtMD').value=1;
@@ -122,6 +132,7 @@ setLanguage('ko');
 assert.equal(JSON.stringify(getPlan().data),before);
 $('enableWBM').checked=false;
 check('matbench',false,true);
+assert.deepEqual(pressed(),[]);
 assert.equal(getPlan().data.wbm_scope,'preview');
 assert.equal(getPlan().data.limit,1);
 assert.equal(getPlan().data.steps,1);

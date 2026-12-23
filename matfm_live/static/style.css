@@ -1,12 +1,13 @@
 :root{--ink:#17293b;--low:#455b70;--line:#dfe6ea;--green:#007969;--bright:#22ccab;--tint:#e2f6ef;--orange:#b45224;--bg:#f3f6f8}
 *{box-sizing:border-box}
 dialog{color-scheme:only light;background:#fff;color:var(--ink)}
+:root{--surface:#fff;--focus:#126fbc;--score-size:clamp(24px,2.3vw,30px);--control-height:36px}
 body{margin:0;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,"Apple SD Gothic Neo","Noto Sans CJK KR","Malgun Gothic",sans-serif;background:var(--bg);color:var(--ink);font-size:14px;letter-spacing:-.015em;font-variant-numeric:tabular-nums;word-break:keep-all}
 button,select,input{font:inherit;color:inherit}
 button,select,summary{cursor:pointer}
 button{background:none;border:0;padding:0}
 button:disabled{cursor:not-allowed;opacity:1}
-button:focus-visible,summary:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:3px solid #389cea;outline-offset:3px}
+button:focus-visible,summary:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
 .shell{width:min(1230px,93%);margin:auto}
 header{background:#fff;border-bottom:1px solid var(--line)}
 .nav,.brand,.tools,nav,.heading,.line,.legend,.playbar,.stat,.flex,footer{display:flex;align-items:center}
@@ -15,7 +16,7 @@ header{background:#fff;border-bottom:1px solid var(--line)}
 .brand b{color:var(--green);font-weight:550;margin-left:5px}
 .brand svg{margin-right:9px}
 nav{align-self:stretch;gap:24px;overflow:auto;scrollbar-width:thin}
-nav button{height:100%;color:#657181;font-weight:600;border-bottom:3px solid transparent;padding:3px 5px 0;white-space:nowrap}
+nav button{height:100%;color:var(--low);font-weight:600;border-bottom:3px solid transparent;padding:3px 5px 0;white-space:nowrap}
 nav button.active{border-color:var(--green);color:var(--green)}
 .tools{margin-left:auto;gap:18px;white-space:nowrap}
 .tools span,.pill{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:600;white-space:nowrap}
@@ -23,7 +24,7 @@ nav button.active{border-color:var(--green);color:var(--green)}
 .tools span:before,.legend i,.dot{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#94a6b5}
 .tools .live{color:var(--green)}
 .tools .live:before{background:#13af87;box-shadow:0 0 0 4px var(--tint)}
-.btn,select{padding:8px 13px;border:1px solid #d8e0e6;border-radius:8px;background:#fff;font-size:13px;font-weight:600}
+.btn,select{min-height:var(--control-height);padding:8px 13px;border:1px solid #d8e0e6;border-radius:8px;background:#fff;font-size:13px;font-weight:600}
 .btn:enabled:hover,select:enabled:hover{background:#eef6f6}
 .heading,footer,.line{justify-content:space-between;gap:12px}
 .heading{padding:28px 0 20px;align-items:end}
@@ -46,7 +47,7 @@ h3{font-size:14px}
 .dark .mono{color:#a4bbd2;font-weight:400;margin-top:4px}
 .dark .top{padding:20px 24px 0}
 .seg{display:inline-flex;gap:3px;border-radius:9px;padding:3px;background:#edf2f5;font-size:12px;white-space:nowrap}
-.seg button{padding:7px 12px;color:#58697a;border-radius:6px;font-weight:600;transition:background .2s}
+.seg button{min-height:32px;padding:7px 12px;color:#58697a;border-radius:6px;font-weight:600;transition:background .2s}
 .seg .active{color:var(--ink);background:white;box-shadow:0 1px 3px #07182818}
 .dark .seg{background:#203147}
 .dark .seg button{color:#b3c8da}
@@ -65,8 +66,8 @@ h3{font-size:14px}
 .playbar .step:disabled{color:#8396ac}
 #stepnum{white-space:nowrap;font:600 13px ui-monospace,Consolas,monospace}
 .stat{margin-top:18px;gap:9px;flex-wrap:wrap;min-height:40px}
-.stat strong,.stat b{font-size:31px;letter-spacing:-.045em;font-weight:650}
-.stat span,.muted,small,footer{color:var(--low);font-size:12px;line-height:1.6}
+.stat strong,.stat b{font-size:var(--score-size);letter-spacing:-.045em;font-weight:650}
+.stat span,.muted,small,footer{color:var(--low);font-size:13px;line-height:1.6}
 .stat small{margin-left:auto}
 .pill{color:var(--green);background:var(--tint);border-radius:6px;padding:4px 8px;font-style:normal}
 .warn{color:var(--orange);background:#fff0e8}
@@ -80,11 +81,11 @@ h3{font-size:14px}
 .section{padding:20px 24px}
 .tablebox{overflow:auto;max-height:415px}
 table{border-collapse:collapse;width:100%;white-space:nowrap;font-size:13px;text-align:right}
-th{font-size:12px;font-weight:500;color:var(--low);background:#f7f9fa;position:sticky;top:0}
+th{font-size:13px;font-weight:600;color:var(--low);background:#f7f9fa;position:sticky;top:0}
 td,th{border-top:1px solid #e9eef1;padding:12px 17px}
 td:first-child,th:first-child{text-align:left;padding-left:24px}
 td:last-child,th:last-child{padding-right:24px}
-td small{display:inline-block;margin-left:12px}
+td small{font-size:12px;display:inline-block;margin-left:12px}
 tr.pick{cursor:pointer}
 tr.chosen{background:#ebf8f5;box-shadow:inset 4px 0 var(--green)}
 tr.pick:hover{background:#f3f9fb}
@@ -92,7 +93,18 @@ tr.chosen td:first-child{color:var(--green)}
 #details,#history{margin-top:16px;padding:15px 20px;border:1px solid var(--line);border-radius:12px;background:white;font-size:13px}
 #details summary,#history summary{font-weight:600}
 #provenance{line-height:1.8;color:#53677a;overflow-wrap:anywhere;margin-top:12px}
-#provenance p+p{margin-top:6px}
+#provenance p+p{margin-top:8px}
+#provenance p,.baseNote p,.scopeNote p,#insight,#forecastNote,.helpCard p,.setupCard p{max-width:72ch;line-height:1.65;text-wrap:pretty;overflow-wrap:anywhere}
+h1,h2,h3{text-wrap:balance}
+@media(pointer:coarse){
+  :root{--control-height:44px}
+  .seg button,#mxCounts button,.wbmChip,#atomRows button,.discoActions button,.playbar button{min-height:44px}
+  .playbar button{min-width:36px}
+  .playbar{gap:7px;padding-inline:12px}
+}
+@media(prefers-reduced-motion:reduce){
+  #progressbar,.seg button{transition:none}
+}
 footer{padding:18px 0 28px;flex-wrap:wrap}
 #message{margin-top:18px;color:var(--orange);background:#fff3ed;padding:15px;border-radius:10px}
 .folds{margin:15px 0 20px;display:grid;gap:5px}
@@ -100,7 +112,8 @@ footer{padding:18px 0 28px;flex-wrap:wrap}
 .folds button.active,.folds button:enabled:hover{background:#edf7f5}
 .folds .track{margin:0;height:11px;background:#edf2f6}
 .folds .fill{height:100%;background:#31ac99;border-radius:10px}
-#hover{min-height:32px;padding:6px 9px;background:#f3f7f9;border-radius:7px;overflow-wrap:anywhere}
+#hover{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;min-height:44px;padding:8px 12px;background:#f3f7f9;border-radius:7px;overflow-wrap:anywhere}
+#hover strong{font-size:16px;color:var(--ink);margin-left:4px}
 .hold{padding:50px 24px;line-height:2}
 .search{padding:8px 12px;min-width:120px;width:200px;border:1px solid var(--line);border-radius:8px;color:var(--ink);font-size:13px}
 @media(max-width:960px){
@@ -109,7 +122,7 @@ footer{padding:18px 0 28px;flex-wrap:wrap}
 }
 @media(max-width:730px){
 .shell{width:93%}.nav{flex-wrap:wrap;padding-top:13px;gap:10px}.brand{font-size:20px}.brand svg{width:26px}
-nav{width:100%;order:3;height:41px;gap:14px;font-size:13px}.tools .btn{font-size:12px;padding:7px 9px}.tools span{font-size:11px}
+nav{width:100%;order:3;height:41px;gap:14px;font-size:13px}.tools .btn{font-size:12px;padding:7px 9px}.tools span{font-size:12px}
 .heading{display:block}.progress{width:100%;margin-top:17px}.track{height:4px;margin-top:7px}h1{font-size:24px}.pad,.section{padding:16px}.grid{gap:12px;margin-bottom:12px}
 .line{flex-wrap:wrap}h2{font-size:17px}.dark .top{padding:17px 16px 0}.dark h2{font-size:22px}.legend{margin:0 16px;gap:10px}.legend .hint{font-size:11px}
 .playbar{padding:12px 15px;gap:9px}.dark{min-height:390px}.stage{min-height:230px}.seg button{padding:6px 9px}
@@ -121,7 +134,7 @@ nav{width:100%;order:3;height:41px;gap:14px;font-size:13px}.tools .btn{font-size
 #log .mono{font-weight:400;color:var(--low);min-width:58px}
 #follow{float:right;margin:0 0 7px 8px;font-size:12px}
 .progress>div:nth-child(2){display:flex;justify-content:space-between;gap:10px;clear:both}
-@media(max-width:500px){.nav .tools .btn{font-size:11px;padding:6px}.tools:has(a) #state{display:none}}
+@media(max-width:500px){.nav .tools .btn{font-size:12px;padding:6px}.tools:has(a) #state{display:none}}
 
 /* The icon and knob remain visible when space is tight. */
 #themeSwitch{display:inline-flex;align-items:center;gap:7px;min-height:38px;font-weight:600;font-size:13px;color:var(--ink);border-radius:10px}

@@ -30,7 +30,7 @@ function forecastSummary(j,goal){
     s.sums.push(s.sums.at(-1)+error);
   }
   if(s.done>=total)return null;
-  if(s.badIds)return {summary:'',detail:'',warning:tr('물질 ID 중복 또는 불일치로 예측을 보류했어요.','Estimate unavailable due to duplicate or mismatched material IDs.')};
+  if(s.badIds)return {summary:'',detail:'',warning:tr('물질 ID가 중복되거나 일치하지 않아 MAE를 추정할 수 없어요.','Estimate unavailable due to duplicate or mismatched material IDs.')};
   const warning=[
     s.failed&&tr('계산 실패 '+s.failed+'개','Failed calculations: '+s.failed),
     s.outliers&&tr('에너지 이상치 '+s.outliers+'개','Energy outliers: '+s.outliers),
@@ -54,14 +54,14 @@ function forecastSummary(j,goal){
   const low=Math.min(...scenarios).toFixed(1),high=Math.max(...scenarios).toFixed(1);
   const range=low===high?low:low+tr('~','–')+high;
   const count=n.toLocaleString('en-US');
-  let detail=tr('유효 '+count+'개 평균 기준입니다. 평가 순서대로 '+blocks+
-    '개 구간을 나눠 각 평균 오차를 남은 물질에 적용하면 '+range+' meV/atom입니다.',
+  let detail=tr('지금까지의 평균 오차예요(유효 '+count+'개). 평가 순서에 따라 '+blocks+
+    '개 구간으로 나눴어요. 구간별 평균 오차를 남은 물질에 적용하면 최종 MAE는 '+range+' meV/atom이에요.',
     'Mean of '+count+' valid predictions. If the remaining materials match the mean error in any of the '+
     blocks+' consecutive groups, the final MAE would be '+range+' meV/atom.');
   if(Number.isFinite(goal)&&goal>=0){
     const hits=scenarios.filter(x=>x<=goal).length;
-    detail+=tr(' '+blocks+'가지 경우 중 '+hits+'가지가 목표 '+goal+' meV/atom 이하입니다.',
-      ' Scenarios meeting the target of ≤ '+goal+' meV/atom: '+hits+' of '+blocks+'.');
+    detail+=tr(' '+blocks+'가지 경우 중 '+hits+'가지에서 목표('+goal+' meV/atom 이하)를 달성해요.',
+      ' The MAE meets the target of ≤ '+goal+' meV/atom in '+hits+' of '+blocks+' scenarios.');
   }
   return {summary,detail,warning};
 }

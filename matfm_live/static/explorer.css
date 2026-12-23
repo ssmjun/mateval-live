@@ -28,16 +28,16 @@
 #mxWarning{margin:0 16px 16px;padding:11px 14px;font-size:12px;line-height:1.7;background:#fff3e9;border-radius:9px;color:#9b451c;overflow-wrap:anywhere}
 #mxScroll th,#mxScroll td{padding:12px 14px;color:var(--ink)}
 #mxScroll th{font-weight:600}
-#mxScroll th:has(>button[data-mx-sort]){padding:0}
-#mxScroll button[data-mx-sort]{display:flex;align-items:center;justify-content:flex-end;gap:6px;width:100%;padding:12px 14px;min-height:44px}
-#mxScroll button[data-mx-sort] span{font-size:15px;line-height:1;color:var(--low)}
-#mxScroll th[aria-sort] button,#mxScroll th[aria-sort] button span{color:var(--green)}
-#mxScroll button[data-mx-sort]:hover{background:var(--tint);color:var(--green)}
-#mxScroll button[data-mx-sort]:focus-visible{outline-offset:-3px}
+#mxScroll th:has(>button[data-mx-sort]){padding:6px 10px}
+#mxScroll button[data-mx-sort]{display:inline-flex;align-items:center;gap:9px;padding:7px 11px;min-height:36px;border:1px solid var(--field-edge);border-radius:8px;background:var(--surface,#fff);font-size:14px;font-weight:650}
+#mxScroll button[data-mx-sort] span{font-size:18px;line-height:1;color:var(--low)}
+#mxScroll th[aria-sort] button{color:var(--green);border-color:currentColor;background:var(--tint)}
+#mxScroll th[aria-sort] button span{color:inherit}
+#mxScroll button[data-mx-sort]:hover{border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green)}
+#mxScroll button[data-mx-sort]:focus-visible{outline-offset:1px}
 #mxScroll .bad,#mxScroll .warn{color:#9e4015}
 #mxScroll.oneTask :is(td,th):is(:nth-child(6),:nth-child(7)),#mxScroll.wbmOnly :is(td,th):nth-child(8){display:none}
-#mxScore,#mxScore small,.mxPager small,#explorer .baseNote,#explorer .baseNote summary{color:var(--ink);font-size:13px}
-#mxScore small{margin-left:14px}
+.mxPager small,#explorer .baseNote,#explorer .baseNote summary{color:var(--ink);font-size:13px}
 #mxScore:empty,.mxPager[hidden]{display:none}
 #explorer .section{flex-wrap:wrap}
 #mxStructureNote{flex:1 0 100%;font-size:13px;color:var(--low);line-height:1.6;overflow-wrap:anywhere}
@@ -45,9 +45,10 @@
 #explorer .baseNote p{margin-top:8px}
 #mxScroll td:first-child,#mxScroll th:first-child{padding-left:22px}
 #mxScroll :is(td,th):is(:nth-child(2),:nth-child(6)){text-align:left}
-#mxScroll td small{display:block;color:var(--ink);font-size:12px;margin:3px 0 0}
+#mxScroll td small{display:block;color:var(--low);font-size:12px;font-weight:450;margin:3px 0 0}
+#mxResults td:nth-child(n+3):nth-child(-n+5),#materials td:is(:nth-child(5),:nth-child(6)),#errors td:nth-child(n+3){font-size:14px;font-weight:600}
 #mxScroll td:first-child b,#mxScroll td:nth-child(2) small,#mxScroll td:nth-child(6) small{display:block;overflow-wrap:anywhere;white-space:normal;max-width:216px;min-width:100px}
-#mxScroll tr:focus-visible{outline:2px solid #398675;outline-offset:-2px}
+#mxScroll tr:focus-visible{outline:3px solid var(--focus);outline-offset:-2px}
 #mxScroll tr:hover td,#mxScroll tr:focus-visible td{background:#eff8f6}
 #mxScroll td:last-child{color:var(--low);font-size:20px;padding-right:22px}
 #mxScroll td.mxEmpty{text-align:center;color:var(--low);padding:45px 14px;font-size:14px;white-space:normal}
@@ -57,7 +58,7 @@
 #crystalNote{min-height:0;margin:0 0 16px;word-break:keep-all;line-height:1.75;color:var(--ink);border-left:3px solid var(--green);padding:8px 14px;background:var(--tint);border-radius:0 8px 8px 0}
 #crystalNote .pill{margin-right:7px}
 #crystalFinal .discoNums{grid-template-columns:repeat(auto-fit,minmax(145px,1fr))}
-#crystalFinal b{font-size:16px}
+#crystalFinal b{font-size:19px}
 #crystalTable :is(td,th):nth-child(2){text-align:left}
 @media (max-width:950px){
   .mxControls{grid-template-columns:1fr 1fr}
@@ -78,9 +79,12 @@
   .wbmSegments button{gap:3px;padding:10px}
   .wbmSegments span{font-size:12px}
   #explorer .section,.mxPager{padding:14px}
-  #mxScroll td,#mxScroll th,#mxScroll button[data-mx-sort]{padding:10px 8px}
+  #mxScroll td,#mxScroll th{padding:10px 8px}
+  #mxScroll th:has(>button[data-mx-sort]){padding-inline:4px}
+  #mxScroll button[data-mx-sort]{min-height:44px;font-size:13px;padding-inline:8px}
   #mxScroll td:first-child,#mxScroll th:first-child{padding-left:12px;position:sticky;left:0;z-index:1}
-  #mxScroll td:first-child{background:white}
+  #mxScroll td:first-child{background:var(--surface)}
+  #mxScroll th:first-child{z-index:2}
   #mxScroll td:first-child b,#mxScroll td:first-child small{max-width:125px;white-space:normal;overflow-wrap:anywhere}
   #crystalTable small{display:block;margin-left:0}
   #mxScroll .pill,#crystalTable .pill{white-space:normal;font-size:11px;word-break:keep-all;text-wrap:balance}
@@ -111,18 +115,36 @@
 .selectedRing:before,.dftRing:before{content:"";border-radius:50%;border:2px solid #ffb14a;width:9px;height:9px;margin-right:6px}
 .dftRing:before{border-color:#57e8ff}
 #pairNote{color:#ffd29d;line-height:1.6;font-size:13px;padding:0 24px 12px}
-#geometryScore .stat{margin:10px 0 5px}
-#geometryScore small{font-size:13px}
+.comparisonValues{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:16px 0 8px;line-height:1.35}
+@supports(grid-template-rows:subgrid){
+  .comparisonValues{row-gap:0}
+  .comparisonValues>div{display:grid;grid-row:span 2;grid-template-rows:subgrid}
+}
+.comparisonValues>div+div{border-left:1px solid var(--line);padding-left:16px}
+.comparisonValues span{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;font-size:14px;font-weight:600;min-height:26px;margin-bottom:4px}
+.comparisonValues b{font-size:var(--score-size);letter-spacing:-.035em;overflow-wrap:anywhere}
+.comparisonValues small{font-size:13px;white-space:nowrap}
+.comparisonValues .pill{white-space:normal;font-size:12px}
+.traceKeys span:before{content:"";width:18px;border-top:3px solid var(--green)}
+.traceKeys>div+div span:before{border-top:2px dashed #ce7f43}
+#trajectoryPanel #metrics{max-width:100%;white-space:normal}
 #geometryScore .muted{font-size:13px}
-.cellSize{border-block:1px solid var(--line);padding:12px 0;margin:14px 0;display:flex;gap:7px 14px;flex-wrap:wrap;font-size:13px}
-.cellSize span{color:var(--low)}
+.cellSize{border-block:1px solid var(--line);padding:12px 0;margin:14px 0;display:flex;gap:7px 14px;flex-wrap:wrap;font-size:14px}
+.cellSize span{font-weight:550}
 .cellSize span:first-of-type{margin-left:auto}
 #atomRows{margin-top:8px;max-height:149px;overflow-y:auto;display:grid;gap:3px;padding:3px}
 #atomRows button{display:flex;justify-content:space-between;border-radius:7px;color:var(--ink);padding:8px 10px;text-align:left;font-size:13px}
 #atomRows button:hover{background:var(--bg)}
 #atomRows [aria-pressed=true]{background:var(--tint);color:var(--green);outline:1px solid currentColor}
-#atomRows [aria-pressed=true]:focus-visible{outline:3px solid #389cea}
+#atomRows [aria-pressed=true]:focus-visible{outline:3px solid var(--focus)}
 @media (max-width:650px){
+  .comparisonValues{column-gap:10px}
+  .comparisonValues>div+div{padding-left:10px}
+  .comparisonValues small{display:block}
+  .comparisonValues span{font-size:13px}
+  .traceKeys span{display:grid;grid-template-columns:auto 1fr;align-content:start}
+  .traceKeys span .pill{grid-column:1/-1;justify-self:start}
+  #trajectoryPanel #metrics button{min-height:44px}
   .structurePair .stage{margin:0;min-height:clamp(176px,47vw,254px)}
   .structureLabel{font-size:12px;padding:3px 6px 7px}
   .structureLabel b{font-size:16px}

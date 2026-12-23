@@ -57,7 +57,7 @@ try{
 <main class="shell">
  <button id="viewBack" class="btn back noprint" type="button" hidden></button>
  <div id="message" hidden></div>
- <div id="loading" class="card hold" style="margin-top:28px" data-en="Loading evaluation records…">평가 기록을 불러오는 중입니다.</div>
+ <div id="loading" class="card hold" style="margin-top:28px" data-en="Loading evaluation records…">평가 기록을 불러오고 있어요.</div>
  <div id="studio" hidden></div>
  <div id="home" hidden>
     <div class="heading resultHead">
@@ -99,7 +99,7 @@ try{
        </div>
       </div>
       <div id="tableMain"></div>
-      <details class="baseNote"><summary data-en="How to read the scores">점수 읽는 법</summary><p id="scaleNote"></p></details>
+      <details class="baseNote"><summary data-en="How to read the scores">점수 읽는 법</summary><div id="scaleNote"></div></details>
     </section>
     <div id="refPanel"></div>
  </div>
@@ -109,7 +109,7 @@ try{
      <div data-en="Baseline model">기준 모델<canvas id="baselineFrame" aria-label="기준 모델의 마지막 기록 구조" data-en-label="Last recorded structure for the baseline"></canvas></div>
      <div data-en="Current model">현재 모델<canvas id="currentFrame" aria-label="현재 모델의 마지막 기록 구조" data-en-label="Last recorded structure for the current model"></canvas></div>
    </div>
-   <p class="muted" data-en="Last saved structures. Drag to rotate and double-click to reset the view.">마지막으로 저장된 구조입니다. 드래그해서 회전하고 두 번 눌러 원래 방향으로 돌아갈 수 있어요.</p>
+   <p class="muted" data-en="Last saved structures. Drag to rotate and double-click to reset the view.">마지막으로 저장한 구조예요. 드래그하면 회전하고 두 번 누르면 원래 방향으로 돌아가요.</p>
  </dialog>
  <dialog id="rankDialog" aria-labelledby="rankDialogTitle">
    <div class="line"><h2 id="rankDialogTitle" data-en="Model rankings">모델 순위</h2><form method="dialog"><button class="btn" data-en="Close">닫기</button></form></div>

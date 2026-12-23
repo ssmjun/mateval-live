@@ -64,7 +64,7 @@ assert.deepEqual(taskRunLabels([job]),['20261222_18h26m  WBM (CHGNet)']);
 assert.deepEqual(taskRunLabels([job,job]),['20261222_18h26m  WBM (CHGNet) #1','20261222_18h26m  WBM (CHGNet) #2']);
 assert.deepEqual(taskRunLabels([{...job,meta:{model:'CHGNet'}}]),['WBM (CHGNet) #1']);
 const legacy={model:'chgnet',id:'20261222-012645-0123456789ab',status:'complete'};
-const studio=true,config={models:[],runs:[{...legacy,created,checkpoint:'<model>'}]};
+const studio=true,extra={},config={models:[],runs:[{...legacy,created,checkpoint:'<model>'}]};
 assert.equal(historyLabel(config.runs[0]).date,'20261222_18h26m KST');
 assert.equal(historyLabel(legacy).date,'20261222_01h26m (서버 시각)');
 const nodes={model:{},runsTotal:{},myRuns:{}}, document={getElementById:id=>nodes[id]};
@@ -73,6 +73,12 @@ updateStudio();
 assert.match(nodes.myRuns.innerHTML,/<b>20261222_18h26m KST<[/]b>/);
 assert.ok(nodes.myRuns.innerHTML.includes('&lt;model&gt;'));
 assert.ok(nodes.myRuns.innerHTML.includes('data-run="'+legacy.id+'"'));
+assert.match(nodes.myRuns.innerHTML,/실행 기록 삭제">삭제</);
+extra.demo=true;
+lastHistory=null;
+updateStudio();
+assert.match(nodes.myRuns.innerHTML,/예제 숨기기">숨기기</);
+assert.doesNotMatch(nodes.myRuns.innerHTML,/삭제/);
 """
         subprocess.run(["node", "-e", (STATIC / "locale.js").read_text(encoding="utf8") + script], env={**os.environ, "TZ": "America/Los_Angeles"},
                        check=True)

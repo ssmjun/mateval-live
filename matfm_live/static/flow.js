@@ -2,7 +2,7 @@
 let phaseLabels;
 onLanguageChange(()=>{phaseLabels={dataset:tr('공식 데이터 불러오는 중','Loading official data'),verified:tr('시료와 데이터 분할 검증 완료','Samples and splits verified'),model:tr('모델 준비','Preparing model'),predict:tr('테스트 시료 예측','Predicting test samples'),relax:tr('구조 최적화 준비','Preparing relaxation')};});
 function taskInput(j){
-  if(isDiscovery(j))return tr('WBM 초기 구조 → 모델 최적화 구조와 DFT 구조 비교','Initial WBM structures → compare model and DFT relaxations');
+  if(isDiscovery(j))return tr('WBM 초기 구조 → 모델로 최적화 → DFT 구조와 비교','Initial WBM structures → relax with the model → compare with DFT');
   const t=mbTarget(j);
   if(!t)return taskName(j);
   return t.input+' → '+t.label+(t.label.includes(t.source)?'':' ('+mbReference(j)+')');
@@ -46,8 +46,8 @@ function taskFlow(j){
      finished||!!j.summary||n>0&&tally.done===n],
     [verified,finished?tr('평가 기록과 점수 확인','Scores checked against run logs'):'',finished]
   ]:[
-    [tr('공식 분할','Official splits'),t.n?number(t.n)+tr('개 시료',' samples'):'',finished||!!(g||j.trains.length||j.raw.some(x=>x.stage==='verified'))],
-    [g?tr('고정 특징 추출','Extract fixed features'):tr('입력 준비','Prepare inputs'),g?g.method+' '+number(g.done)+tr('개',''):(t.model==='ExtraTrees'?tr('원소 비율','Atomic fractions'):tr('모델별 전처리','Model preprocessing')),finished||(g?g.done===g.n:!!j.trains.length)],
+    [tr('공식 데이터 분할 확인','Check official splits'),t.n?number(t.n)+tr('개 시료',' samples'):'',finished||!!(g||j.trains.length||j.raw.some(x=>x.stage==='verified'))],
+    [g?tr('특징 추출','Extract features'):tr('입력 준비','Prepare inputs'),g?g.method+' '+number(g.done)+tr('개',''):(t.model==='ExtraTrees'?tr('원소 비율','Atomic fractions'):tr('모델별 전처리','Model preprocessing')),finished||(g?g.done===g.n:!!j.trains.length)],
     [tr('폴드별 학습과 예측','Train and predict per fold'),(g?.head||t.model||tr('예측기','Predictor'))+' '+j.folds.length+'/5',finished||j.folds.length===5],
     [verified,finished?(t.metric+tr(' (5개 폴드 평균)',' (mean of five folds)')):'',finished]
   ];
@@ -66,13 +66,13 @@ function taskFlow(j){
   return `<section class="card route"><div class="line"><h3>${d?tr('WBM 평가 진행 상황','WBM evaluation progress'):esc(taskInput(j))}</h3>
    <button class="jump" data-samples="${ix(j)}">${tr('물질별 분석','Materials')} ↗</button></div>
    <div class="trail">${text}</div>
-   ${g?'<div class="stamp">'+tr('고정된 특징으로 별도 예측기를 학습한 결과입니다.','A separate predictor was trained on fixed features.')+'</div>':''}
+   ${g?'<div class="stamp">'+tr('추출한 특징은 그대로 두고 예측기만 학습해요.','Only the predictor trains on the extracted features.')+'</div>':''}
    ${failed?'<div class="bad">'+esc([location,serverMessage(r.reason||j.error)||statusNames[r.status]].filter(Boolean).join('\u2003'))+'</div>':''}
    </section>`;
 }
 function runFlow(){
   const rows=items(),g=rows.find(j=>j.meta.checkpoint);
-  if(!rows.length)return fetching?'<div class="card pad">'+tr('체크포인트와 실행 환경을 확인하고 있습니다.','Checking the checkpoint and environment…')+'</div>':'';
+  if(!rows.length)return fetching?'<div class="card pad">'+tr('체크포인트와 실행 환경을 확인하고 있어요.','Checking the checkpoint and environment…')+'</div>':'';
   const bad=rows.filter(j=>['failed','invalid','partial','skipped'].includes(reportOf(j).status));
   const links=rows.map((j,i)=>{
     const r=reportOf(j);
@@ -86,7 +86,7 @@ function runFlow(){
     return task(tr('WBM 구조 최적화','WBM structure relaxation'))+stability;
   }).join('');
   return `<section class="card pathBlock"><div class="line"><div>
-    <div class="stamp">${g?weightStamp(g,true):tr('과제를 선택하면 입력 데이터와 평가 과정, 결과를 볼 수 있습니다.','Select a task to see inputs, evaluation steps and results.')}</div></div>
+    <div class="stamp">${g?weightStamp(g,true):tr('과제를 선택해 입력 데이터와 평가 과정, 결과를 확인하세요.','Select a task to see inputs, evaluation steps and results.')}</div></div>
     <button class="btn" data-view="explorer">${tr('물질별 분석','Materials')} ↗</button></div>
     <div class="pathSteps">${links}${extra.extended?Object.keys(discoveryLabels).map(key=>'<span class="unit">'+discoveryLabels[key]+' <small>'+discStatus(key)+'</small></span>').join(''):''}</div>
     ${bad.map(j=>'<div class="bad">'+esc(taskName(j)+' ('+(serverMessage(reportOf(j).reason)||statusNames[reportOf(j).status])+')')+'</div>').join('')}</section>`;
@@ -109,8 +109,8 @@ function diagnosticLink(j){
 function discoveryScope(j){
   const r=reportOf(j),compared=stabilityComparisons(r);
   const parts=[
-   [tr('결정 안정성','Crystal stability'),compared?tr('DFT와 판정 비교 ','Decisions compared with DFT: ')+number(compared)+tr('개',''):r.energy_compatible?tr('유효한 예측 없음','No valid predictions'):tr('에너지 기준 미확인','Energy reference unverified')],
-   [tr('구조 최적화','Structure relaxation'),r.symmetry?tr('DFT 구조와 대칭성 비교','Compare symmetry with DFT'):tr('DFT 구조와 일치도 비교','Compare structure with DFT')],
+   [tr('결정 안정성','Crystal stability'),compared?tr('DFT와 안정성 판정 비교 ','Decisions compared with DFT: ')+number(compared)+tr('개',''):r.energy_compatible?tr('유효한 예측 없음','No valid predictions'):tr('에너지 기준 미확인','Energy reference unverified')],
+   [tr('구조 최적화','Structure relaxation'),r.symmetry?tr('DFT 구조와 대칭성 비교','Compare symmetry with DFT'):tr('DFT 구조와의 일치도','Compare structure with DFT')],
    [tr('포논과 열전도도','Phonons and thermal conductivity'),discStatus('phonons')],[tr('분자동역학','Molecular dynamics'),!extra.extended&&extra.md?tr('속도만 측정','Speed only'):discStatus('md')],[tr('이원자 분자','Diatomic molecules'),discStatus('diatomics')]
   ];
   return `<div class="scopeGrid">${parts.map(([a,b])=>'<div>'+a+'<small>'+esc(b)+'</small></div>').join('')}</div>`;

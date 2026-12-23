@@ -43,7 +43,7 @@ const analysisPanel=(()=>{
     });
     body.innerHTML=`<form class="goalForm" id="saveGoals">${controls.join('')}
       <button class="btn primary" type="submit">${tr('저장','Save')}</button></form>
-      <p class="muted">${tr('빈칸으로 저장하면 해당 목표가 해제돼요. 목표는 이 브라우저의 같은 주소에서 과제별로 적용돼요.','To clear a goal, leave it blank and save. Goals apply per task in this browser at this address.')}</p>
+      <p class="muted">${tr('목표는 같은 브라우저와 주소에서 과제별로 적용돼요. 목표를 지우려면 값을 비우고 저장하세요.','To clear a goal, leave it blank and save. Goals apply per task in this browser at this address.')}</p>
       <p role="status" id="goalStatus"></p>`;
     $('saveGoals').onsubmit=e=>{
       e.preventDefault();
@@ -54,7 +54,7 @@ const analysisPanel=(()=>{
       }
       const stored=save(task);
       renderGoals();
-      $('goalStatus').textContent=stored?tr('목표를 저장했어요.','Goals saved.'):tr('이 화면에서만 적용했어요. 브라우저 저장소를 사용할 수 없습니다.','Goals apply to this page only. Browser storage is unavailable.');
+      $('goalStatus').textContent=stored?tr('목표를 저장했어요.','Goals saved.'):tr('브라우저에 저장할 수 없어 이 화면에서만 적용했어요.','Goals apply to this page only. Browser storage is unavailable.');
       if(isDiscovery(job))overview();
     };
   }
@@ -70,7 +70,7 @@ const analysisPanel=(()=>{
     }
     $('forecastLine').textContent=[data.summary,data.warning].filter(Boolean).join('　');
     $('forecastLine').classList.toggle('hasWarning',!!data.warning);
-    $('forecastNote').textContent=data.detail||tr('최종 점수는 평가가 끝난 뒤 확인하세요.','Final scores will appear when the run ends.');
+    $('forecastNote').textContent=data.detail||tr('평가가 끝나면 최종 점수를 볼 수 있어요.','Final scores will appear when the run ends.');
     $('forecastForm').hidden=!data.detail;
   }
   $('forecastForm').onsubmit=e=>{
@@ -116,7 +116,7 @@ const analysisPanel=(()=>{
       }
     }
     return `<p class="muted">${esc(board.caption)} (${esc(board.date)}${tr(' 기준)',')')} ${tr('공개 모델마다 최적화 조건이 다를 수 있어 집계 점수만 비교해요.','Public models may use different relaxation settings, so only aggregate scores are compared.')}</p>`+
-      (Object.keys(metrics).length?scoreTable(metrics,'meV/atom'):tr('공통 지표가 없습니다.','No shared metrics.'));
+      (Object.keys(metrics).length?scoreTable(metrics,'meV/atom'):tr('비교할 공통 지표가 없어요.','No shared metrics.'));
   }
 
   function framePair(id){
@@ -152,8 +152,8 @@ const analysisPanel=(()=>{
         <tbody>${rows.join('')}</tbody></table></div></details>`;
     });
     return cases.length?`<div class="analysisCases">${cases.join('')}</div>
-      <p class="muted">${tr('절대 오차 변화가 큰 순서로 각 5개까지 표시해요.','Each group shows up to five samples with the largest changes in absolute error.')} ${cls?tr('분류 예측은 양성 확률입니다.','Classification predictions are positive-class probabilities.'):tr('단위는 '+esc(data.unit)+'입니다.','Unit: '+esc(data.unit)+'.')}
-      ${tr('시료를 누르면 현재 실행의 상세 결과가 열립니다.','Click a sample for details from the current run.')}</p>`:'<p>'+tr('유효한 시료의 판정과 절대 오차에 변화가 없어요.','No changes in decisions or absolute errors for valid samples.')+'</p>';
+      <p class="muted">${tr('항목별로 절대 오차 변화가 큰 시료를 최대 5개씩 보여요.','Each group shows up to five samples with the largest changes in absolute error.')} ${cls?tr('분류 모델의 예측값은 양성일 확률이에요.','Classification predictions are positive-class probabilities.'):tr('값은 '+esc(data.unit)+' 단위로 표시해요.','Values are in '+esc(data.unit)+'.')}
+      ${tr('시료 ID를 누르면 이번 실행의 상세 결과가 열려요.','Select a sample ID for details from this run.')}</p>`:'<p>'+tr('유효한 시료의 판정과 절대 오차에 변화가 없어요.','No changes in decisions or absolute errors for valid samples.')+'</p>';
   }
 
   function renderComparison(restore){
@@ -173,7 +173,7 @@ const analysisPanel=(()=>{
       pub.set(id,row);options.set(id,row.name+tr(' (공개 모델)',' (public model)'));
     }
     if(!options.size){
-      body.textContent=tr('같은 조건의 완료 기록이 두 개 있으면 Studio에서 비교할 수 있어요.','Complete two runs under the same conditions to compare them in Studio.');
+      body.textContent=tr('같은 조건으로 평가를 두 번 마치면 Studio에서 비교할 수 있어요.','Complete two runs under the same conditions to compare them in Studio.');
       return;
     }
     const pin=goals.pin;
@@ -215,19 +215,19 @@ const analysisPanel=(()=>{
       if(!canCompare())return;
       if((baseline==='previous'||baseline==='best')&&
           !config.runs.some(r=>r.id!==current&&r.status==='complete')){
-        report.textContent=tr('아직 비교할 실행이 없어요. 현재 실행을 기준으로 고정하고 다음 평가를 마친 뒤 비교해 보세요.','No earlier runs to compare. Pin this run as the baseline for your next evaluation.');
+        report.textContent=tr('비교할 이전 기록이 없어요. 이번 실행을 다음 평가의 비교 기준으로 고정해 보세요.','No earlier runs to compare. Pin this run as the baseline for your next evaluation.');
         return;
       }
-      report.textContent=tr('같은 물질과 평가 조건인지 확인하고 있어요…','Checking that materials and evaluation conditions match…');
+      report.textContent=tr('두 실행의 물질과 평가 조건이 같은지 확인하고 있어요.','Checking that materials and evaluation conditions match…');
       try{
         // Reuse the same verified result or pending request when changing languages.
         comparisonRequest=previous?.request||callAPI('compare',{current,baseline,task});
         const result=await comparisonRequest;
         if(token!==revision||current!==runID||!canCompare())return;
-        if(result.current_id!==current||result.task!==task)throw Error(tr('실행 기록이 바뀌었습니다. 다시 선택하세요.','The run history changed. Select a run again.'));
+        if(result.current_id!==current||result.task!==task)throw Error(tr('실행 기록이 바뀌었어요. 다시 선택하세요.','The run history changed. Select a run again.'));
         pair=result;
-        const missing=result.missing?tr(', 두 실행 모두에서 예측이 누락된 시료 '+number(result.missing)+'개',', missing in both runs ('+number(result.missing)+')'):'';
-        report.innerHTML=`<p><b>${esc(runName(result.baseline_id))}</b>${tr(' 기준',' as baseline')}<br>${tr('두 실행 모두에서 예측이 유효한 시료 '+number(result.paired)+'개','Valid predictions in both runs ('+number(result.paired)+')')}${missing}</p>`+
+        const missing=result.missing?tr(', 두 실행에서 모두 예측이 누락된 시료 '+number(result.missing)+'개',', missing in both runs ('+number(result.missing)+')'):'';
+        report.innerHTML=`<p><b>${esc(runName(result.baseline_id))}</b>${tr(' 기준',' as baseline')}<br>${tr('두 실행에서 모두 예측이 유효한 시료 '+number(result.paired)+'개','Valid predictions in both runs ('+number(result.paired)+')')}${missing}</p>`+
           scoreTable(result.metrics,result.unit)+changes(result);
         lock(result.baseline_id);
         if(previous?.expanded)report.querySelectorAll('details').forEach((el,i)=>{el.open=!!previous.expanded[i]});
@@ -241,7 +241,7 @@ const analysisPanel=(()=>{
       compare(restore);
     }else if(pin&&!options.has(pin)){
       select.selectedIndex=-1;
-      report.textContent=pin===runID?tr('현재 실행이 고정한 기준입니다. 다른 기록을 선택하세요.','This run is the pinned baseline. Select another run.'):tr('고정한 기준을 사용할 수 없어요. 다른 기준을 선택하세요.','The pinned baseline is unavailable. Choose another baseline.');
+      report.textContent=pin===runID?tr('이번 실행이 비교 기준으로 고정돼 있어요. 다른 기록을 선택하세요.','This run is the pinned baseline. Select another run.'):tr('고정한 기준을 사용할 수 없어요. 다른 기준을 선택하세요.','The pinned baseline is unavailable. Choose another baseline.');
     }else{
       if(pin)select.value=pin;
       compare();

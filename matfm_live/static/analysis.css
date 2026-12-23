@@ -9,10 +9,11 @@
 #baselineChoice{flex:1;max-width:520px}
 #analysisBody{margin-top:16px;font-size:13px}
 #analysisBody .roll{overflow:auto;max-width:100%;margin:12px 0}
-#analysisBody table{width:100%;border-collapse:collapse;font-size:13px;white-space:nowrap}
+#analysisBody table{width:100%;border-collapse:collapse;font-size:14px;white-space:nowrap}
 #analysisBody :is(th,td){padding:9px 12px;text-align:right;border-bottom:1px solid var(--line)}
 #analysisBody :is(th,td):first-child{text-align:left}
-#analysisBody th{font-weight:600;background:var(--bg);color:var(--low)}
+#analysisBody td:not(:first-child){font-weight:600}
+#analysisBody th{font-size:13px;font-weight:600;background:var(--bg);color:var(--low)}
 #analysisBody p,#pairReport{margin-top:12px}
 #analysisBody .muted,#pairDialog .muted{font-size:12px;line-height:1.65}
 #analysisBody .gain,#goalStatus{color:var(--green)}
@@ -24,7 +25,7 @@
 .analysisCases summary,#forecastLine{font-weight:600;color:var(--green);padding:6px 0}
 .goalForm label{display:grid;gap:6px;max-width:100%;color:var(--low);font-size:13px}
 .goalForm input{width:100%;max-width:190px;min-width:0;padding:8px 10px;font-size:14px}
-.goalForm .pill{font-size:11px}
+.goalForm .pill{font-size:12px}
 #forecastPanel{margin:-8px 0 16px;padding:0 8px;font-size:13px;line-height:1.55}
 #forecastPanel[open]{padding:8px 16px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface,#fff)}
 #forecastForm{align-items:end;margin-top:10px}
@@ -40,7 +41,7 @@
   #analysisPanel .seg{max-width:100%;overflow-x:auto}
   .goalForm{display:grid;grid-template-columns:minmax(0,1fr)}
   .goalForm input{max-width:none}
-  #analysisBody :is(th,td){padding:9px 7px;font-size:12px}
+  #analysisBody :is(th,td){padding:10px 8px;font-size:13px}
   .pairFrames{grid-template-columns:1fr}
   .pairFrames canvas{height:28vh}
 }

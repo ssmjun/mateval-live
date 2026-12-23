@@ -85,16 +85,16 @@ function weaknessAnalysis(j) {
   const worst = rows.reduce((a,b) => score(a) >= score(b) || metric(a) === metric(b) ? a : b);
   const near = groups.get(inside);
   const summary = rows.includes(near) && all.misses >= 2 && near.misses === all.misses
-    ? tr('판정이 다른 '+number(all.misses)+'개 모두 안정성 경계 안에 있어요.',
+    ? tr('판정이 다른 '+number(all.misses)+'개 모두 안정성 경계에 가까워요.',
         'All '+number(all.misses)+' mismatches are near the stability boundary.')
     : worst.label+tr(' (시료 '+number(worst.n)+'개)',' ('+number(worst.n)+')')+', '+metric(worst);
   const notes = [];
   if (skipped) notes.push(tr('비교할 수 없는 예측 '+number(skipped)+'개는 제외했어요.','Predictions excluded from comparison: '+number(skipped)+'.'));
-  if (!wbm) notes.push(tr('전체 값은 모든 폴드의 시료를 합쳐 계산했어요.','Overall metrics pool samples from all folds.'));
-  if (rows.includes(near)) notes.push(tr('경계 안은 DFT |ΔE| ≤ 20 meV/atom입니다.','Near the boundary means DFT |ΔE| ≤ 20 meV/atom.'));
-  notes.push(tr('집단과 나머지 시료가 각각 5개 이상일 때 비교해요.','Comparisons require at least five samples both inside and outside each group.'));
+  if (!wbm) notes.push(tr('전체 지표는 모든 폴드의 시료를 합쳐 계산했어요.','Overall metrics pool samples from all folds.'));
+  if (rows.includes(near)) notes.push(tr('DFT |ΔE|가 20 meV/atom 이하면 ‘경계 안’으로 봐요.','Near the boundary means DFT |ΔE| ≤ 20 meV/atom.'));
+  notes.push(tr('집단 안팎에 시료가 각각 5개 이상일 때만 비교해요.','Comparisons require at least five samples both inside and outside each group.'));
   if (rows.some(g => elements.has(g.label) || structures.has(g.label) || folds.has(g.label)))
-    notes.push(tr((wbm ? '원소와 공간군을' : '원소와 폴드를')+' 기준으로 각각 묶고, 전체 평균보다 '+(cls ? '오분류율이' : 'MAE가')+' 높은 집단 중 최댓값만 보여요.',
+    notes.push(tr((wbm ? '원소별, 공간군별' : '원소별, 폴드별')+'로 '+(cls ? '오분류율이' : 'MAE가')+' 가장 높은 집단만 보여요. 전체 평균 이하면 제외해요.',
       'For each grouping by element or '+(wbm ? 'space group' : 'fold')+', only the highest '+
       (cls ? 'misclassification rate' : 'MAE')+' above the overall average is shown.'));
   const links = first.map(x => {
