@@ -4,7 +4,7 @@
 
 Matbench와 Matbench Discovery에서 소재 모델을 평가하고 예측값과 오차를 실시간으로 확인하세요.
 
-**[WBM 사용법 영상 보기 (49초)](docs/media/tutorial-mae-9a14452bef.webp)**　 **[HTML 데모 내려받기 (ZIP)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Live-Preview.zip)**
+**[HTML 데모 내려받기 (ZIP)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Live-Preview.zip)**
 
 ![산화물 6개의 구조 최적화 과정에서 원자 위치와 에너지가 변해요. 마지막에는 DFT로 계산한 원자 위치가 청록색 고리로 보여요.](docs/media/wbm-relaxation-2787ee8f2f.webp)
 
