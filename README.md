@@ -1,10 +1,10 @@
 # MatEval Live
 
-[Read the English version →](https://github.com/ssmjun/matfm-live/tree/english)
+[Read the English version →](https://github.com/ssmjun/mateval-live/tree/english)
 
 Matbench와 Matbench Discovery에서 소재 모델을 평가하고 예측값과 오차를 실시간으로 확인하세요.
 
-**[HTML 데모 내려받기 (ZIP)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Live-Preview.zip)**
+**[HTML 데모 내려받기 (ZIP)](https://github.com/ssmjun/mateval-live/raw/refs/heads/main/docs/media/MatEval-Live-Preview.zip)**
 
 ![산화물 6개의 구조 최적화 과정에서 원자 위치와 에너지가 변해요. 마지막에는 DFT로 계산한 원자 위치가 청록색 고리로 보여요.](docs/media/wbm-relaxation-2787ee8f2f.webp)
 
@@ -30,11 +30,11 @@ ZIP 파일의 압축을 풀고 `MatEval-Live-Preview.html`을 여세요. **Matbe
 <details>
 <summary><strong>처음 설치하고 열기</strong> (Linux, Conda, NVIDIA GPU)</summary>
 
-GPU를 할당받은 터미널에서 실행하세요. 이미 저장소를 복제했다면 `matfm-live` 폴더에서 `conda create`부터 시작하세요.
+GPU를 할당받은 터미널에서 실행하세요. 이미 저장소를 복제했다면 저장소 폴더에서 `conda create`부터 시작하세요.
 
 ```bash
-git clone https://github.com/ssmjun/matfm-live.git
-cd matfm-live
+git clone https://github.com/ssmjun/mateval-live.git
+cd mateval-live
 conda create -n matfm-live python=3.12 pip
 conda activate matfm-live
 nvidia-smi
@@ -58,7 +58,7 @@ CUDA 버전과 `True`가 나오면 `python start.py`를 실행하세요. 처음�
 <details>
 <summary><strong>설치한 Studio 다시 열기</strong></summary>
 
-`matfm-live` 폴더에서 실행하세요. PyTorch 버전에 `+cpu`가 붙어 있다면 먼저 [기존 환경에서 CUDA용으로 교체하세요](docs/first-run.md#cpu용-pytorch-교체).
+저장소 폴더에서 실행하세요. PyTorch 버전에 `+cpu`가 붙어 있다면 먼저 [기존 환경에서 CUDA용으로 교체하세요](docs/first-run.md#cpu용-pytorch-교체).
 
 ```bash
 conda activate matfm-live && python start.py
@@ -145,9 +145,9 @@ HTML 데모에서는 저장된 예제와 공개 모델의 점수만 비교할 �
 
 **영상 내려받기 (1440p MP4)**
 
-- [산화물 6개의 구조 최적화 (6초)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Structures.mp4?v=58fd7f5a19)
-- [WBM 산화물 96개의 안정성 판정과 구조 비교 (49초)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Live-Tutorial.mp4?v=bacc6cda76)
-- [Discovery 5개 과제 예제 (36초)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Discovery-Extras.mp4?v=828486bd4e)
-- [목표 MAE와 물질별 분석 (29초)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Results.mp4?v=f471b892bb)
+- [산화물 6개의 구조 최적화 (6초)](https://github.com/ssmjun/mateval-live/raw/refs/heads/main/docs/media/MatEval-Structures.mp4?v=58fd7f5a19)
+- [WBM 산화물 96개의 안정성 판정과 구조 비교 (49초)](https://github.com/ssmjun/mateval-live/raw/refs/heads/main/docs/media/MatEval-Live-Tutorial.mp4?v=bacc6cda76)
+- [Discovery 5개 과제 예제 (36초)](https://github.com/ssmjun/mateval-live/raw/refs/heads/main/docs/media/MatEval-Discovery-Extras.mp4?v=828486bd4e)
+- [목표 MAE와 물질별 분석 (29초)](https://github.com/ssmjun/mateval-live/raw/refs/heads/main/docs/media/MatEval-Results.mp4?v=f471b892bb)
 
 </details>

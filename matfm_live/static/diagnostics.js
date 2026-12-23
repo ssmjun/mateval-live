@@ -153,9 +153,9 @@ function diagnosticCard(code,context='',technical=''){
   const [title,description,steps]=issueHelp[code];
   const commands=text=>esc(text).replace(/hf auth (?:login|whoami)|nvidia-smi|CUDA_VISIBLE_DEVICES|df -h \. &quot;\$HOME&quot; \/tmp|make_calculator\(\)|models\.json/g,'<code>$&</code>');
   const learn=code==='torch_no_cuda'?`<div class="helpLinks">
-    <a href="https://github.com/ssmjun/matfm-live/blob/${tr('main/docs/first-run.md#cpu용-pytorch-교체','english/docs/first-run.md#replace-cpu-only-pytorch')}" target="_blank" rel="noopener noreferrer">${tr('기존 환경에서 PyTorch 교체하기','Replace CPU-only PyTorch')} ↗</a></div>`:code==='uma'?`<div class="helpLinks">
+    <a href="https://github.com/ssmjun/mateval-live/blob/${tr('main/docs/first-run.md#cpu용-pytorch-교체','english/docs/first-run.md#replace-cpu-only-pytorch')}" target="_blank" rel="noopener noreferrer">${tr('기존 환경에서 PyTorch 교체하기','Replace CPU-only PyTorch')} ↗</a></div>`:code==='uma'?`<div class="helpLinks">
     <a href="https://huggingface.co/facebook/UMA" target="_blank" rel="noopener noreferrer">${tr('UMA 접근 신청','Request UMA access')} ↗</a>
-    <a href="https://github.com/ssmjun/matfm-live/blob/${tr('main','english')}/docs/checkpoints.md#uma" target="_blank" rel="noopener noreferrer">${tr('서버 연결 방법','Server setup')} ↗</a></div>`:'';
+    <a href="https://github.com/ssmjun/mateval-live/blob/${tr('main','english')}/docs/checkpoints.md#uma" target="_blank" rel="noopener noreferrer">${tr('서버 연결 방법','Server setup')} ↗</a></div>`:'';
   // Display only the exception kind, not arbitrary input, traces, paths or URLs.
   const kind=String(technical).match(/\b[A-Za-z][A-Za-z0-9_]{0,60}(?:Error|Exception)\b/)?.[0];
   return `<section class="helpCard" aria-label="${tr('문제 해결','Troubleshooting')}">

@@ -1,6 +1,6 @@
 # 어떤 산화물에서 DFT와 CHGNet의 안정성 판정이 달랐을까?
 
-**[설치 없이 열 수 있는 HTML 데모 내려받기 (ZIP)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Live-Preview.zip)**
+**[설치 없이 열 수 있는 HTML 데모 내려받기 (ZIP)](https://github.com/ssmjun/mateval-live/raw/refs/heads/main/docs/media/MatEval-Live-Preview.zip)**
 
 압축을 풀고 `MatEval-Live-Preview.html`을 열면 **실험 실행**이 먼저 보여요. **평가 범위**에서 **Matbench Discovery**만 켜고 **예제 결과 열기**를 누르면 **WBM 산화물 96개**의 저장된 결과가 나와요.
 
@@ -110,8 +110,8 @@ HTML 데모의 **평가 결과** 상단에서 **Discovery 전체 과제**를 고
 <details>
 <summary>영상과 소규모 예제 내려받기</summary>
 
-- [결과 분석 영상 (29초, 1440p MP4)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Results.mp4?v=f471b892bb)
-- [산화물 3개 리포트 (ZIP)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Example.zip)
+- [결과 분석 영상 (29초, 1440p MP4)](https://github.com/ssmjun/mateval-live/raw/refs/heads/main/docs/media/MatEval-Results.mp4?v=f471b892bb)
+- [산화물 3개 리포트 (ZIP)](https://github.com/ssmjun/mateval-live/raw/refs/heads/main/docs/media/MatEval-Example.zip)
 
 </details>
 

@@ -18,7 +18,7 @@
 
 ![산화물 3개와 추가 과제 3개의 예제 결과](media/discovery-extras-bf0baad0a7.webp)
 
-[Discovery 5개 과제 예제 (MP4, 36초)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Discovery-Extras.mp4?v=828486bd4e)
+[Discovery 5개 과제 예제 (MP4, 36초)](https://github.com/ssmjun/mateval-live/raw/refs/heads/main/docs/media/MatEval-Discovery-Extras.mp4?v=828486bd4e)
 
 </details>
 

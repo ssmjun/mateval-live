@@ -6,11 +6,11 @@ CHGNet으로 **강철 시료 312개와 WBM 물질 3개**를 평가하고, 예측
 
 Linux 서버에서 NVIDIA GPU를 할당받은 터미널을 사용하세요. Studio는 CHGNet을 GPU(CUDA)로만 실행해요.
 
-처음이라면 저장소를 복제하세요. 이미 복제했다면 `matfm-live` 폴더로 이동하세요.
+처음이라면 저장소를 복제하세요. 이미 복제했다면 저장소 폴더로 이동하세요.
 
 ```bash
-git clone https://github.com/ssmjun/matfm-live.git
-cd matfm-live
+git clone https://github.com/ssmjun/mateval-live.git
+cd mateval-live
 ```
 
 처음 한 번만 Python 3.12 환경을 만드세요. 환경을 활성화한 뒤 GPU 이름과 드라이버 버전을 확인하세요.
@@ -96,7 +96,7 @@ WBM 물질이 3개라 실행 중 **예상 MAE**는 표시되지 않아요. 계�
 
 ## Studio 열기
 
-다음부터는 `matfm-live` 폴더에서 이 한 줄만 실행하세요.
+다음부터는 저장소 폴더에서 이 한 줄만 실행하세요.
 
 ```bash
 conda activate matfm-live && python start.py

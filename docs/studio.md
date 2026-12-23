@@ -1,6 +1,6 @@
 # 브라우저에서 실험 실행하기
 
-Conda로 설치한 Studio는 `matfm-live` 폴더에서 열 수 있어요.
+Conda로 설치한 Studio는 저장소 폴더에서 열 수 있어요.
 
 ```bash
 conda activate matfm-live && python start.py
