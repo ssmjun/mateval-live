@@ -13,7 +13,7 @@ from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, urlopen
 
 from matfm_live import import_weights as weights
-from matfm_live.studio import Studio, serve
+from matfm_live.studio import Studio, _command, serve
 
 REGISTRY = Path(__file__).resolve().parents[1] / "models.json"
 PAYLOAD = json.dumps({"format": "element-embedding-v1", "vectors": [[1.0]] * 118}).encode()
@@ -210,6 +210,28 @@ class UploadTests(unittest.TestCase):
             self.assertEqual(row["name"], file)
             self.assertEqual(validate.call_args.kwargs["device"], "cpu")
             self.assertFalse(validate.call_args.kwargs["checkpoint"].exists())
+
+    def test_uploaded_and_imported_checkpoints_remain_selectable_after_restart(self):
+        model = "chgnet_probe"
+        url = "https://huggingface.co/lab/model/resolve/main/remote.safetensors"
+        with patch("examples.chgnet_weights.make_calculator"):
+            local = self.upload("local.safetensors", b"uploaded", model=model)
+            with patch.object(weights, "_download", return_value=b"downloaded") as download:
+                remote = self.studio.add_checkpoint(dict(model=model, url=url))
+                download.assert_called_once()
+        self.studio.stop()
+
+        # Reuse the checkpoint directory without relying on the previous run history.
+        restarted = Studio(self.root / "new-runs", REGISTRY, self.ckpt)
+        listed = next(m for m in restarted.config()["models"] if m["id"] == model)
+        self.assertCountEqual(listed["checkpoints"], [local, remote])
+        for row, data in ((local, b"uploaded"), (remote, b"downloaded")):
+            with self.subTest(name=row["name"]):
+                req = dict(model=model, suite="discovery", checkpoint=row["id"])
+                args = _command(req, restarted.models, restarted.root / "job", restarted.checkpoints)
+                path = Path(args[args.index("--checkpoint") + 1])
+                self.assertEqual(path, self.ckpt / "chgnet" / row["name"])
+                self.assertEqual(path.read_bytes(), data)
 
     def test_symlink_and_existing_file(self):
         folder = self.ckpt / "composition"

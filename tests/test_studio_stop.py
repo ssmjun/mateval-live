@@ -74,7 +74,7 @@ class StudioStopTest(unittest.TestCase):
         with patch("matfm_live.studio.subprocess.Popen") as spawn:
             proc = spawn.return_value
             proc.poll.return_value = None
-            proc.wait.side_effect = lambda: -2 if release.wait(15) else 1
+            proc.wait.side_effect = lambda timeout=15: -2 if release.wait(timeout) else 1
             launch = {"model": "chgnet", "wbm_scope": "full"}
             run = fetch("run", launch)
             key = run["id"]

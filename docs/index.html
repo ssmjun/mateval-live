@@ -549,7 +549,7 @@ button.btn:disabled,.seg button:disabled,.folds button:disabled,#downloadMenu bu
 .modelHeader #rescan{margin-left:auto;font-size:13px}
 #studio #weightMeta{display:block;font-size:12px;margin-top:8px;overflow-wrap:anywhere}
 .addCheckpoint{margin-top:14px;border-top:1px solid var(--line)}
-.addCheckpoint>summary{display:flex;align-items:center;justify-content:space-between;padding-top:13px;color:var(--green);font-size:13px;font-weight:650;list-style:none}
+.addCheckpoint>summary{display:flex;align-items:center;justify-content:space-between;word-break:keep-all;text-wrap:balance;gap:8px;padding-top:13px;color:var(--green);font-size:13px;font-weight:650;list-style:none}
 .addCheckpoint>summary::-webkit-details-marker{display:none}
 #planList small,#taskSet label small,.trail small,.scopeGrid small,#addSDK small{display:block;margin:5px 0 0;font-size:12px;line-height:1.48;color:var(--low)}
 .addCheckpoint>summary:after,#flowPanel summary:after,.suiteToggle:after{content:"";width:7px;height:7px;flex-shrink:0;border:solid var(--green);border-width:0 1.6px 1.6px 0;transform:rotate(45deg);margin:0 4px 4px 5px}
@@ -3724,7 +3724,7 @@ function storedFile(status,entry,family,selected){
   const note=entry.stored_only?
     tr('이 파일은 보관만 해요. 평가하려면 ','This file is stored only. To evaluate it, ')+
     '<a href="https://github.com/ssmjun/matfm-live/blob/'+tr('main','english')+'/docs/model-setup.md" target="_blank" rel="noopener noreferrer">'+tr('모델을 연결해 주세요 ↗','connect your model ↗')+'</a>':
-    selected?tr('이 체크포인트를 선택했어요.','Checkpoint selected.'):tr('모델 목록을 새로고침한 뒤 저장한 파일을 선택해 주세요.','Refresh the model list and select the saved file.');
+    selected?tr('이 체크포인트를 선택했어요. 다음부터는 모델 목록에서 고르세요.','Checkpoint selected. Next time, choose it from the model list.'):tr('모델 목록을 새로고침한 뒤 저장한 파일을 선택해 주세요.','Refresh the model list and select the saved file.');
   status.className='';
   status.innerHTML='<div class="storedFile"><strong>'+tr('서버에 저장했어요','Saved on the server')+'</strong><code>'+esc(path)+'</code><div>'+note+'</div></div>';
 }
@@ -3955,7 +3955,8 @@ function drawStudio(){
    <select id="model" aria-describedby="modelTag device weightMeta" autocomplete="off"></select>
    <small id="weightMeta" hidden></small>
    <p class="muted" id="modelCaption"></p>
-    ${studio?`<details class="addCheckpoint"><summary data-en="Add checkpoint">체크포인트 추가</summary>
+    ${studio?`<details class="addCheckpoint"><summary data-en="Can’t find your model? Add a checkpoint here.">목록에 원하는 모델이 없나요? 여기서 체크포인트를 추가하세요</summary>
+    ${extra.demo?'<p class="muted" data-en="To add a checkpoint, open Studio on your server.">체크포인트를 추가하려면 서버에서 Studio를 열어 주세요.</p>':''}
     <input type="file" accept=".safetensors,.json,.pt" id="weightFile" hidden>
     <div class="weightInputs">
     <button type="button" id="dropZone"><b data-en="Drop a checkpoint here or">체크포인트를 여기에 놓거나 <u data-en="choose a file">파일을 선택해 주세요</u></b>

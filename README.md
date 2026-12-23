@@ -19,7 +19,7 @@ Studio의 **실험 실행**에서 모델과 체크포인트, 벤치마크를 선
 
 **49초 사용법 영상**에서는 Matbench Discovery의 WBM 산화물 96개 중 모델과 DFT의 안정성 판정이 다른 4개를 찾아요. Yb₂CrSbO₆를 열어 모델의 판정이 바뀐 71회차를 살펴보고 최종 원자 위치를 비교해 보세요.
 
-![Matbench Discovery에서 WBM만 선택하고 판정 불일치 4개를 찾은 뒤 Yb₂CrSbO₆의 최적화 과정을 재생하고 모델과 DFT의 최종 구조를 겹쳐 보는 과정](docs/media/tutorial-mae-9a14452bef.webp)
+![Matbench Discovery에서 WBM만 선택하고 판정 불일치 4개를 찾은 뒤 Yb₂CrSbO₆의 최적화 과정을 재생하고 모델과 DFT의 최종 구조를 겹쳐 보는 과정](docs/media/tutorial-mae-9584e36e66.webp)
 
 ZIP 파일의 압축을 풀고 `MatEval-Live-Preview.html`을 여세요. **Matbench Discovery**만 켜고 **물질 수**가 96개인지 확인하세요. **예제 결과 열기**를 누르면 영상과 같은 저장된 결과가 보여요.
 
@@ -146,8 +146,8 @@ HTML 데모에서는 저장된 예제와 공개 모델의 점수만 비교할 �
 **영상 내려받기 (1440p MP4)**
 
 - [산화물 6개의 구조 최적화 (6초)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Structures.mp4?v=58fd7f5a19)
-- [WBM 산화물 96개의 안정성 판정과 구조 비교 (49초)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Live-Tutorial.mp4?v=c385c8eee2)
-- [Discovery 5개 과제 예제 (36초)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Discovery-Extras.mp4?v=b8217e9c7a)
+- [WBM 산화물 96개의 안정성 판정과 구조 비교 (49초)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Live-Tutorial.mp4?v=bacc6cda76)
+- [Discovery 5개 과제 예제 (36초)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Discovery-Extras.mp4?v=828486bd4e)
 - [목표 MAE와 물질별 분석 (29초)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Results.mp4?v=f471b892bb)
 
 </details>

@@ -380,7 +380,9 @@ const run=code=>vm.runInContext(code,ctx);
         tutorials = [name for name in previews if name.startswith("tutorial-mae-")]
         self.assertEqual(len(tutorials), 1)
         intro = readme.split("![", 1)[0]
-        self.assertIn(f"](docs/media/{tutorials[0]})", intro)
+        # A shortcut is optional. If present, it must target the embedded video.
+        for link in re.findall(r"\]\(docs/media/(tutorial-mae-[^)]+)\)", intro):
+            self.assertEqual(link, tutorials[0])
         self.assertIn("MatEval-Live-Preview.zip", intro)
         # The tutorial must be visible in the opening section, before any setup panels.
         start = re.search(r"^## (?:시작하기|Get started)$", readme, re.M)
