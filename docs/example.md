@@ -4,7 +4,7 @@
 
 압축을 풀고 `MatEval-Live-Preview.html`을 열면 **WBM 산화물 96개**의 결과가 바로 나와요.
 
-![산화물 96개의 MAE와 다음 목표를 확인하고 판정이 다른 물질의 3D 구조를 여는 29초 영상](media/results-mae-7607b644c2.webp)
+![산화물 96개의 MAE와 다음 목표를 확인하고 판정이 다른 물질의 3D 구조를 여는 29초 영상](media/results-mae-a464ae7bdd.webp)
 
 ## 평가 결과
 
@@ -95,7 +95,7 @@ HTML 데모의 **평가 결과** 상단에서 **Discovery 전체 과제**를 고
 <details>
 <summary>영상과 소규모 예제 내려받기</summary>
 
-- [결과 분석 영상 (29초, 1440p MP4)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Results.mp4?v=84b85ec384)
+- [결과 분석 영상 (29초, 1440p MP4)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Results.mp4?v=7ab85d0c51)
 - [산화물 3개 리포트 (ZIP)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Example.zip)
 
 </details>
