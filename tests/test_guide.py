@@ -187,6 +187,14 @@ const run=code=>vm.runInContext(code,ctx);
             self.assertEqual(data[8:12], b"WEBP")
             self.assertIn(b"ANIM", data[:128])
             self.assertGreater(data.count(b"ANMF"), 10)
+            if path.name.startswith(("results-mae-", "tutorial-mae-")):
+                # README walkthroughs need enough resolution for small dashboard labels.
+                # VP8X stores canvas dimensions minus one as 24-bit little-endian values.
+                self.assertEqual(data[12:16], b"VP8X", path.name)
+                width = int.from_bytes(data[24:27], "little") + 1
+                height = int.from_bytes(data[27:30], "little") + 1
+                self.assertGreaterEqual(width, 1920, path.name)
+                self.assertGreaterEqual(height, 1080, path.name)
 
     def test_results_walkthrough_and_stills(self):
         readme = (ROOT / "README.md").read_text(encoding="utf8")

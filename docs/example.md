@@ -4,7 +4,7 @@
 
 압축을 풀고 `MatEval-Live-Preview.html`을 열면 **실험 실행**이 먼저 보여요. **평가 범위**에서 **Matbench Discovery**만 켜고 **예제 결과 열기**를 누르면 **WBM 산화물 96개**의 저장된 결과가 나와요.
 
-![산화물 96개의 MAE와 다음 목표를 확인하고 판정이 다른 물질의 3D 구조를 여는 29초 영상](media/results-mae-a464ae7bdd.webp)
+![산화물 96개의 MAE와 다음 목표를 확인하고 판정이 다른 물질의 3D 구조를 여는 29초 영상](media/results-mae-aaad4712a8.webp)
 
 ## 평가 결과
 

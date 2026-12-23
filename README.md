@@ -10,7 +10,7 @@ Matbench와 Matbench Discovery에서 소재 모델을 직접 평가하고 진행
 
 **물질별 분석 → 판정 불일치**를 누르면 산화물 96개 중 DFT와 모델의 판정이 다른 4개만 남아요.
 
-![산화물 96개의 MAE를 50, 30, 20 meV/atom과 비교하고 DFT와 모델의 판정이 다른 물질을 찾는 29초 영상](docs/media/results-mae-a464ae7bdd.webp)
+![산화물 96개의 MAE를 50, 30, 20 meV/atom과 비교하고 DFT와 모델의 판정이 다른 물질을 찾는 29초 영상](docs/media/results-mae-aaad4712a8.webp)
 
 ## 시작하기
 
@@ -119,7 +119,7 @@ HTML 데모에서는 저장된 예제와 공개 모델의 점수만 비교할 �
 
 **산화물 3개와 강철 시료 312개로 첫 평가하기 (49초)**
 
-![첫 실행부터 과제 선택과 DFT 판정 비교까지](docs/media/tutorial-mae-5c4e4b25bb.webp)
+![첫 실행부터 과제 선택과 DFT 판정 비교까지](docs/media/tutorial-mae-61b5083dac.webp)
 
 **영상 내려받기 (1440p MP4)**
 
