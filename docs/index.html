@@ -492,6 +492,11 @@ button.btn:disabled,.seg button:disabled,.folds button:disabled,#downloadMenu bu
  .openStructure{font-size:12px;padding:3px 0}.rankScroll td{font-size:12px}
 }
 
+@media(max-width:400px){
+ .outcomeSummary{grid-template-columns:minmax(0,1fr)}
+ .outcomeSummary button[data-outcome]{min-height:41px}
+}
+
 /* Progress is visible only while the associated operation is pending. */
 .liveProgress{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,1fr) minmax(150px,.85fr);gap:18px;line-height:1.5;overflow-wrap:anywhere}
 .liveProgress>div:last-child{text-align:right;font-variant-numeric:tabular-nums}
@@ -866,7 +871,8 @@ button.btn:disabled,.seg button:disabled,.folds button:disabled,#downloadMenu bu
   #mxScroll td:first-child{background:white}
   #mxScroll td:first-child b,#mxScroll td:first-child small{max-width:125px;white-space:normal;overflow-wrap:anywhere}
   #crystalTable small{display:block;margin-left:0}
-  #mxScroll .pill,#crystalTable .pill{white-space:normal;font-size:11px}
+  #mxScroll .pill,#crystalTable .pill{white-space:normal;font-size:11px;word-break:keep-all;text-wrap:balance}
+  #mxTotal,#crystalFinal .pill{white-space:normal;word-break:keep-all;text-wrap:balance}
   #crystalFinal .discoNums{grid-template-columns:1fr 1fr}
 }
 @media print{#explorer{display:none!important}}
@@ -1433,8 +1439,10 @@ const pill = (s,cls='') => `<em class="pill ${cls}">${esc(s)}</em>`;
 const hullName = h => !Number.isFinite(h)?'미평가':h<=0?'안정':'불안정';
 const hullRule = 'ΔE는 DFT 기준면(convex hull)과의 에너지 차이입니다. ΔE ≤ 0이면 안정, ΔE > 0이면 불안정으로 분류합니다.';
 const wbmLabels = {
-  tp:'DFT 안정, 모델 안정',tn:'DFT 불안정, 모델 불안정',
-  fp:'DFT 불안정, 모델 안정',fn:'DFT 안정, 모델 불안정',
+  tp:'DFT 판단: 안정, 모델 판단: 안정',
+  tn:'DFT 판단: 불안정, 모델 판단: 불안정',
+  fp:'DFT 판단: 불안정, 모델 판단: 안정',
+  fn:'DFT 판단: 안정, 모델 판단: 불안정',
   failed:'계산 실패',excluded:'이상치 제외',unscored:'안정성 미평가'
 };
 function wbmOutcome(result){
@@ -1450,7 +1458,7 @@ function wbmComparison(r){
   if(key==='excluded')return '에너지 이상치로 모델의 최종 판정을 제외했습니다.';
   if(key==='unscored')return '비교 가능한 ΔE가 없어 안정성을 평가하지 않았습니다.';
   const same=key==='tp'||key==='tn';
-  return `DFT 기준은 <b>${hullName(r.target)}</b> (${signed(r.target)} meV/atom)${same?'이고':'이지만'}, 모델은 최종적으로 <b>${hullName(r.hull)}</b> (${signed(r.hull)} meV/atom)으로 예측했습니다.`;
+  return `DFT 계산에서는 이 물질을 <b>${hullName(r.target)}</b> (${signed(r.target)} meV/atom)으로 판정했${same?'고':'지만'}, 모델은 최종적으로 <b>${hullName(r.hull)}</b> (${signed(r.hull)} meV/atom)으로 예측했습니다.`;
 }
 function wbmBadge(result){
   if(!result)return pill(fetching&&!active?.error?'진행 중':'미완료','neutral');
@@ -1755,7 +1763,7 @@ function refreshFrame(){
   const unit={hull:'meV/atom',energy:'eV/atom',fmax:'eV/Å'}[metric];
   const tolerance=forceTolerance(active.task);
   const converged=forceConverged(active.task,f.fmax);
-  const badge=metric==='hull'?pill('모델 예측 '+hullName(f.hull),'neutral'):
+  const badge=metric==='hull'?pill('모델 판단: '+hullName(f.hull),'neutral'):
     metric==='fmax'?pill(converged?'힘 기준 충족':'힘 기준 미충족','neutral'):'';
   const caption=metric==='hull'&&Number.isFinite(r?.target)?'DFT 기준 '+signed(r.target):'모델 평가 '+Number(f.step)+'회';
   $('readout').innerHTML=`<b>${metric==='hull'?signed(f.hull):fixed(f[metric],4)}</b><span>${unit}</span>${badge}<small>${esc(caption)}</small>`;
@@ -2283,10 +2291,8 @@ function runIssues(list,md){
     const chip=key=>`<button type="button" ${attr(key)} class="wbmChip ${key}">${labels[key]} <b>${number(counts[key])}</b></button>`;
     const card=key=>{
       const correct=key==='tp'||key==='tn';
-      const target=key==='tp'||key==='fn'?'안정':'불안정';
-      const prediction=key==='tp'||key==='fp'?'안정':'불안정';
       return `<button type="button" ${attr(key)} class="${correct?'hit':'miss'}"
-          title="DFT ${target}, 모델 예측 ${prediction} (${key.toUpperCase()})">
+          title="${wbmLabels[key]} (${key.toUpperCase()})">
         <span>${wbmLabels[key]}</span><b>${number(counts[key])}</b>
       </button>`;
     };
@@ -2588,17 +2594,18 @@ function runIssues(list,md){
 
   function draw() {
     const totalPages = Math.max(1,Math.ceil(rows.length/size));
+    const energy = value => Number.isFinite(value) ? signed(value)+' meV/atom' : '—';
     page = Math.max(0,Math.min(page,totalPages-1));
     const start = page*size, end = Math.min(start+size,rows.length);
     $('mxResults').innerHTML = rows.slice(start,end).map((r,i) => {
       const j=r.job, cls=r.group==='classification', disc=r.group==='discovery';
-      const unit=disc?'meV/atom':esc(mbUnit(j));
-      const ref=disc?'DFT ΔE':mbReference(j);
-      const value=disc?signed(r.value):cls?esc(mbClass(j,r.value)):fixed(r.value,4);
-      const caption=disc?'DFT '+hullName(r.value)+', '+unit:cls?ref+' ('+Number(r.value)+')':ref+', '+unit;
-      const prediction=disc?(r.outcome?signed(r.predicted):'—'):
+      const unit=disc?'':esc(mbUnit(j));
+      const ref=disc?'':mbReference(j);
+      const value=disc?energy(r.value):cls?esc(mbClass(j,r.value)):fixed(r.value,4);
+      const caption=disc?'DFT 판단: '+hullName(r.value):cls?ref+' ('+Number(r.value)+')':ref+', '+unit;
+      const prediction=disc?(r.outcome?energy(r.predicted):'—'):
         cls?(r.outcome?esc(mbClass(j,r.predicted>.5)):'—'):fixed(r.predicted,4);
-      const detail=disc?(r.outcome?'모델 '+hullName(r.predicted)+', '+unit:''):
+      const detail=disc?(r.outcome?'모델 판단: '+hullName(r.predicted):''):
         cls?esc(mbProbability(j)+' '+mbDisplayProbability(r.predicted)):unit;
       return `<tr tabindex="0" class="pick" data-mx-row="${start+i}">
         <td><b>${sub(r.point.name)}</b><small>${esc(r.point.id)}</small></td>
@@ -4515,7 +4522,8 @@ function disco(j,print){
     ${reference}
     ${Object.entries(a.symmetry||{}).map(([key,x])=>'<p class="muted">'+esc(key)+', 공간군 일치 '+metricVal('convergence',x.symmetry_match)+', 유지 '+metricVal('convergence',x.symmetry_preservation)+', 복원 '+metricVal('convergence',x.symmetry_recovery)+'</p>').join('')}
     ${standard&&a.energy_compatible?'<p class="muted">누락값과 이상치는 분류 점수에서 불안정 예측으로 집계하고 회귀 오차와 네 가지 직접 판정에서 제외합니다.</p>':''}`;
-  const counts=print&&a.energy_compatible?`<p>안정성 채점 집계　DFT 안정 중 모델 안정(TP) ${v.tp}건, 모델 불안정(FN) ${v.fn}건　DFT 불안정 중 모델 안정(FP) ${v.fp}건, 모델 불안정(TN) ${v.tn}건　누락 ${v.missing_preds||0}건</p>`:'';
+  const counts=print&&a.energy_compatible?`<p>안정성 채점 집계<br>${['tp','fn','fp','tn'].map(key=>
+    wbmLabels[key]+' ('+key.toUpperCase()+') '+(Number.isFinite(v[key])?number(v[key])+'건':'—')).join('<br>')}<br>누락 ${v.missing_preds||0}건</p>`:'';
   return `<section class="card disco">${title}${extended?goal+scopeNote+body:body+goal}${extended?discPanel():''}${quickRanks(j,print)}${counts}${print?detail:`<details class="scopeNote" data-scope="${ix(j)}"><summary>세부 지표와 평가 기준</summary>${detail}</details>`}</section>`;
 }
 function referenceCard(){

@@ -625,7 +625,8 @@ function disco(j,print){
     ${reference}
     ${Object.entries(a.symmetry||{}).map(([key,x])=>'<p class="muted">'+esc(key)+', 공간군 일치 '+metricVal('convergence',x.symmetry_match)+', 유지 '+metricVal('convergence',x.symmetry_preservation)+', 복원 '+metricVal('convergence',x.symmetry_recovery)+'</p>').join('')}
     ${standard&&a.energy_compatible?'<p class="muted">누락값과 이상치는 분류 점수에서 불안정 예측으로 집계하고 회귀 오차와 네 가지 직접 판정에서 제외합니다.</p>':''}`;
-  const counts=print&&a.energy_compatible?`<p>안정성 채점 집계　DFT 안정 중 모델 안정(TP) ${v.tp}건, 모델 불안정(FN) ${v.fn}건　DFT 불안정 중 모델 안정(FP) ${v.fp}건, 모델 불안정(TN) ${v.tn}건　누락 ${v.missing_preds||0}건</p>`:'';
+  const counts=print&&a.energy_compatible?`<p>안정성 채점 집계<br>${['tp','fn','fp','tn'].map(key=>
+    wbmLabels[key]+' ('+key.toUpperCase()+') '+(Number.isFinite(v[key])?number(v[key])+'건':'—')).join('<br>')}<br>누락 ${v.missing_preds||0}건</p>`:'';
   return `<section class="card disco">${title}${extended?goal+scopeNote+body:body+goal}${extended?discPanel():''}${quickRanks(j,print)}${counts}${print?detail:`<details class="scopeNote" data-scope="${ix(j)}"><summary>세부 지표와 평가 기준</summary>${detail}</details>`}</section>`;
 }
 function referenceCard(){

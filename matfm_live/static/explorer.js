@@ -40,10 +40,8 @@
     const chip=key=>`<button type="button" ${attr(key)} class="wbmChip ${key}">${labels[key]} <b>${number(counts[key])}</b></button>`;
     const card=key=>{
       const correct=key==='tp'||key==='tn';
-      const target=key==='tp'||key==='fn'?'안정':'불안정';
-      const prediction=key==='tp'||key==='fp'?'안정':'불안정';
       return `<button type="button" ${attr(key)} class="${correct?'hit':'miss'}"
-          title="DFT ${target}, 모델 예측 ${prediction} (${key.toUpperCase()})">
+          title="${wbmLabels[key]} (${key.toUpperCase()})">
         <span>${wbmLabels[key]}</span><b>${number(counts[key])}</b>
       </button>`;
     };
@@ -345,17 +343,18 @@
 
   function draw() {
     const totalPages = Math.max(1,Math.ceil(rows.length/size));
+    const energy = value => Number.isFinite(value) ? signed(value)+' meV/atom' : '—';
     page = Math.max(0,Math.min(page,totalPages-1));
     const start = page*size, end = Math.min(start+size,rows.length);
     $('mxResults').innerHTML = rows.slice(start,end).map((r,i) => {
       const j=r.job, cls=r.group==='classification', disc=r.group==='discovery';
-      const unit=disc?'meV/atom':esc(mbUnit(j));
-      const ref=disc?'DFT ΔE':mbReference(j);
-      const value=disc?signed(r.value):cls?esc(mbClass(j,r.value)):fixed(r.value,4);
-      const caption=disc?'DFT '+hullName(r.value)+', '+unit:cls?ref+' ('+Number(r.value)+')':ref+', '+unit;
-      const prediction=disc?(r.outcome?signed(r.predicted):'—'):
+      const unit=disc?'':esc(mbUnit(j));
+      const ref=disc?'':mbReference(j);
+      const value=disc?energy(r.value):cls?esc(mbClass(j,r.value)):fixed(r.value,4);
+      const caption=disc?'DFT 판단: '+hullName(r.value):cls?ref+' ('+Number(r.value)+')':ref+', '+unit;
+      const prediction=disc?(r.outcome?energy(r.predicted):'—'):
         cls?(r.outcome?esc(mbClass(j,r.predicted>.5)):'—'):fixed(r.predicted,4);
-      const detail=disc?(r.outcome?'모델 '+hullName(r.predicted)+', '+unit:''):
+      const detail=disc?(r.outcome?'모델 판단: '+hullName(r.predicted):''):
         cls?esc(mbProbability(j)+' '+mbDisplayProbability(r.predicted)):unit;
       return `<tr tabindex="0" class="pick" data-mx-row="${start+i}">
         <td><b>${sub(r.point.name)}</b><small>${esc(r.point.id)}</small></td>

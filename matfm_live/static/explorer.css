@@ -75,7 +75,8 @@
   #mxScroll td:first-child{background:white}
   #mxScroll td:first-child b,#mxScroll td:first-child small{max-width:125px;white-space:normal;overflow-wrap:anywhere}
   #crystalTable small{display:block;margin-left:0}
-  #mxScroll .pill,#crystalTable .pill{white-space:normal;font-size:11px}
+  #mxScroll .pill,#crystalTable .pill{white-space:normal;font-size:11px;word-break:keep-all;text-wrap:balance}
+  #mxTotal,#crystalFinal .pill{white-space:normal;word-break:keep-all;text-wrap:balance}
   #crystalFinal .discoNums{grid-template-columns:1fr 1fr}
 }
 @media print{#explorer{display:none!important}}

@@ -344,6 +344,11 @@ button.btn:disabled,.seg button:disabled,.folds button:disabled,#downloadMenu bu
  .openStructure{font-size:12px;padding:3px 0}.rankScroll td{font-size:12px}
 }
 
+@media(max-width:400px){
+ .outcomeSummary{grid-template-columns:minmax(0,1fr)}
+ .outcomeSummary button[data-outcome]{min-height:41px}
+}
+
 /* Progress is visible only while the associated operation is pending. */
 .liveProgress{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,1fr) minmax(150px,.85fr);gap:18px;line-height:1.5;overflow-wrap:anywhere}
 .liveProgress>div:last-child{text-align:right;font-variant-numeric:tabular-nums}

@@ -89,7 +89,7 @@ const modelName=()=>'',duration=()=>0,formatTime=()=>'';
 const ref={rank:42,total:58,peers:57,score:.8};
 const comparison={as_of:'2026-12-22',matched:{...ref,rank:54},ranks:{sample_f1:ref}};
 const sample={status:'complete',scope:'wbm_subset',n:96,energy_compatible:true,
-  task:'WBM',kind:'discovery',unit:'meV/atom',metrics:{f1:.8,mae:32.528},comparison};
+  task:'WBM',kind:'discovery',unit:'meV/atom',metrics:{f1:.8,mae:32.528,tp:8,tn:84,fp:2,fn:2},comparison};
 const job={task:{scope:'preview',steps:80},meta:{},report:sample};
 const headline=wbmHeadline(job,false);
 assert.match(headline,/표본 순위.*54위.*\/ 58/s);
@@ -102,6 +102,7 @@ for(const scope of ['wbm_sample','wbm_subset']){
 }
 for(const print of [false,true]){
   const html=disco(job,print);
+  if(print)assert.ok(html.includes('DFT 판단: 불안정, 모델 판단: 안정 (FP) 2건'));
   assert.equal(html.split('class="sampleRankNote"').length-1,1);
   assert.match(html.split('<details')[0],/0\.0374%.*54위.*42위 \/ 58/s);
 }
@@ -146,9 +147,10 @@ for(const [target,hull,key] of [[0,0,'tp'],[.001,0,'fp'],[0,.001,'fn'],[.001,.00
   const result={target,hull};
   const name=n=>n>0?'불안정':'안정';
   assert.equal(wbmOutcome(result),key);
-  assert.equal(wbmLabels[key],'DFT '+name(target)+', 모델 '+name(hull));
+  assert.equal(wbmLabels[key],'DFT 판단: '+name(target)+', 모델 판단: '+name(hull));
+  assert.ok(wbmBadge(result).includes(wbmLabels[key]));
   assert.equal(wbmComparison({...result,converged:true}),wbmComparison({...result,converged:false}));
-  assert.ok(wbmComparison(result).includes('DFT 기준은 <b>'+name(target)+'</b>'));
+  assert.ok(wbmComparison(result).includes('DFT 계산에서는 이 물질을 <b>'+name(target)+'</b>'));
   assert.ok(wbmComparison(result).includes('모델은 최종적으로 <b>'+name(hull)+'</b>'));
 }
 assert.ok(Number(signed(.001))>0 && Number(signed(-.001))<0);
@@ -199,9 +201,10 @@ const summary = wbmSummary(active);
 for(const text of [panel,summary]){
   assert.match(text,/판정 불일치/);
   assert.match(text,/판정 일치/);
-  assert.match(text,/DFT 불안정, 모델 안정/);
-  assert.doesNotMatch(text,/틀린 물질|맞힌 물질/);
+  for(const key of ['tp','tn','fp','fn'])assert.ok(text.includes(wbmLabels[key]));
+  assert.doesNotMatch(text,/틀린 물질|맞힌 물질|(?:DFT|모델) (?:불)?안정/);
 }
+assert.ok(panel.includes('title="DFT 판단: 불안정, 모델 판단: 안정 (FP)"'));
 const skipped={task,crystals:[{result:{target:0,hull:null}}]};
 assert.doesNotMatch(wbmOutcomeLinks(skipped),/data-outcome="(tp|tn|fp|fn|correct|wrong)"/);
 assert.match(wbmOutcomeLinks(skipped),/안정성 미평가/);
@@ -210,6 +213,13 @@ for(const [mode,ids] of Object.entries({tp:'a',tn:'b',fp:'c',fn:'d',failed:'e',
   assert.ok(panel.includes('data-outcome="'+mode+'"'));
   assert.ok(summary.includes('data-outcome="'+mode+'"'));
   openExplorer(0,mode);
+  if(mode==='fp'){
+    assert.equal($('mxTotal').textContent,'DFT 판단: 불안정, 모델 판단: 안정 1건');
+    assert.ok($('mxResults').innerHTML.includes('+1.00 meV/atom<small>DFT 판단: 불안정</small>'));
+    assert.ok($('mxResults').innerHTML.includes('0.00 meV/atom<small>모델 판단: 안정</small>'));
+  }
+  if(['failed','excluded','unscored'].includes(mode))
+    assert.doesNotMatch($('mxResults').innerHTML,/모델 판단:|— meV\/atom/);
   assert.equal($('mxPager').hidden,true);
   assert.equal($('mxResults').innerHTML.split('data-mx-row').length-1,ids.length);
   for(const id of ids)assert.ok($('mxResults').innerHTML.includes('<small>'+id+'</small>'));

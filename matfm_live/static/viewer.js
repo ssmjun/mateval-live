@@ -35,8 +35,10 @@ const pill = (s,cls='') => `<em class="pill ${cls}">${esc(s)}</em>`;
 const hullName = h => !Number.isFinite(h)?'미평가':h<=0?'안정':'불안정';
 const hullRule = 'ΔE는 DFT 기준면(convex hull)과의 에너지 차이입니다. ΔE ≤ 0이면 안정, ΔE > 0이면 불안정으로 분류합니다.';
 const wbmLabels = {
-  tp:'DFT 안정, 모델 안정',tn:'DFT 불안정, 모델 불안정',
-  fp:'DFT 불안정, 모델 안정',fn:'DFT 안정, 모델 불안정',
+  tp:'DFT 판단: 안정, 모델 판단: 안정',
+  tn:'DFT 판단: 불안정, 모델 판단: 불안정',
+  fp:'DFT 판단: 불안정, 모델 판단: 안정',
+  fn:'DFT 판단: 안정, 모델 판단: 불안정',
   failed:'계산 실패',excluded:'이상치 제외',unscored:'안정성 미평가'
 };
 function wbmOutcome(result){
@@ -52,7 +54,7 @@ function wbmComparison(r){
   if(key==='excluded')return '에너지 이상치로 모델의 최종 판정을 제외했습니다.';
   if(key==='unscored')return '비교 가능한 ΔE가 없어 안정성을 평가하지 않았습니다.';
   const same=key==='tp'||key==='tn';
-  return `DFT 기준은 <b>${hullName(r.target)}</b> (${signed(r.target)} meV/atom)${same?'이고':'이지만'}, 모델은 최종적으로 <b>${hullName(r.hull)}</b> (${signed(r.hull)} meV/atom)으로 예측했습니다.`;
+  return `DFT 계산에서는 이 물질을 <b>${hullName(r.target)}</b> (${signed(r.target)} meV/atom)으로 판정했${same?'고':'지만'}, 모델은 최종적으로 <b>${hullName(r.hull)}</b> (${signed(r.hull)} meV/atom)으로 예측했습니다.`;
 }
 function wbmBadge(result){
   if(!result)return pill(fetching&&!active?.error?'진행 중':'미완료','neutral');
@@ -357,7 +359,7 @@ function refreshFrame(){
   const unit={hull:'meV/atom',energy:'eV/atom',fmax:'eV/Å'}[metric];
   const tolerance=forceTolerance(active.task);
   const converged=forceConverged(active.task,f.fmax);
-  const badge=metric==='hull'?pill('모델 예측 '+hullName(f.hull),'neutral'):
+  const badge=metric==='hull'?pill('모델 판단: '+hullName(f.hull),'neutral'):
     metric==='fmax'?pill(converged?'힘 기준 충족':'힘 기준 미충족','neutral'):'';
   const caption=metric==='hull'&&Number.isFinite(r?.target)?'DFT 기준 '+signed(r.target):'모델 평가 '+Number(f.step)+'회';
   $('readout').innerHTML=`<b>${metric==='hull'?signed(f.hull):fixed(f[metric],4)}</b><span>${unit}</span>${badge}<small>${esc(caption)}</small>`;
