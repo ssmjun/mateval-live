@@ -300,6 +300,7 @@ function overview(){
   $('highlights').hidden=!$('highlights').childElementCount;
   $('flow').innerHTML=runFlow();
   $('monitor').innerHTML=liveBlock();
+  analysisPanel.update();
   $('runIssues').innerHTML=runIssues(all,extra);
   $('timePair').innerHTML=mdStatic();
   $('mbPanel').hidden=!list.length;
@@ -570,7 +571,7 @@ function maeLeaderMessage(a,mae){
   const reduction=gap<.0001?'0.0001 meV/atom 미만':'약 '+fixed(gap,4)+' meV/atom';
   return `${context} 1위는 <b>${best} meV/atom</b>이에요. MAE를 <b>${reduction}</b> 더 낮추면 공동 1위에 도달해요.`;
 }
-function wbmProgress(a){
+function wbmProgress(a,personal=null){
   const {mae,missing_preds:missing=0}=a.metrics||{};
   if(a.task!=='WBM'||a.kind!=='discovery'||a.status!=='complete'||a.energy_compatible!==true||
      a.unit!=='meV/atom'||!Number.isFinite(mae)||mae<0||
@@ -579,9 +580,10 @@ function wbmProgress(a){
   if(full?a.n!==wbmTotal:!['wbm_sample','wbm_subset'].includes(a.scope)||a.n>=wbmTotal)return '';
   const scope=missing?`유효 ${number(a.n-missing)} / ${number(a.n)}개`:
     (full?'전체 ':'표본 ')+number(a.n)+'개';
-  const passed=wbmMaeTargets.filter(limit=>mae<=limit).length;
-  const next=wbmMaeTargets[passed];
-  const title=passed?`<strong>${wbmMaeTargets[passed-1]} meV/atom 이하 성능 달성!</strong>`:'';
+  const targets=personal==null?wbmMaeTargets:[personal];
+  const passed=targets.filter(limit=>mae<=limit).length;
+  const next=targets[passed];
+  const title=passed?`<strong>${targets[passed-1]} meV/atom 이하 성능 달성!</strong>`:'';
   let score=fixed(mae,4),message='';
   if(next!=null){
     const gap=mae-next;
@@ -593,7 +595,7 @@ function wbmProgress(a){
       const reduction=(mae===+score?'':'약 ')+fixed(gap,4)+' meV/atom';
       message=`MAE를 <b>${reduction}</b> 더 낮추면 <b>${next} meV/atom 이하</b>에 도달해요.`;
     }
-  }else message=maeLeaderMessage(a,mae);
+  }else if(personal==null)message=maeLeaderMessage(a,mae);
   return `<section class="wbmGoal" aria-label="WBM MAE 목표">
     <div><span>WBM MAE <span class="goalBasis">${scope}</span></span><div class="goalScore">${score} <small>meV/atom</small></div></div>
     <div>${title}${message?`<p>${message}</p>`:''}</div>
@@ -612,11 +614,12 @@ function disco(j,print){
   const reference=scope==='full'?`<div class="rankBand">${rankBadge(a,'full_test_set','전체 F1')}${rankBadge(a,'rmsd_auc','RMSD AUC')}</div><p class="rankNote"><a target="_blank" rel="noreferrer" href="https://matbench-discovery.materialsproject.org/?sort=-F1">공식 F1 표 ↗</a>, 고유 원형, 힘 예측 모델, 동점은 공동 순위입니다.</p>`:'';
   const basis=a.energy_compatible?'<p class="wbmBasis"><b>안정성 판정</b>　DFT와 모델의 최종 에너지를 같은 DFT 기준면과 비교합니다. ΔE ≤ 0이면 안정, ΔE > 0이면 불안정입니다.</p>':'';
   const body=`${basis}<div class="wbmBody">${wbmHeadline(j,print)}${print?'':wbmSummary(j)}</div>${sampleRankNote(a)}`;
-  const goal=wbmProgress(a);
+  const personal=!print&&typeof analysisPanel!=='undefined'?analysisPanel.maeGoal():null;
+  const goal=wbmProgress(a,personal);
   const extended=typeof extra!=='undefined'&&extra.extended;
   const scopeNote=extended?'<p class="discNote">'+(goal?'대표 MAE는 WBM에서 DFT와 비교 가능한 '+number(stabilityComparisons(a))+'개로만 계산합니다. 추가 과제의 오차는 포함하지 않습니다.':'비교 가능한 WBM 에너지가 없어 대표 MAE를 계산하지 않았습니다.')+'</p>':'';
   const detail=`${discoveryScope(j)}${nums}
-    ${goal?'<p class="goalLimits">WBM MAE 목표  '+wbmMaeTargets.join(' → ')+' meV/atom 이하</p>':''}
+    ${goal?'<p class="goalLimits">WBM MAE 목표  '+(personal??wbmMaeTargets.join(' → '))+' meV/atom 이하</p>':''}
     <p class="muted">${wbmScopeText(j)}, ${esc(modelName(j))}, ${protocol}, 총 ${number(a.calls)}회 평가, ${formatTime(duration(j))}, DFT 구조 매칭 ${number(v.matched)}개, 최종 힘 수렴 ${number(v.n_converged)}개</p>
     <p class="muted">RMSD AUC는 DFT 최적화 구조와 모델 구조의 일치도를 나타냅니다. 힘 수렴률은 최종 최대 힘이 ${forceTolerance(t)} eV/Å ${standard?'미만':'이하'}인 비율입니다.${a.energy_compatible?' F1은 안정성 분류를, MAE는 DFT와 모델의 ΔE 차이를 평가합니다.':''}</p>
     ${reference}
@@ -885,6 +888,7 @@ async function poll(n){
     const initial=loading;
     if(initial)$('loading').replaceChildren();
     loading=false;
+    if(done)analysisPanel.finished(data.status);
     if(done)delete extra.measuring;
     if(initial||done||rows.length||extra.measuring||extra.extended||old!==active||!$('loading').hidden)render();else updateStatus();
     if(done){
@@ -901,6 +905,7 @@ async function poll(n){
   setTimeout(()=>poll(n),hasConnection?500:2500);
 }
 function openRun(id){
+  analysisPanel.reset();
   trail.length=0;
   if(view!=='studio')trail.push({view:'studio',y:0});
   flowInitialized=false;runID=id;pollNo++;offset=0;active=null;mdIndex=0;requestedDt=null;requestedSteps=1000;

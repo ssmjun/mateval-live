@@ -45,7 +45,10 @@ def page(events, live=False, reports=None, reference=None):
     """Emit a portable, offline HTML document, including untrusted text as data."""
     from .ranking import public_boards
     template = (STATIC / "index.html").read_text(encoding="utf-8")
-    for filename in ("mbviz.css", "discovery.css", "discovery.js", "style.css", "dark.css", "crystal.js", "targets.js", "viewer.js", "diagnostics.js", "dashboard.js", "dashboard.css", "explorer.css", "studio.css", "launcher.js", "flow.js", "explorer.js"):
+    for filename in ("mbviz.css", "discovery.css", "discovery.js", "style.css", "dark.css",
+                     "crystal.js", "targets.js", "viewer.js", "diagnostics.js", "dashboard.js",
+                     "dashboard.css", "explorer.css", "studio.css", "launcher.js", "flow.js",
+                     "explorer.js", "analysis.css", "forecast.js", "weakness.js", "analysis.js"):
         template = template.replace("%%" + filename + "%%",
                                     (STATIC / filename).read_text(encoding="utf-8"))
     # Keep the browser DOM small and preserve every prediction and 3D frame.

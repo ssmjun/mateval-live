@@ -1,0 +1,46 @@
+/* One entry point beside the existing report actions. */
+.resultHead .actions{flex-wrap:wrap;max-width:100%}
+#analysisToggle[aria-expanded="true"]{background:var(--tint);border-color:var(--green);color:var(--green)}
+#analysisPanel{margin-bottom:18px;padding:20px 22px;line-height:1.55;overflow-wrap:anywhere}
+.analysisTools,.goalForm{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap}
+.analysisTools{justify-content:space-between}
+.analysisTools label{display:flex;align-items:center;flex:1;min-width:min(270px,100%);gap:12px;font-weight:600}
+#analysisPanel select{min-width:0;max-width:100%;text-overflow:ellipsis}
+#baselineChoice{flex:1;max-width:520px}
+#analysisBody{margin-top:16px;font-size:13px}
+#analysisBody .roll{overflow:auto;max-width:100%;margin:12px 0}
+#analysisBody table{width:100%;border-collapse:collapse;font-size:13px;white-space:nowrap}
+#analysisBody :is(th,td){padding:9px 12px;text-align:right;border-bottom:1px solid var(--line)}
+#analysisBody :is(th,td):first-child{text-align:left}
+#analysisBody th{font-weight:600;background:var(--bg);color:var(--low)}
+#analysisBody p,#pairReport{margin-top:12px}
+#analysisBody .muted,#pairDialog .muted{font-size:12px;line-height:1.65}
+#analysisBody .gain,#goalStatus{color:var(--green)}
+#analysisBody .loss,#forecastLine.hasWarning{color:var(--orange)}
+#analysisBody .jump{font-size:inherit;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+.analysisCases{display:flex;gap:6px 18px;flex-wrap:wrap}
+.analysisCases details{min-width:0;margin:0;padding:0;border:0;font-size:13px}
+.analysisCases details[open]{flex-basis:100%}
+.analysisCases summary,#forecastLine{font-weight:600;color:var(--green);padding:6px 0}
+.goalForm label{display:grid;gap:6px;max-width:100%;color:var(--low);font-size:13px}
+.goalForm input{width:100%;max-width:190px;min-width:0;padding:8px 10px;font-size:14px}
+.goalForm .pill{font-size:11px}
+#forecastPanel{margin:-8px 0 16px;padding:0 8px;font-size:13px;line-height:1.55}
+#forecastPanel[open]{padding:8px 16px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface,#fff)}
+#forecastForm{align-items:end;margin-top:10px}
+#forecastNote{max-width:80ch;color:var(--low)}
+#pairDialog{width:min(860px,94vw);border:1px solid var(--line);border-radius:16px;padding:20px}
+#pairDialog::backdrop{background:rgba(6,16,29,.65)}
+.pairFrames{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:15px 0}
+.pairFrames>div{min-width:0}
+.pairFrames canvas{display:block;margin-top:6px;width:100%;height:min(40vh,340px);border-radius:12px;background:#102235}
+@media(max-width:640px){
+  #analysisPanel{padding:14px}
+  .resultHead .actions button{padding:8px 10px;font-size:12px}
+  #analysisPanel .seg{max-width:100%;overflow-x:auto}
+  .goalForm{display:grid;grid-template-columns:minmax(0,1fr)}
+  .goalForm input{max-width:none}
+  #analysisBody :is(th,td){padding:9px 7px;font-size:12px}
+  .pairFrames{grid-template-columns:1fr}
+  .pairFrames canvas{height:28vh}
+}

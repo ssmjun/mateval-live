@@ -1,0 +1,62 @@
+// Only the active WBM job contributes. A new job gets a new append-only journal.
+'use strict';
+const forecastCache = new WeakMap();
+function forecastSummary(j,goal){
+  const total=j?.task?.total;
+  if(j?.task?.task!=='WBM'||j.summary||j.error||j.skip||
+     !Number.isInteger(total)||total<1||!j.crystals?.length)return null;
+  let s=forecastCache.get(j);
+  if(!s){
+    s={done:0,ids:new Set(),sums:[0],failed:0,outliers:0,invalid:0,unrelaxed:0};
+    forecastCache.set(j,s);
+  }
+  // Include only final results, never the optimizer's intermediate frames.
+  while(j.crystals[s.done]?.result){
+    const c=j.crystals[s.done++],r=c.result;
+    if(!c.id||r.id!==c.id||s.ids.has(c.id))s.badIds=true;
+    s.ids.add(c.id);
+    s.unrelaxed=r.converged===false?s.unrelaxed+1:0;
+    if(r.failure){s.failed++;continue}
+    if(r.excluded){s.outliers++;continue}
+    const scored=c.energy_convention==='mp2020'||
+      (c.energy_convention==='mp_raw'&&j.task.scope!=='preview');
+    if([r.energy,r.fmax].some(x=>x!=null&&!Number.isFinite(x))){s.invalid++;continue}
+    if(!scored)continue;
+    if(!Number.isFinite(r.hull)||!Number.isFinite(r.target)){s.invalid++;continue}
+    const error=Math.abs(r.hull-r.target);
+    if(!Number.isFinite(s.sums.at(-1)+error)){s.invalid++;continue}
+    // 5 eV/atom is the full WBM outlier threshold. Preview still scores these.
+    if(error>5000)s.outliers++;
+    s.sums.push(s.sums.at(-1)+error);
+  }
+  if(s.done>=total)return null;
+  if(s.badIds)return {summary:'',detail:'',warning:'물질 ID 중복 또는 불일치로 예측을 보류했어요.'};
+  const warning=[
+    s.failed&&'계산 실패 '+s.failed+'개',
+    s.outliers&&'에너지 이상치 '+s.outliers+'개',
+    s.invalid&&'수치 오류 '+s.invalid+'개',
+    s.unrelaxed>=5&&'최근 '+s.unrelaxed+'개 연속 힘 미수렴'
+  ].filter(Boolean).join(' · ');
+
+  // WBM order is not randomized. Project each consecutive block's average
+  // onto the remaining rows instead of claiming a statistical confidence level.
+  const n=s.sums.length-1,sum=s.sums[n],remaining=total-s.done;
+  if(n<30||s.invalid)return warning?{summary:'',detail:'',warning}:null;
+  const current=sum/n,blocks=Math.min(12,Math.floor(n/10)),scenarios=[];
+  let start=0;
+  for(let i=1;i<=blocks;i++){
+    const end=Math.floor(n*i/blocks);
+    const mean=(s.sums[end]-s.sums[start])/(end-start);
+    scenarios.push(current+(mean-current)*(remaining/(n+remaining)));
+    start=end;
+  }
+  const summary='예상 MAE '+current.toFixed(1)+' meV/atom';
+  const low=Math.min(...scenarios).toFixed(1),high=Math.max(...scenarios).toFixed(1);
+  let detail='유효 '+n.toLocaleString('en-US')+'개 평균 기준입니다. 평가 순서대로 '+blocks+
+    '개 구간을 나눠 각 평균 오차를 남은 물질에 적용하면 '+(low===high?low:low+'~'+high)+' meV/atom입니다.';
+  if(Number.isFinite(goal)&&goal>=0){
+    const hits=scenarios.filter(x=>x<=goal).length;
+    detail+=' '+blocks+'가지 경우 중 '+hits+'가지가 목표 '+goal+' meV/atom 이하입니다.';
+  }
+  return {summary,detail,warning};
+}

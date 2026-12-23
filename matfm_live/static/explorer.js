@@ -400,6 +400,10 @@
   }
 
   window.resetExplorer = reset;
+  window.inspectSample = (job,id,fold) => {
+    drill(index(job).find(row => String(row.point.id)===id &&
+      (isDiscovery(job)||String(row.fold)===fold)));
+  };
   window.renderExplorer = render;
   window.openExplorer = (jobIndex,filter='all') => {
     showView('explorer');

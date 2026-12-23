@@ -21,6 +21,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from .audit import evaluate
 from .capabilities import narrow_capabilities
+from .comparison import compare_runs
 from .diagnostics import ISSUES, issue_fields, safe_kind
 from .matbench_runner import TASKS
 from .record import encode, page
@@ -225,6 +226,7 @@ class Studio:
         self.checkpoints = Path(checkpoints).expanduser().absolute()
         self.lock = threading.RLock()
         self.import_lock = threading.Lock()
+        self.comparison_lock = threading.Lock()
         self.active = self.process = self.watcher = None
         self.history = {}
         self.cache = {}
@@ -309,6 +311,19 @@ class Studio:
         if not leaf or not leaf.isprintable() or leaf in (".", "..") or "\\" in leaf or ":" in leaf:
             leaf = "checkpoints"
         return dict(models=models, tasks=list(TASKS), runs=runs, checkpoint_root=leaf)
+
+    def compare(self, req):
+        """Audit completed journals off the polling lock, at most one pair at a time."""
+        _check(isinstance(req, dict) and set(req) == {"current", "baseline", "task"}
+               and all(isinstance(v, str) and 0 < len(v) <= 80 for v in req.values()))
+        if not self.comparison_lock.acquire(blocking=False):
+            raise ValueError("다른 비교를 처리 중입니다. 잠시 후 다시 시도하세요.")
+        try:
+            with self.lock:
+                history = {key: dict(row) for key, row in self.history.items()}
+            return compare_runs(self.root, history, req["current"], req["baseline"], req["task"])
+        finally:
+            self.comparison_lock.release()
 
     def delete_run(self, req):
         """Delete one registered, inactive run. Never recurse or follow symlinks."""
@@ -596,7 +611,7 @@ def serve(root, registry=None, port=0, checkpoints=Path("checkpoints"), *,
                         or self.headers.get("Content-Encoding") is not None
                         or self.headers.get("Transfer-Encoding") is not None
                         or len(self.headers.get_all("Content-Length", [])) != 1
-                        or (not upload and (endpoint not in ("run", "list-checkpoints", "import-checkpoint", "delete-run")
+                        or (not upload and (endpoint not in ("run", "list-checkpoints", "import-checkpoint", "delete-run", "compare")
                                             or path.query))):
                     return self.send_data(403, {"error": "Forbidden"})
                 length = self.headers.get("Content-Length", "0")
@@ -614,6 +629,8 @@ def serve(root, registry=None, port=0, checkpoints=Path("checkpoints"), *,
                     return self.send_data(200, studio.add_checkpoint(req))
                 if endpoint == "delete-run":
                     return self.send_data(200, studio.delete_run(req))
+                if endpoint == "compare":
+                    return self.send_data(200, studio.compare(req))
                 return self.send_data(200, {"id": studio.start(req)})
             if endpoint == "":
                 html = page([], live=True, reference={"studio": True})

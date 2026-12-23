@@ -11,7 +11,8 @@
 %%studio.css%%
 %%explorer.css%%
 %%discovery.css%%
-%%mbviz.css%%</style>
+%%mbviz.css%%
+%%analysis.css%%</style>
 <style id="darkPalette" media="not all">%%dark.css%%</style>
 <script>
 try{
@@ -59,11 +60,31 @@ try{
  <div id="home" hidden>
     <div class="heading resultHead">
       <div><h1>평가 결과</h1><div id="runInfo" class="muted"></div></div>
-      <div class="actions"><button class="btn" data-view="time"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="M10 5v5l3 2"/></svg>실행 시간</button>
+      <div class="actions"><button class="btn" id="analysisToggle" aria-expanded="false" aria-controls="analysisPanel" hidden>결과 분석</button>
+      <button class="btn" data-view="time"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="M10 5v5l3 2"/></svg>실행 시간</button>
       <button class="btn" data-view="report"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 2h8l4 4v12H4z M11 2v5h5 M7 10h6 M7 14h6"/></svg>리포트</button></div>
     </div>
     <div id="monitor"></div>
+    <details id="forecastPanel" class="noprint" hidden>
+      <summary id="forecastLine"></summary>
+      <p id="forecastNote"></p>
+      <form id="forecastForm" class="goalForm">
+        <label>목표 MAE (meV/atom 이하)<input name="mae" type="number" min="0" step="any" placeholder="미설정"></label>
+        <button class="btn" type="submit">적용</button>
+      </form>
+    </details>
     <div id="runIssues" role="status"></div>
+    <section id="analysisPanel" aria-label="결과 분석" class="card noprint" hidden>
+      <div class="analysisTools">
+        <div class="seg" role="group" aria-label="분석 항목" id="analysisModes">
+          <button data-mode="weak">취약점</button>
+          <button data-mode="pair">모델 비교</button>
+          <button data-mode="goals">목표 설정</button>
+        </div>
+        <select id="analysisTask" aria-label="분석 과제"></select>
+      </div>
+      <div id="analysisBody"></div>
+    </section>
     <div id="highlights"></div><div id="timePair"></div>
     <details id="flowPanel"><summary>평가 흐름 <small id="flowCount"></small></summary><div id="flow"></div></details>
     <div id="discoPanel"></div>
@@ -80,6 +101,14 @@ try{
     </section>
     <div id="refPanel"></div>
  </div>
+ <dialog id="pairDialog" aria-labelledby="pairTitle">
+   <div class="line"><h2 id="pairTitle"></h2><form method="dialog"><button class="btn">닫기</button></form></div>
+   <div class="pairFrames">
+     <div>기준 모델<canvas id="baselineFrame" aria-label="기준 모델의 마지막 기록 구조"></canvas></div>
+     <div>현재 모델<canvas id="currentFrame" aria-label="현재 모델의 마지막 기록 구조"></canvas></div>
+   </div>
+   <p class="muted">마지막으로 저장된 구조입니다. 드래그해서 회전하고 두 번 눌러 원래 방향으로 돌아갈 수 있어요.</p>
+ </dialog>
  <dialog id="rankDialog" aria-labelledby="rankDialogTitle">
    <div class="line"><h2 id="rankDialogTitle">모델 순위</h2><form method="dialog"><button class="btn">닫기</button></form></div>
    <div id="boardSwitch" role="group" aria-label="비교 분야" class="seg">
@@ -128,6 +157,9 @@ try{
 <script>%%launcher.js%%</script>
 <script>%%flow.js%%</script>
 <script>%%discovery.js%%</script>
+<script>%%forecast.js%%</script>
+<script>%%weakness.js%%</script>
+<script>%%analysis.js%%</script>
 <script>%%dashboard.js%%</script>
 </body>
 </html>
