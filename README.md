@@ -10,17 +10,20 @@ Evaluate materials models on Matbench and Matbench Discovery and track predictio
 
 Six recorded CHGNet relaxations play side by side. Cyan rings mark the final DFT positions.
 
-Studio and the demo open in Korean by default. Click **English** to switch languages.
-
-Unzip the download and open `MatEval-Live-Preview.html`. Under **Run experiment → Benchmarks**, select only **Matbench Discovery** and click **Open example results**.
-
-Choose **Materials → Decision mismatch** to see the four oxides out of 96 where the model and DFT disagree on stability.
-
 ## Get started
 
-The demo and your first run use **CHGNet 0.3.0** as an example machine learning interatomic potential (MLIP). Studio also supports other MLIPs and checkpoints you trained yourself.
+In Studio, open **Run experiment** and choose your model, checkpoint and benchmarks. Click **Start evaluation** to see **Results** update in real time.
 
-The HTML demo shows saved results. To run an evaluation, open Studio.
+- **Matbench** shows scores and per-sample prediction errors as each fold finishes.
+- In the **Matbench Discovery** WBM example, watch atoms move in 3D and track energy and maximum force as the structure relaxes.
+
+The **49-second tutorial** uses the HTML demo’s saved results to explore yield strength predictions for 312 steel samples and crystal structures for three oxides.
+
+![Open the demo, select both benchmarks, inspect steel predictions and compare structures with DFT](docs/media/tutorial-mae-1c3e1e972c.webp)
+
+To follow along, unzip the demo and open `MatEval-Live-Preview.html`. Click **English** at the top right. Select **Matbench Discovery**, set **Materials** to 3, then select **Matbench** and click **Open example results**.
+
+The demo and your first Studio run use **CHGNet 0.3.0** as an example machine learning interatomic potential (MLIP). In Studio, you can also run other supported MLIPs or use a checkpoint you trained yourself. Both interfaces start in Korean.
 
 ### Open Studio
 
@@ -104,6 +107,8 @@ Open **Goals**, enter targets for any of MAE, F1 and force convergence rate, the
 
 ## Read the results
 
+For the oxide example, select only **Matbench Discovery** in the HTML demo, set **Materials** to 96 and click **Open example results**. Choose **Materials → Decision mismatch** to see the four oxides where the model and DFT disagree on stability.
+
 The 96 oxides have a **WBM MAE of 32.53 meV/atom**. Open **Weak spots** to see the difference between the 85 structures whose forces converged (29.76 meV/atom) and the 11 whose forces did not (53.89 meV/atom). These scores apply only to this sample.
 
 [Explore the four stability mismatches in 3D](docs/example.md)
@@ -137,10 +142,6 @@ The 96 oxides have a **WBM MAE of 32.53 meV/atom**. Open **Weak spots** to see t
 <strong>Set a target MAE and compare model predictions with DFT (29 seconds)</strong>
 
 ![Set a target MAE, filter the four stability mismatches and compare model and DFT structures in 29 seconds](docs/media/results-mae-1c6794b53e.webp)
-
-<strong>Saved example with three oxides and 312 steel samples (49 seconds)</strong>
-
-![Open the demo, select both benchmarks, inspect steel predictions and compare structures with DFT](docs/media/tutorial-mae-1c3e1e972c.webp)
 
 **Download videos (1440p MP4)**
 
