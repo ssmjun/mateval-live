@@ -14,7 +14,7 @@ dialog,#rankDialog{color-scheme:only dark;--focus:#8ad5ff;background:var(--surfa
 header,.card:not(.dark),.overviewCard:not(.timed),#details,#history,.tileband,.mdline,
 .mainTable td:first-child,.rankScroll td,#mxScroll td:first-child,#downloadMenu{background:var(--surface);border-color:var(--line)}
 .brand path[stroke],.spark polyline{stroke:var(--green)}
-nav button,.overline,.overline span,.scopeGrid small,.openStructure,.outcomeSummary b span,.scopeNote,
+nav button,.overline,.overline span,.scopeGrid small,.outcomeSummary b span,.scopeNote,
 #home .disco>.scopeNote>summary,.paperIntro p,#provenance,.meter u,.mainTable .arrow,
 .mainTable td:nth-child(4) small,.mainTable td:first-child small,.reportGroup td:first-child small,
 #mxScroll td:last-child,.rankBadge small,.rankNote,.quickHelp,.stamp,.stamp code,.unit small,

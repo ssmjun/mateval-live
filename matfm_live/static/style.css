@@ -98,7 +98,7 @@ tr.chosen td:first-child{color:var(--green)}
 h1,h2,h3{text-wrap:balance}
 @media(pointer:coarse){
   :root{--control-height:44px}
-  .seg button,#mxCounts button,.wbmChip,#atomRows button,.discoActions button,.playbar button{min-height:44px}
+  .seg button,#mxCounts button,.wbmChip,#atomRows button,.discoHead button,.playbar button{min-height:44px}
   .playbar button{min-width:36px}
   .playbar{gap:7px;padding-inline:12px}
 }

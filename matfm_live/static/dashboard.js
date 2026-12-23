@@ -675,10 +675,7 @@ function disco(j,print){
   const protocol=standard?tr('FIRE 최대 500스텝, ','FIRE, up to 500 steps, ')+forceTolerance(t)+' eV/Å':tr('구조당 ','')+number(a.steps||t.steps||0)+tr('회',' evaluations per structure');
   const canInspect=!print&&(yes||(!['invalid','skipped'].includes(a.status)&&wbmTally(j).done>0));
   const title=`<div class="line discoHead"><h2>Matbench Discovery ${pill((yes&&wbmCoverage(a.n))||wbmScopeText(j),'neutral')}</h2>
-    ${print?'':`<div class="discoActions">
-      ${canInspect?`<button type="button" class="btn" data-samples="${ix(j)}">${tr('물질별 분석','Materials')} <span aria-hidden="true">›</span></button>`:''}
-      <button type="button" data-job="${ix(j)}" class="openStructure">${tr('구조 보기','View structures')} <span aria-hidden="true">›</span></button>
-    </div>`}</div>`;
+    ${canInspect?`<button type="button" class="btn" data-samples="${ix(j)}">${tr('물질별 분석','Materials')} <span aria-hidden="true">›</span></button>`:''}</div>`;
   if(!yes)return `<section class="card disco pendingDisco">${title}<p class="muted">${esc(a.reason?serverMessage(a.reason):statusNames[a.status])}</p>${print?'':wbmOutcomeLinks(j)}${structureSummary(j)}${discPanel()}</section>`;
   const labels=a.energy_compatible?['mae','convergence','precision','recall','accuracy','daf',...(standard?['r2']:[])]:[];
   if(scope==='full'&&a.energy_compatible)labels.unshift('f1');

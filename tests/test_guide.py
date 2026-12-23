@@ -156,7 +156,7 @@ const run=code=>vm.runInContext(code,ctx);
   const firstCard=el('discoPanel').innerHTML.split('<details')[0];
   assert.match(firstCard,/RMSD AUC.*0\.6007/s);
   assert.match(firstCard,/data-samples="\d+">Materials/);
-  assert.doesNotMatch(firstCard,/Provisional|Stability decisions/);
+  assert.doesNotMatch(firstCard,/Provisional|Stability decisions|View structures/);
   const tally=run('wbmTally(wbms()[0])');
   assert.equal(tally.done,96);
   assert.equal(tally.matched,94);
@@ -223,7 +223,14 @@ const run=code=>vm.runInContext(code,ctx);
   ctx.drawLine=()=>{};
   el('content').scrollIntoView=el('structureViewer').scrollIntoView=()=>{};
   const modelHelp=el('modelCaption').textContent;
-  run('choose(ix(wbms()[0]),0)');
+  // Open the archived trajectory through the same material list the card links to.
+  run('openExplorer(ix(wbms()[0]))');
+  el('mxFind').value=crystals[0].id;
+  el('mxTask').onchange();
+  assert.equal(first(),crystals[0].id);
+  el('mxResults').onclick({target:{closest:s=>s==='[data-mx-row]'?{dataset:{mxRow:'0'}}:null}});
+  assert.equal(run('view'),'detail');
+  assert.equal(run('material().id'),crystals[0].id);
   // Studio stays mounted in the background. Its model help and the 3D label
   // must have distinct IDs or getElementById can update the hidden control.
   const ids=markup=>Array.from(markup.matchAll(/\sid="([^"]+)"/g),m=>m[1]);
