@@ -4,7 +4,7 @@
 
 Evaluate materials models on Matbench and Matbench Discovery and track predictions and errors in real time.
 
-**[Watch the 49-second WBM tutorial](docs/media/tutorial-mae-1fdada8a71.webp)**　 **[Download the standalone HTML demo (ZIP)](https://github.com/ssmjun/matfm-live/raw/refs/heads/english/docs/media/MatEval-Live-Preview.zip)**
+**[Watch the 49-second WBM tutorial](docs/media/tutorial-mae-5728f9af8c.webp)**　 **[Download the standalone HTML demo (ZIP)](https://github.com/ssmjun/matfm-live/raw/refs/heads/english/docs/media/MatEval-Live-Preview.zip)**
 
 ![Atoms move as CHGNet relaxes six oxide structures. Energy traces update at each step, then cyan rings show the DFT positions.](docs/media/wbm-relaxation-ead5705f3c.webp)
 
@@ -19,7 +19,7 @@ In Studio, open **Run experiment** and choose your model, checkpoint and benchma
 
 The **49-second WBM tutorial** shows how to find the four stability mismatches among 96 oxides in Matbench Discovery. Open Yb₂CrSbO₆ to see the prediction change at step 71 and compare the final atomic positions.
 
-![Select WBM only in Matbench Discovery, filter the four stability mismatches, replay the relaxation of Yb₂CrSbO₆ and overlay its final structure with DFT.](docs/media/tutorial-mae-1fdada8a71.webp)
+![Select WBM only in Matbench Discovery, filter the four stability mismatches, replay the relaxation of Yb₂CrSbO₆ and overlay its final structure with DFT.](docs/media/tutorial-mae-5728f9af8c.webp)
 
 Unzip the HTML demo, open `MatEval-Live-Preview.html` and click **English**. Select only **Matbench Discovery**. Leave **Materials** at 96 and click **Open example results** to view the saved run.
 
@@ -146,8 +146,8 @@ The 96 oxides have a **WBM MAE of 32.53 meV/atom**. Open **Weak spots** to see t
 **Download videos (1440p MP4)**
 
 - [Six WBM structure relaxations (6 seconds)](https://github.com/ssmjun/matfm-live/raw/refs/heads/english/docs/media/MatEval-Structures.mp4?v=3cb9d2e87d)
-- [WBM stability and structure comparison for 96 oxides (49 seconds)](https://github.com/ssmjun/matfm-live/raw/refs/heads/english/docs/media/MatEval-Live-Tutorial.mp4?v=483481f6ad)
-- [Example with all five Discovery tasks (36 seconds)](https://github.com/ssmjun/matfm-live/raw/refs/heads/english/docs/media/MatEval-Discovery-Extras.mp4?v=3511c8c925)
+- [WBM stability and structure comparison for 96 oxides (49 seconds)](https://github.com/ssmjun/matfm-live/raw/refs/heads/english/docs/media/MatEval-Live-Tutorial.mp4?v=ece2e42353)
+- [Example with all five Discovery tasks (36 seconds)](https://github.com/ssmjun/matfm-live/raw/refs/heads/english/docs/media/MatEval-Discovery-Extras.mp4?v=f52d057a2d)
 - [Target MAE and individual materials (29 seconds)](https://github.com/ssmjun/matfm-live/raw/refs/heads/english/docs/media/MatEval-Results.mp4?v=291139cd09)
 
 </details>

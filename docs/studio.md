@@ -73,7 +73,7 @@ Comparisons require at least five samples inside and five outside each group. Fo
 
 ## Evaluate a different model
 
-Select **CHGNet 0.3.0** or **CHGNet r²SCAN** under **Run experiment → Model**. Studio loads the corresponding checkpoint. For custom weights, look for the filename next to the model name. Open **Add checkpoint** to upload a file or import a link.
+Select **CHGNet 0.3.0** or **CHGNet r²SCAN** under **Run experiment → Model**. Studio loads the corresponding checkpoint. Studio saves custom checkpoints on the server. Next time, look for the filename next to the model name.
 
 Studio runs CUDA-capable models on the GPU. The evaluation stops if the GPU is unavailable. CPU-only models such as element embeddings run on the CPU.
 

@@ -4,7 +4,9 @@ Start with **CHGNet 0.3.0**, the default model. It supports both Matbench proper
 
 ## Change models in Studio
 
-Choose an entry under **Run experiment → Model**. The checkpoint filename appears below the list. Open **Add checkpoint** to upload a file or import a link.
+Choose a model under **Run experiment → Model**. If it’s missing, expand **Can’t find your model?** to upload a file or paste a link.
+
+Studio saves each validated checkpoint on the server and selects it automatically. Keep the same checkpoint folder (`checkpoints/` by default) to reuse saved models after restarting Studio or switching browsers.
 
 ![Studio showing CHGNet 0.3.0, its checkpoint filename and the GPU indicator.](media/model-picker.png)
 

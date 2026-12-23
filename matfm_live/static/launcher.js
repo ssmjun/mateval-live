@@ -161,7 +161,7 @@ function storedFile(status,entry,family,selected){
   const note=entry.stored_only?
     tr('이 파일은 보관만 해요. 평가하려면 ','This file is stored only. To evaluate it, ')+
     '<a href="https://github.com/ssmjun/matfm-live/blob/'+tr('main','english')+'/docs/model-setup.md" target="_blank" rel="noopener noreferrer">'+tr('모델을 연결해 주세요 ↗','connect your model ↗')+'</a>':
-    selected?tr('이 체크포인트를 선택했어요.','Checkpoint selected.'):tr('모델 목록을 새로고침한 뒤 저장한 파일을 선택해 주세요.','Refresh the model list and select the saved file.');
+    selected?tr('이 체크포인트를 선택했어요. 다음부터는 모델 목록에서 고르세요.','Checkpoint selected. Next time, choose it from the model list.'):tr('모델 목록을 새로고침한 뒤 저장한 파일을 선택해 주세요.','Refresh the model list and select the saved file.');
   status.className='';
   status.innerHTML='<div class="storedFile"><strong>'+tr('서버에 저장했어요','Saved on the server')+'</strong><code>'+esc(path)+'</code><div>'+note+'</div></div>';
 }
@@ -392,7 +392,8 @@ function drawStudio(){
    <select id="model" aria-describedby="modelTag device weightMeta" autocomplete="off"></select>
    <small id="weightMeta" hidden></small>
    <p class="muted" id="modelCaption"></p>
-    ${studio?`<details class="addCheckpoint"><summary data-en="Add checkpoint">체크포인트 추가</summary>
+    ${studio?`<details class="addCheckpoint"><summary data-en="Can’t find your model? Add a checkpoint here.">목록에 원하는 모델이 없나요? 여기서 체크포인트를 추가하세요</summary>
+    ${extra.demo?'<p class="muted" data-en="To add a checkpoint, open Studio on your server.">체크포인트를 추가하려면 서버에서 Studio를 열어 주세요.</p>':''}
     <input type="file" accept=".safetensors,.json,.pt" id="weightFile" hidden>
     <div class="weightInputs">
     <button type="button" id="dropZone"><b data-en="Drop a checkpoint here or">체크포인트를 여기에 놓거나 <u data-en="choose a file">파일을 선택해 주세요</u></b>

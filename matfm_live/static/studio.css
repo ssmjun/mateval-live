@@ -16,7 +16,7 @@
 .modelHeader #rescan{margin-left:auto;font-size:13px}
 #studio #weightMeta{display:block;font-size:12px;margin-top:8px;overflow-wrap:anywhere}
 .addCheckpoint{margin-top:14px;border-top:1px solid var(--line)}
-.addCheckpoint>summary{display:flex;align-items:center;justify-content:space-between;padding-top:13px;color:var(--green);font-size:13px;font-weight:650;list-style:none}
+.addCheckpoint>summary{display:flex;align-items:center;justify-content:space-between;word-break:keep-all;text-wrap:balance;gap:8px;padding-top:13px;color:var(--green);font-size:13px;font-weight:650;list-style:none}
 .addCheckpoint>summary::-webkit-details-marker{display:none}
 #planList small,#taskSet label small,.trail small,.scopeGrid small,#addSDK small{display:block;margin:5px 0 0;font-size:12px;line-height:1.48;color:var(--low)}
 .addCheckpoint>summary:after,#flowPanel summary:after,.suiteToggle:after{content:"";width:7px;height:7px;flex-shrink:0;border:solid var(--green);border-width:0 1.6px 1.6px 0;transform:rotate(45deg);margin:0 4px 4px 5px}
