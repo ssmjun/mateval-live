@@ -48,12 +48,12 @@ conda activate matfm-live && python start.py
 
 </details>
 
-### 산화물 3개로 시작해 보세요
+### WBM 물질 3개로 시작해 보세요
 
 1. **실험 실행**에서 모델이 **CHGNet 0.3.0**, 장치가 **CPU**인지 확인하세요.
 2. **평가 범위**에서 **Matbench Discovery**를 켜세요. **Discovery 과제 선택**은 <strong>WBM만 (기본 2개)</strong>로 두세요.
-3. **산화물 예제**에서 **물질 수**를 3개로 줄이세요. 실행 중 **예상 MAE**까지 보려면 기본값인 96개로 두세요.
-4. **실행 요약**에서 물질 수를 확인하고 **평가 시작**을 누르세요.
+3. **물질 수**에 3을 입력하세요. 실행 중 **예상 MAE**까지 보려면 기본값인 96개로 두세요.
+4. **실행 요약**에서 물질 수를 확인하고 **평가 시작**을 누르세요. 처음에는 WBM 데이터를 내려받아요.
 
 ## 실시간 예측과 결과 분석
 
@@ -117,14 +117,14 @@ HTML 데모에서는 저장된 예제와 공개 모델의 점수만 비교할 �
 <details>
 <summary><strong>사용법 영상</strong></summary>
 
-**산화물 3개와 강철 시료 312개로 첫 평가하기 (49초)**
+<strong>저장된 예제 · 산화물 3개와 강철 시료 312개 (49초)</strong>
 
 ![첫 실행부터 과제 선택과 DFT 판정 비교까지](docs/media/tutorial-mae-61b5083dac.webp)
 
 **영상 내려받기 (1440p MP4)**
 
-- [첫 평가 (49초)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Live-Tutorial.mp4?v=eaac2a444c)
-- [Discovery 5개 과제 실행 방법 (36초)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Discovery-Extras.mp4?v=de271fdab6)
+- [강철과 산화물 예제 (49초)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Live-Tutorial.mp4?v=eaac2a444c)
+- [Discovery 5개 과제 예제 (36초)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Discovery-Extras.mp4?v=de271fdab6)
 - [목표 MAE와 물질별 분석 (29초)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Results.mp4?v=7ab85d0c51)
 
 </details>

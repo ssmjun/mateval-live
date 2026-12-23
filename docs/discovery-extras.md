@@ -1,24 +1,24 @@
 # Discovery 5개 과제 실행 방법
 
-5개 과제를 모두 소규모로 실행하려면 <strong>전체 과제 (5개)</strong>와 **산화물 예제**를 함께 고르세요.
+**물질 수**는 WBM 과제 2개에만 적용돼요. Studio에서 5개 과제를 모두 실행하면 나머지 3개는 각각 전체 데이터를 사용해 시간이 오래 걸려요.
 
 ## Studio에서 실행하기
 
 1. **실험 실행 → 평가 범위**에서 **Matbench Discovery**를 켜세요.
 2. **Discovery 과제 선택**에서 <strong>전체 과제 (5개)</strong>를 고르세요.
-3. **WBM 평가 범위**를 **산화물 예제**로 두고 **물질 수**를 3개로 줄이세요.
+3. **물질 수**에 3을 입력하세요. WBM 전체를 평가하려면 <strong>256,963 (전체 데이터 사용)</strong>을 누르세요.
 4. **평가 시작**을 누르세요.
 
-![Studio 실행 순서. ① Matbench Discovery 켜기 → ② 전체 과제 (5개) 선택 → ③ WBM 평가 범위에서 산화물 예제 선택 → ④ 평가 시작](media/studio-discovery.png)
+![Studio 실행 순서. ① Matbench Discovery 켜기 → ② 전체 과제 (5개) 선택 → ③ 물질 수에 3 입력 → ④ 평가 시작](media/studio-discovery.png)
 
 별도 점검 명령은 필요 없어요. 과제마다 서버가 필요한 파일을 내려받고, 이미 받은 파일은 검증한 뒤 재사용해요. HTML 데모에서는 저장된 예제만 볼 수 있어요.
 
 <details>
-<summary>실행부터 결과 확인까지 영상으로 보기 (36초)</summary>
+<summary>저장된 소규모 예제 보기 (36초)</summary>
 
-![기본 2개에서 5개로 바꾸고 과제별 결과를 읽는 방법](media/discovery-extras-174433a083.webp)
+![산화물 3개와 추가 과제 3개의 예제 결과](media/discovery-extras-174433a083.webp)
 
-[Discovery 5개 과제 실행 방법 (MP4, 36초)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Discovery-Extras.mp4?v=de271fdab6)
+[Discovery 5개 과제 예제 (MP4, 36초)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Discovery-Extras.mp4?v=de271fdab6)
 
 </details>
 
@@ -26,7 +26,7 @@
 
 <strong>WBM만 (기본 2개)</strong>를 고르면 결정 안정성과 구조 최적화를 평가해요. <strong>전체 과제 (5개)</strong>를 고르면 나머지 3개 과제도 함께 실행해요.
 
-| 과제 | 산화물 예제 | 일부 직접 지정 또는 전체 |
+| 과제 | 터미널 예제 (`--wbm-scope preview`) | Studio |
 | --- | --- | --- |
 | 결정 안정성 | 산화물 1~96개 | 선택한 WBM 물질 |
 | 구조 최적화 | 같은 산화물 | 같은 WBM 물질 |
@@ -34,11 +34,11 @@
 | 분자동역학 | 구리 100스텝 | DynaMat 8개 시스템에서 각각 20 ps |
 | 포논과 열전도도 | MgO 1개 | PhononDB 103개 |
 
-**WBM 평가 범위 → 전체**는 물질 256,963개를 뜻해요. **일부 직접 지정**으로 물질 수를 줄여도 추가 과제 3개는 전체 데이터를 써요.
+5개 과제를 모두 소규모로 시험하려면 아래 **터미널에서 예제나 전체 평가 실행하기**의 첫 명령을 사용하세요.
 
 ## 과제별 결과
 
-**평가 결과 → Matbench Discovery**에서 **추가 과제 예제**를 확인하세요. **일부 직접 지정**이나 **전체**로 실행하면 **추가 과제**로 표시돼요.
+**평가 결과 → Matbench Discovery**에서 **추가 과제**를 확인하세요. 소규모 예제에는 **추가 과제 예제**로 표시돼요.
 
 **WBM MAE**는 DFT와 비교할 수 있는 WBM 물질만으로 계산해요. 영상에서 산화물 3개의 평균 절대 오차는 **37.8766 meV/atom**이에요.
 

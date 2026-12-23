@@ -215,7 +215,10 @@
 .wbmInputs input::-webkit-inner-spin-button,.wbmInputs input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 #presets:not(:empty){display:flex;gap:5px;flex-wrap:wrap;margin:10px 0}
 #presets button{padding:5px 9px;border-radius:6px;background:#eff4f5;color:#456277;font-size:12px}
-#presets button:hover{background:#dff5ea;color:var(--green)}
+#presets button:hover{background:var(--tint);color:var(--green)}
+#presets button.fullDataset{background:var(--tint);color:var(--green);font-weight:650;box-shadow:inset 0 0 0 1px currentColor}
+#presets button[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--green)}
+#presets button.fullDataset:is(:hover,[aria-pressed="true"]){background:var(--green);color:var(--field-bg,#fff);box-shadow:none}
 #recentRuns:focus{outline:2px solid #198570;outline-offset:2px}
 #myRuns{max-height:390px}
 .recentItem{position:relative;margin:0 2px}
@@ -236,10 +239,8 @@
 .rankBadge small{display:block;font-size:11px;font-weight:400;color:var(--low);margin-top:4px}
 .rankBand{display:flex;gap:22px;flex-wrap:wrap;margin:13px 0 5px}
 .rankNote{color:#627689;font-size:12px;line-height:1.6;margin-top:7px}
-#studio #wbmScope{max-width:56%;font-size:13px;padding:7px}
 @media(max-width:560px){
   .suiteToggle,.suiteOptions{padding:12px}
-  #studio #wbmScope{width:100%;max-width:none}
   #studio #pickCrystal .inputs{grid-template-columns:minmax(0,1fr)}
   #studio #mdHelp{margin-left:0}
 }
@@ -293,6 +294,13 @@
 
 #languageSwitch{color:var(--ink);font-size:13px;font-weight:600;min-height:36px;min-width:58px;padding:0 7px;border:1px solid var(--line);border-radius:8px}
 #languageSwitch:hover{background:var(--tint);color:var(--green);border-color:var(--green)}
+#stopRun{color:var(--orange);border-color:currentColor;background:transparent;white-space:nowrap}
+#stopRun:enabled:hover{background:var(--peach,#fff1e8)}
+#stopRun:disabled{color:var(--low);border-color:var(--line)}
+@media(max-width:1180px){
+  .nav:has(#stopRun:not([hidden])){flex-wrap:wrap;row-gap:8px}
+  .tools:has(#stopRun:not([hidden])){flex-wrap:wrap;justify-content:flex-end}
+}
 html:lang(en) #studio .inputs label{flex-wrap:wrap;white-space:normal}
 html:lang(en) #studio .inputs input{min-width:76px}
 html:lang(en) .resultHead .actions,html:lang(en) .analysisTools{flex-wrap:wrap}

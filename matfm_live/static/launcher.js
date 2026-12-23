@@ -23,6 +23,40 @@ function historyLabel(r){
   const date=stamp?stamp+' KST':legacy?legacy[1]+'_'+legacy[2]+'h'+legacy[3]+tr('m (서버 시각)','m (server time)'):'';
   return {title,description:parts.join(', '),date};
 }
+let stoppingID='';
+function stoppableRun(){
+  if(!studio||extra.demo)return;
+  return config?.runs?.find(r=>r.status==='running'&&(view==='studio'||r.id===runID));
+}
+function updateStopControl(){
+  const button=$('stopRun'),run=stoppableRun();
+  button.hidden=!run;
+  if(!run)return;
+  button.disabled=!!run.stopping||stoppingID===run.id;
+  button.textContent=button.disabled?tr('중지 중…','Stopping…'):tr('실행 중지','Stop run');
+}
+async function requestStop(){
+  const run=stoppableRun();
+  if(!run||run.stopping||stoppingID)return;
+  if(!window.confirm(tr('진행 중인 평가를 중지할까요? 지금까지 저장된 기록은 이전 실행에 남아요.',
+                        'Stop the current evaluation? Saved progress will remain in Previous runs.')))return;
+  stoppingID=run.id;
+  updateStopControl();
+  try{
+    await callAPI('stop-run',{id:run.id});
+    run.stopping=true;
+    await getConfig();
+  }catch(e){
+    await getConfig();
+    if(stoppableRun()?.id===run.id){
+      showIssue($('message'),e);
+      $('message').hidden=false;
+    }
+  }finally{
+    stoppingID='';
+    updateStopControl();
+  }
+}
 function updateStudio(){
   if(!config||!$('model'))return;
   if(!studio){fields();return}
@@ -213,10 +247,14 @@ function describeBenchmarks(m){
 }
 function getPlan(){
   const m=currentModel(),mb=$('enableMB').checked,wbm=$('enableWBM').checked;
-  const suite=mb&&wbm?'auto':mb?'matbench':wbm?'discovery':'', scope=wbm?$('wbmScope').value:'preview';
+  const suite=mb&&wbm?'auto':mb?'matbench':wbm?'discovery':'';
+  const limit=wbm?+$('nWBM').value:1;
+  // Matbench-only requests use the server's neutral WBM defaults.
+  const scope=!wbm?'preview':limit===wbmTotal?'full':'sample';
   const md=wbm&&$('timeMD').checked;
   const data={model:m.id,suite,tasks:mb?selectedTasks():[],device:$('device').value,
-    discovery_tasks:wbm&&$('discoveryAll').checked?'all':'wbm',wbm_scope:scope,limit:wbm?(scope==='full'?256963:+$('nWBM').value):1,steps:wbm?(scope==='preview'?+$('nSteps').value:500):1,md_steps:md?+$('nMD').value:0,dt_fs:md?+$('dtMD').value:1};
+    discovery_tasks:wbm&&$('discoveryAll').checked?'all':'wbm',wbm_scope:scope,limit,steps:wbm?500:1,
+    md_steps:md?+$('nMD').value:0,dt_fs:md?+$('dtMD').value:1};
   if(m.requires_checkpoint)data.checkpoint=$('checkpoint').value;
   const valid=(n,max)=>Number.isInteger(n)&&n>=1&&n<=max;
   let msg='';
@@ -228,8 +266,7 @@ function getPlan(){
   else if(studio&&m.preset&&!m.installed)msg=tr('서버에 ','Connect the ')+(m.preset==='mace'?'MACE':'MatterSim')+tr(' 환경을 연결하세요.',' environment on the server.');
   else if(m.requires_checkpoint&&!data.checkpoint)msg=lostWeight?tr('선택한 파일이 변경되었습니다. 다시 선택하세요.','The file has changed. Select it again.'):tr('체크포인트 파일을 선택하세요.','Select a checkpoint file.');
   else if(mb&&!data.tasks.length)msg=tr('Matbench 과제를 한 개 이상 선택하세요.','Select at least one Matbench task.');
-  else if(!valid(data.limit,scope==='preview'?96:scope==='sample'?256962:256963))msg=tr('표시된 범위 내에서 물질 수를 입력하세요.','Enter a material count within the range shown.');
-  else if(!valid(data.steps,10000))msg=tr('평가 횟수를 확인하세요.','Check the number of evaluations.');
+  else if(!valid(data.limit,wbmTotal))msg=tr('표시된 범위 내에서 물질 수를 입력하세요.','Enter a material count within the range shown.');
   else if(md&&(!valid(data.md_steps,1000000)||!(data.dt_fs>0&&data.dt_fs<=10000)))msg=tr('MD 스텝 수와 시간 간격을 확인하세요.','Check the MD step count and time step.');
   return {data,msg,mb,wbm,md};
 }
@@ -248,8 +285,11 @@ function fields(){
   $('nChosen').textContent=number(d.tasks.length)+' / '+(m.tasks?.length??config.tasks.length)+tr('개','');
   $('addSDK').hidden=!(m.preset&&(!studio||!m.installed));
   $('sdkCmd').textContent=m.preset?'python -m pip install -e ".[all,'+m.preset+']"':'';
-  const official=d.wbm_scope!=='preview',full=d.wbm_scope==='full';
-  const unsupported=m.preset&&($('wbmScope').value==='preview'||!['mace_mpa','mattersim_5m'].includes(m.id))||
+  const full=d.wbm_scope==='full';
+  for(const button of $('presets').querySelectorAll('button[data-count]')){
+    button.setAttribute('aria-pressed',String(+button.dataset.count===d.limit));
+  }
+  const unsupported=m.preset&&!['mace_mpa','mattersim_5m'].includes(m.id)||
     m.id==='chgnet_probe'&&f?.name==='chgnet-r2scan.safetensors';
   // The calculator determines energy compatibility for uploaded weights and registered modules.
   const conditional=!m.preset&&!['chgnet','both'].includes(m.id);
@@ -257,14 +297,14 @@ function fields(){
   const hint=[];
   if(unsupported)hint.push(tr('이 모델은 에너지 기준이 달라 WBM에서 구조 최적화만 평가해요.','This model uses a different energy reference. WBM will only evaluate structure relaxation.'));
   else if(conditional&&m.id!=='chgnet_probe')hint.push(tr('에너지 기준이 맞는 모델에서 결정 안정성도 평가해요.','Models with a compatible energy reference also predict stability.'));
-  if(allDiscovery&&!extra.demo)hint.push(official?tr('추가 과제 3개는 전체 기준 데이터를 받아 계산하므로 시간이 오래 걸려요.','The three additional tasks use the full reference datasets and can take a long time.'):tr('추가 과제 3개도 작은 예제로 실행해요.','The three additional tasks also use small examples.'));
+  if(allDiscovery&&!extra.demo)hint.push(tr('추가 과제 3개는 WBM 물질 수와 관계없이 전체 데이터를 사용해 시간이 오래 걸려요.','The three additional tasks use their full datasets regardless of the WBM count. They can take a long time.'));
   $('discHint').textContent=hint.join(' ');
   $('discHint').hidden=!hint.length;
   $('scopeHint').hidden=!!extra.demo;
-  $('scopeHint').textContent=full?tr('처음 실행하면 WBM 데이터를 다운로드해요.','Studio downloads the WBM data on the first run.'):
-    official?tr('물질 수가 같으면 매번 같은 표본으로 평가해요.','The same sample size always gives the same materials.'):tr('산화물 예제로 구조가 어떻게 변하는지 확인할 수 있어요.','Follow the structures as the oxides relax.');
+  $('scopeHint').textContent=full?tr('WBM 전체를 평가하므로 시간이 오래 걸려요.','Evaluating the full WBM dataset can take a long time.'):
+    tr('물질 수가 같으면 매번 같은 표본으로 평가해요.','The same sample size always gives the same materials.');
   $('rankSource').hidden=!full||unsupported;
-  $('methodNote').textContent=official?tr('최대 힘이 ','Stop when the maximum force falls below ')+(m.id==='mattersim_5m'?'0.02':'0.05')+tr(' eV/Å 미만이면 멈춰요',' eV/Å'):tr('초기 구조 평가도 포함해요','Includes the initial structure');
+  $('methodNote').textContent=tr('최대 힘이 ','Stop when the maximum force falls below ')+(m.id==='mattersim_5m'?'0.02':'0.05')+tr(' eV/Å 미만이면 멈춰요',' eV/Å');
   $('modelTag').textContent=benchmarkLabel(m);
   $('selectedModel').textContent=(m.id==='chgnet_probe'&&f?.name==='chgnet-0.3.0.safetensors')?'CHGNet 0.3.0':friendly(m);
   const captions={
@@ -279,8 +319,8 @@ function fields(){
   $('planModel').textContent=(f?.name||(isEnglish()?friendly(m):m.label)).replaceAll('\u00b7',' ').replace(/\.safetensors$|\.json$/,'');
   $('planDevice').textContent=d.device.toUpperCase();
   if(wbm)plan.push([scopeNames[d.wbm_scope],number(d.limit)+tr('개, 구조당 ',d.limit===1?' material, ':' materials, ')+
-    (official?tr('최대 500스텝','up to 500 steps each'):number(d.steps)+tr('회',' evaluations each'))]);
-  if(allDiscovery)plan.push([tr('Discovery 추가 과제','Additional Discovery tasks'),official?tr('포논과 열전도도, 분자동역학, 이원자 분자','Phonons and thermal conductivity, MD, diatomic molecules'):tr('MgO 열전도도, 구리 분자동역학, 이원자 분자 3종','MgO thermal conductivity, copper MD, three diatomics')]);
+    tr('최대 500스텝','up to 500 steps each')]);
+  if(allDiscovery)plan.push([tr('Discovery 추가 과제','Additional Discovery tasks'),tr('포논과 열전도도, 분자동역학, 이원자 분자','Phonons and thermal conductivity, MD, diatomic molecules')]);
   if(mb)plan.push(['Matbench v0.1',number(d.tasks.length)+tr('개 과제, ',d.tasks.length===1?' task, ':' tasks, ')+number(d.tasks.length*5)+tr('개 폴드',' folds')]);
   if(md)plan.push([tr('MD 계산 속도 측정','Measure MD speed'),tr('10원자 셀과 80원자 셀에서 각각 ','')+number(d.md_steps)+tr('스텝',' steps each for the 10- and 80-atom cells')]);
   if(wbm||mb)plan.push(extra.demo?[tr('저장된 예제 열기','Open saved example'),tr('선택한 모델이나 평가 범위가 예제와 다를 수 있어요.','The saved example may use a different model or scope.')]:[tr('결과 확인 및 저장','Review and save results'),tr('점수와 실행 기록, 리포트','Scores, run logs and report')]);
@@ -290,7 +330,7 @@ function fields(){
   const running=!!config.runs?.some(r=>r.status==='running');
   $('launch').disabled=!!msg||busyLaunch||importing||running;
   if(studio)syncImportControls();
-  $('launch').textContent=studio?(running?tr('기존 작업 진행 중','Another run is in progress'):busyLaunch?tr('시작하는 중…','Starting…'):extra.demo?tr('예제 결과 열기  →','Open example results  →'):full?tr('전체 256,963개 평가 시작 →','Evaluate all 256,963 materials →'):tr('평가 시작  →','Start evaluation  →')):tr('실행 명령 복사','Copy command');
+  $('launch').textContent=studio?(running?tr('기존 작업 진행 중','Another run is in progress'):busyLaunch?tr('시작하는 중…','Starting…'):extra.demo?tr('예제 결과 열기  →','Open example results  →'):full?tr(`전체 ${number(wbmTotal)}개 평가 시작 →`,`Evaluate all ${number(wbmTotal)} materials →`):tr('평가 시작  →','Start evaluation  →')):tr('실행 명령 복사','Copy command');
   if(!studio){
     const args=['python -m matfm_live run --model',m.module||m.id,'--suite',d.suite];
     if(f)args.push('--checkpoint','checkpoints/'+dir+f.name);
@@ -301,21 +341,6 @@ function fields(){
     if(md)args.push('--md-steps',d.md_steps,'--dt-fs',d.dt_fs);
     $('commandText').textContent=msg?'—':args.join(' ');
   }
-}
-function setupScope(){
-  const v=$('wbmScope').value,all=v==='full',preview=v==='preview';
-  const limit=all?256963:preview?96:256962;
-  $('nWBM').value=all?256963:96;
-  $('nWBM').max=limit;$('nWBM').min=all?256963:1;$('nWBM').readOnly=all;
-  $('nSteps').value=preview?80:500;$('nSteps').readOnly=!preview;
-  $('numberLock').hidden=!all;$('stepLock').hidden=preview;
-  describeScope();
-}
-function describeScope(){
-  const preview=$('wbmScope').value==='preview',all=$('wbmScope').value==='full';
-  $('stepName').textContent=preview?tr('구조당 평가 횟수','Evaluations per structure'):tr('최대 최적화 스텝','Max relaxation steps');
-  $('countRange').textContent=all?tr('WBM 전체 물질','All WBM materials'):tr('1개부터 ','1 to ')+number(+$('nWBM').max)+tr('개까지',' materials');
-  $('presets').innerHTML=(all?[]:preview?[3,12,48,96]:[1,96,1000,10000,256962]).map(x=>'<button data-count="'+x+'">'+number(x)+'</button>').join('');
 }
 function drawStudio(){
   const models=config.models;
@@ -369,10 +394,16 @@ function drawStudio(){
       <label><input type="radio" id="discoveryWBM" name="discoverySet" checked><span data-en="WBM only (2 tasks)">WBM만 (기본 2개)<small data-en="Crystal stability and structure relaxation">결정 안정성과 구조 최적화</small></span></label>
       <label><input type="radio" id="discoveryAll" name="discoverySet"><span data-en="All tasks (5)">전체 과제 (5개)<small data-en="Adds diatomics, molecular dynamics, and phonons and thermal conductivity">WBM 2개에 이원자 분자, 분자동역학, 포논과 열전도도 추가</small></span></label>
     </div><p id="discHint" hidden></p></fieldset>
-    <div class="line"><h3 data-en="WBM scope">WBM 평가 범위</h3><select id="wbmScope" aria-label="WBM 평가 범위" data-en-label="WBM scope"><option value="full" data-en="Full set (256,963)">전체 (256,963개)</option><option value="sample" data-en="Custom sample">일부 직접 지정</option><option value="preview" data-en="Oxide example (1–96)">산화물 예제 (1~96개)</option></select></div>
-    <div class="wbmInputs"><label><span data-en="Materials">물질 수<span class="fixedTag" id="numberLock" hidden data-en="Fixed">고정</span></span><input type="number" inputmode="numeric" id="nWBM"><small id="countRange"></small></label>
-    <label><span><span id="stepName"></span><span class="fixedTag" id="stepLock" hidden data-en="Fixed">고정</span></span><input type="number" min="1" max="10000" inputmode="numeric" id="nSteps"><small id="methodNote"></small></label></div>
-    <div id="presets"></div>
+    <h3 data-en="WBM scope">WBM 평가 범위</h3>
+    <div class="wbmInputs"><label><span data-en="Materials">물질 수</span>
+      <input type="number" inputmode="numeric" id="nWBM" min="1" max="${wbmTotal}" required aria-describedby="countRange">
+      <small id="countRange" data-en="1 to ${number(wbmTotal)} materials">1개부터 ${number(wbmTotal)}개까지</small></label>
+    <label><span data-en="Max relaxation steps">최대 최적화 스텝<span class="fixedTag" data-en="Fixed">고정</span></span>
+      <input type="number" id="nSteps" value="500" readonly><small id="methodNote"></small></label></div>
+    <div id="presets" role="group" aria-label="물질 수 빠른 선택" data-en-label="Material count presets">
+      ${[1,96,1000,10000].map(n=>`<button type="button" data-count="${n}">${number(n)}</button>`).join('')}
+      <button type="button" class="fullDataset" data-count="${wbmTotal}" data-en="${number(wbmTotal)} (Full dataset)">${number(wbmTotal)} (전체 데이터 사용)</button>
+    </div>
     <p class="muted" id="scopeHint"></p>
     <p class="rankNote" id="rankSource" hidden><a href="https://matbench-discovery.materialsproject.org/?sort=-F1" target="_blank" rel="noopener noreferrer" data-en="Official F1 leaderboard ↗">공식 F1 표 ↗</a> <span data-en="(215,488 unique prototypes, force models)">(고유 원형 215,488개, 힘 예측 모델)</span></p>
     <div class="mdOption">
@@ -422,10 +453,13 @@ function drawStudio(){
   };
   $('model').onchange=()=>{suiteOptions();$('launchError').textContent='';if(!$('model').hidden)$('changeModel').click()};
   $('enableWBM').onchange=$('enableMB').onchange=fields;
-  $('wbmScope').onchange=()=>{setupScope();fields()};
-  $('presets').onclick=e=>{if(e.target.dataset.count){$('nWBM').value=e.target.dataset.count;fields()}};
-  $('wbmScope').value='preview';
-  setupScope();
+  $('nWBM').value=96;
+  $('presets').onclick=e=>{
+    if(!e.target.dataset.count)return;
+    $('nWBM').value=e.target.dataset.count;
+    $('launchError').textContent='';
+    fields();
+  };
   $('studio').oninput=ev=>{
     if(ev.target.id==='model')return;
     if(ev.target.id==='checkpoint')lostWeight=false;
@@ -437,6 +471,7 @@ function drawStudio(){
     const on=!boxes.every(b=>b.checked);boxes.forEach(b=>b.checked=on);fields();
   };
   if(studio){
+    $('stopRun').onclick=requestStop;
     historySetup();dropSetup();linkSetup();
   }
   $('launch').onclick=async()=>{
@@ -468,7 +503,6 @@ function drawStudio(){
         input.nextElementSibling.innerHTML=taskCaption(input.value);
       }
       if(!studio)$('studioTab').textContent=tr('실행 설정','Run settings');
-      describeScope();
       describeBenchmarks(currentModel());
       describeFiles(currentModel().checkpoints||[]);
       lastHistory='';
@@ -485,8 +519,9 @@ async function getConfig(){
     if(seq!==readCount)return;
     config=data;
     if(!$('model'))drawStudio();
-    if(view==='studio')$('message').hidden=true;
     updateStudio();
+    if(view==='studio')updateStatus();
+    else updateStopControl();
   }catch(e){showAlert('',e.issue||'connection')}
 }
 function configureOffline(){

@@ -15,7 +15,7 @@ onLanguageChange(()=>{
   backTo={studio:tr('실험 실행으로','Run experiment'),overview:tr('평가 결과로','Results'),explorer:tr('물질별 분석으로','Materials'),
     detail:tr('상세 보기로','Details'),report:tr('리포트로','Report'),time:tr('실행 시간으로','Runtime'),history:tr('이전 실행 목록으로','Previous runs')};
   groupNames={regression:tr('회귀','Regression'),classification:tr('분류','Classification'),discovery:'Discovery'};
-  statusNames={complete:tr('완료','Complete'),invalid:tr('검증 실패','Invalid'),skipped:tr('미지원','Unsupported'),
+  statusNames={complete:tr('완료','Complete'),interrupted:tr('중단','Interrupted'),invalid:tr('검증 실패','Invalid'),skipped:tr('미지원','Unsupported'),
     partial:tr('미완료','Incomplete'),failed:tr('오류','Failed'),running:tr('진행 중','Running'),queued:tr('대기','Queued')};
 });
 let detailFrom='overview', flowInitialized=false;
@@ -29,7 +29,13 @@ const kind=j=>isDiscovery(j)?'discovery':(mbTarget(j)?.classes?'classification':
 const presetNames={'examples.mace_mpa':'MACE-MPA-0 Medium','examples.mace_mp':'MACE-MP-0b3 Medium',
   'examples.mattersim_1m':'MatterSim v1.0.0 1M','examples.mattersim_5m':'MatterSim v1.0.0 5M'};
 const modelName=j=>presetNames[j.meta.model||j.queued?.model]||(!['baseline','chgnet','both',undefined].includes(j.meta.model)?j.meta.model:j.task.model||j.meta.model||j.queued?.model||'');
-const reportOf=j=>audits[j.key]||{metrics:{},status:j.error?'failed':j.skip?'skipped':fetching?(j.meta.type||j.task.task?'running':'queued'):'partial'};
+function reportOf(j){
+  const report=audits[j.key];
+  if((report?.reason||j.error)==='Interrupted'){
+    return {metrics:{},...report,status:'interrupted',reason:tr('실행이 중단되었습니다.','Run interrupted.')};
+  }
+  return report||{metrics:{},status:j.error?'failed':j.skip?'skipped':fetching?(j.meta.type||j.task.task?'running':'queued'):'partial'};
+}
 const ready=j=>reportOf(j).status==='complete';
 const mbs=()=>items().filter(j=>!isDiscovery(j));
 const wbms=()=>items().filter(isDiscovery);
@@ -130,7 +136,7 @@ function liveStage(){
     total&&done===total?tr('결과 검산 중','Verifying scores'):phaseCaption(run);
   return {run,title:taskName(run),short:features?tr('특징 추출','Features'):d?'WBM':'Matbench',
     caption:esc(caption),done,total,unit,remaining:features?null:eta(run),
-    scope:tr('이 태스크','This task'),time:duration(run)??now()};
+    scope:tr('이 과제','This task'),time:duration(run)??now()};
 }
 function liveBlock(){
   const s=liveStage();
@@ -145,13 +151,16 @@ function liveBlock(){
 }
 function stateLabel(){
   if(loading)return tr('불러오는 중','Loading');
+  if(studio&&view==='studio'&&stoppableRun())return tr('평가 진행 중','Evaluation running');
   if(studio&&!runID)return tr('실행 대기','Ready');
+  if(studio&&runStatus==='interrupted')return tr('실행 중단','Interrupted');
   const s=liveStage();
   if(!s)return Object.values(extra.extended?.tasks||{}).some(t=>t.status!=='complete')?tr('일부 완료','Partially complete'):tr('저장된 결과','Saved results');
   if(s.unit==='MiB')return s.short;
   return s.total?s.short+' '+number(s.done)+' / '+number(s.total):s.short;
 }
 function updateStatus(){
+  if(studio)updateStopControl();
   $('state').textContent=stateLabel();
   for(const b of $('views').children)if(b.id!=='studioTab'){
     b.disabled=studio&&!runID||loading;
@@ -360,7 +369,7 @@ function drawTable(){
     <td>${flag?`<div class="meter ${scale>1?'weak':''}"><span><i style="width:${100*scale/cap}%"></i><u style="left:${100/cap}%"></u></span><b>${fixed(scale,3)}</b></div>`:'—'}</td>
     <td data-duration="${ix(j)}">${formatTime(duration(j))}</td><td>${diagnosticLink(j)}</td></tr>`;
   }).join('');
-  $('tableMain').innerHTML=`<div class="roll"><table class="mainTable"><thead><tr><th>${tr('태스크','Task')}</th><th>${tr('폴드 진행 상황','Folds')}</th><th>${tr('시료 수','Samples')}</th><th>${tr('주 지표','Metric')}</th><th><span class="desktopMetric">${tr('평균 ± 표준편차','Mean ± SD')}</span><span class="mobileMetric">${tr('주 지표','Metric')}</span></th><th>${tr('상대 오차 ↓','Relative error ↓')}</th><th>${tr('소요 시간','Runtime')}</th><th>${tr('예측 차이','Errors')}</th></tr></thead><tbody>${rows||'<tr><td colspan="8">'+tr('해당하는 태스크가 없습니다.','No matching tasks.')+'</td></tr>'}</tbody></table></div>`;
+  $('tableMain').innerHTML=`<div class="roll"><table class="mainTable"><thead><tr><th>${tr('과제','Task')}</th><th>${tr('폴드 진행 상황','Folds')}</th><th>${tr('시료 수','Samples')}</th><th>${tr('주 지표','Metric')}</th><th><span class="desktopMetric">${tr('평균 ± 표준편차','Mean ± SD')}</span><span class="mobileMetric">${tr('주 지표','Metric')}</span></th><th>${tr('상대 오차 ↓','Relative error ↓')}</th><th>${tr('소요 시간','Runtime')}</th><th>${tr('예측 차이','Errors')}</th></tr></thead><tbody>${rows||'<tr><td colspan="8">'+tr('해당하는 과제가 없습니다.','No matching tasks.')+'</td></tr>'}</tbody></table></div>`;
 }
 function scoreTiles(j){
   const a=reportOf(j);
@@ -760,15 +769,15 @@ function timePage(){
     <div class="graph">${traceSVG(c.times_s)}<div class="line muted"><span>${tr('1번째','1')}</span><span>${tr('최소 ','Min ')}${fixed(c.times_s.reduce((a,b)=>Math.min(a,b)),4)}${tr('초 / 최대 ',' s / max ')}${fixed(c.times_s.reduce((a,b)=>Math.max(a,b)),4)}${tr('초',' s')}</span><span>${+c.steps}${tr('번째','')}</span></div></div>
     <p class="muted">${tr('모델 로딩 ','Model load ')}${fixed(d.model_load_s,2)}${tr('초, 최초 힘 계산 ',' s, initial force calculation ')}${fixed(c.initial_force_s,3)}${tr('초, 예열 ',' s, warm-up ')}${+c.warmup_steps}${tr('스텝 ',' steps in ')}${fixed(c.warmup_s,2)}${tr('초, 측정 ',' s, timed run ')}${+c.steps}${tr('스텝 ',' steps in ')}${fixed(c.measured_wall_s,2)}${tr('초',' s')}</p></section>`:
     tr('<div class="card pad">이 기록에는 별도로 측정한 MD 속도가 없습니다. MD 속도를 추가하려면 계산기 모델 실행 시 <code>--md-steps 60</code>을 지정하세요.</div>','<div class="card pad">This run has no separate MD timing. To measure speed, add <code>--md-steps 60</code> when running a calculator model.</div>')}
-    <section class="card"><div class="line section"><h2>${tr('태스크별 소요 시간','Runtime by task')}</h2><small>${tr('개별 실행 기준','Per run')}</small></div>
-    <div class="roll"><table><thead><tr><th>${tr('태스크','Task')}</th><th>${tr('전체 경과','Total')}</th><th>${tr('측정 단위','Units')}</th><th>${tr('단위당 평균','Mean per unit')}</th><th>${tr('최소','Min')}</th><th>${tr('최대','Max')}</th><th>${tr('상세','Details')}</th></tr></thead><tbody>
+    <section class="card"><div class="line section"><h2>${tr('과제별 소요 시간','Runtime by task')}</h2><small>${tr('개별 실행 기준','Per run')}</small></div>
+    <div class="roll"><table><thead><tr><th>${tr('과제','Task')}</th><th>${tr('전체 경과','Total')}</th><th>${tr('측정 단위','Units')}</th><th>${tr('단위당 평균','Mean per unit')}</th><th>${tr('최소','Min')}</th><th>${tr('최대','Max')}</th><th>${tr('상세','Details')}</th></tr></thead><tbody>
     ${times.map(({j,series,unit,average,first,last})=>`<tr data-job="${ix(j)}" class="pick"><td><b>${esc(taskName(j))}</b></td>
       <td><div class="meter tmeter"><span><i style="width:${100*duration(j)/max}%"></i></span><b>${formatTime(duration(j))}</b></div></td>
       <td>${series.length?series.length+' '+(isEnglish()?(isDiscovery(j)?'material':'fold')+(series.length===1?'':'s'):unit):'—'}</td><td>${formatTime(average)}</td><td>${formatTime(first)}</td><td>${formatTime(last)}</td><td>›</td></tr>`).join('')}
     ${extendedTimes.map(([key,t])=>`<tr><td><b>${discoveryLabels[key]}</b></td>
       <td><div class="meter tmeter"><span><i style="width:${100*t.elapsed_s/max}%"></i></span><b>${formatTime(t.elapsed_s)}</b></div></td>
       <td>${t.n||0}${tr('개','')}</td><td colspan="4">${discStatus(key)}</td></tr>`).join('')}</tbody></table></div>
-    <div class="baseNote">${tr('태스크별 경과 시간에는 준비 시간이 포함됩니다. 폴드는 학습 시작부터 평가 완료까지, 물질은 구조 완화 시작부터 채점까지입니다. 병렬 작업은 시간이 겹칩니다. 전체 경과 시간을 단순 합산하지 않습니다. 구조 최적화와 학습에는 MD 물리 시간이 적용되지 않습니다.','Task runtimes include setup. Fold timing runs from the start of training to the end of evaluation. Material timing runs from the start of relaxation to scoring. Parallel tasks overlap, so their runtimes do not add up to total elapsed time. Simulated MD time does not apply to relaxation or training.')}</div></section>`;
+    <div class="baseNote">${tr('과제별 경과 시간에는 준비 시간이 포함됩니다. 폴드는 학습 시작부터 평가 완료까지, 물질은 구조 완화 시작부터 채점까지입니다. 병렬 작업은 시간이 겹칩니다. 전체 경과 시간을 단순 합산하지 않습니다. 구조 최적화와 학습에는 MD 물리 시간이 적용되지 않습니다.','Task runtimes include setup. Fold timing runs from the start of training to the end of evaluation. Material timing runs from the start of relaxation to scoring. Parallel tasks overlap, so their runtimes do not add up to total elapsed time. Simulated MD time does not apply to relaxation or training.')}</div></section>`;
   $('timeCSV').onclick=timingCSV;
   if(c){$('dtInput').oninput=mdCalc;$('stepsInput').oninput=mdCalc;mdCalc()}
 }
@@ -799,7 +808,7 @@ function paper(){
       return `<tr class="pick" data-job="${ix(j)}"><td><b>${esc(taskName(j))}</b><small>${esc(slug(j))}, ${mbReference(j)}</small></td><td>${number(r.n)}</td><td>${esc(mbUnit(j)||'—')}</td>${keys.map(m=>`<td>${fmt(r,m,true)}${rankBadge(r,m)}</td>`).join('')}</tr>`;
     }).join('');
     return `<section class="card reportGroup"><div class="line section"><h2>Matbench ${groupNames[k]}</h2><small>${group.length}${tr('개',group.length===1?' task':' tasks')}, ${esc(unique(group.map(modelName)).join(' / '))}</small></div>
-     <div class="roll"><table><thead><tr><th>${tr('태스크','Task')}</th><th>${tr('시료 수','Samples')}</th><th>${tr('단위','Unit')}</th>${keys.map(m=>'<th>'+mLabels[m]+'</th>').join('')}</tr></thead><tbody>${rows}</tbody></table></div>
+     <div class="roll"><table><thead><tr><th>${tr('과제','Task')}</th><th>${tr('시료 수','Samples')}</th><th>${tr('단위','Unit')}</th>${keys.map(m=>'<th>'+mLabels[m]+'</th>').join('')}</tr></thead><tbody>${rows}</tbody></table></div>
      <div class="baseNote">${k==='regression'?tr('MAE와 최대 오차는 과제별 단위로 표시했습니다. MAPE는 |기준값| > 10⁻⁵인 시료만 포함한 백분율입니다.','MAE and maximum error use the units of each task. MAPE is a percentage computed only for samples with |reference| > 10⁻⁵.'):tr('ROC AUC는 예측 확률을 그대로 사용합니다. 나머지 지표에서는 금속 또는 완전 비정질 형성 확률이 0.5를 초과할 때 해당 분류(1)를 부여했습니다.','ROC AUC uses the predicted probabilities directly. Other metrics assign class 1 only when the probability of being metallic or fully amorphous exceeds 0.5.')}</div></section>`;
   }).join('');
   $('paper').innerHTML=`<div class="heading"><div><h1>${tr('소재 모델 평가 리포트','Materials model evaluation report')}</h1></div><button id="printReport" class="btn noprint">${tr('인쇄 또는 PDF 저장','Print or save as PDF')}</button></div>
@@ -893,7 +902,7 @@ $('dlHtml').onclick=()=>{
   a.download='report.html';a.click();
 };
 const studio=!!extra.studio;
-let config,runID='',pollNo=0,hasConnection=false;
+let config,runID='',runStatus='',pollNo=0,hasConnection=false;
 function showAlert(s,code){
   $('message').hidden=false;
   if(code)$('message').innerHTML=diagnosticCard(code);
@@ -914,6 +923,14 @@ async function poll(n){
     const data=await callAPI(studio?'events?id='+encodeURIComponent(runID)+'&after='+offset:'events?'+offset);
     if(n!==pollNo)return;
     const {rows,done,checks}=data;
+    if(studio&&data.status){
+      runStatus=data.status;
+      const row=config?.runs?.find(r=>r.id===runID);
+      if(row){
+        row.status=data.status;
+        if(data.stopping)row.stopping=true;
+      }
+    }
     if(checks)Object.assign(audits,checks);
     if(data.extra)Object.assign(extra,data.extra);
     if(data.extra?.md&&!data.extra?.measuring)delete extra.measuring;
@@ -946,7 +963,7 @@ function openRun(id){
   analysisPanel.reset();
   trail.length=0;
   if(view!=='studio')trail.push({view:'studio',y:0});
-  flowInitialized=false;runID=id;pollNo++;offset=0;active=null;mdIndex=0;requestedDt=null;requestedSteps=1000;
+  flowInitialized=false;runID=id;runStatus='';pollNo++;offset=0;active=null;mdIndex=0;requestedDt=null;requestedSteps=1000;
   viewer?.destroy();viewer=null;resize?.disconnect();resize=null;stageJob=null;
   delete extra.extended;delete extra.md;delete extra.measuring;delete extra.check;delete extra.md_error;delete extra.md_issue;
   for(const k of Object.keys(audits))delete audits[k];

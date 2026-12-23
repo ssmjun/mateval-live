@@ -27,6 +27,8 @@ class DiagnosticTest(unittest.TestCase):
             (ModuleNotFoundError("No module named secret"), "missing_dependency"),
             (FileNotFoundError(errno.ENOENT, "secret", "/secret/model.pt"), "checkpoint_missing"),
             (ValueError("secret: unexpected checkpoint SHA-256."), "checkpoint_invalid"),
+            (ValueError("WBM md5 mismatch: private.csv.gz"), "wbm_checksum"),
+            (ValueError("WBM sha256 mismatch: private.json.gz"), "wbm_checksum"),
             (URLError("secret"), "network"),
         ]
         for exc, code in cases:

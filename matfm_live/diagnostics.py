@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 ISSUES = frozenset({
     "hf_gated", "hf_auth", "hf_forbidden", "disk_full", "gpu_memory", "gpu_unavailable",
     "memory", "missing_dependency", "checkpoint_missing", "checkpoint_invalid",
-    "network", "permission",
+    "network", "permission", "wbm_checksum",
 })
 
 
@@ -44,6 +44,8 @@ def _classify(exc, checkpoint):
     kind = type(exc).__name__
     # Match a bounded local string only. Never serialize exception args, URLs or responses.
     text = exc.args[0][:2048].lower() if exc.args and isinstance(exc.args[0], str) else ""
+    if isinstance(exc, ValueError) and text.startswith(("wbm md5 mismatch:", "wbm sha256 mismatch:")):
+        return "wbm_checksum"
     hub = _hub_issue(exc, kind, text)
     if hub:
         return hub
@@ -79,7 +81,7 @@ def _classify(exc, checkpoint):
         return "checkpoint_invalid"
     if (isinstance(exc, (ConnectionError, TimeoutError, URLError, socket.gaierror))
             or kind in ("ConnectTimeout", "ReadTimeout", "ConnectError", "ConnectionError",
-                        "ProxyError", "MaxRetryError", "SSLError", "HTTPError", "HTTPStatusError")):
+                                      "ProxyError", "MaxRetryError", "SSLError", "HTTPError", "HTTPStatusError")):
         return "network"
     return None
 
