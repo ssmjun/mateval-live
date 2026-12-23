@@ -4,7 +4,7 @@
 
 Evaluate materials models on Matbench and Matbench Discovery and track predictions and errors in real time.
 
-**[Watch the 49-second tutorial](docs/media/tutorial-mae-1c3e1e972c.webp)**　 **[Download the standalone HTML demo (ZIP)](https://github.com/ssmjun/matfm-live/raw/refs/heads/english/docs/media/MatEval-Live-Preview.zip)**
+**[Watch the 49-second WBM tutorial](docs/media/tutorial-mae-1fdada8a71.webp)**　 **[Download the standalone HTML demo (ZIP)](https://github.com/ssmjun/matfm-live/raw/refs/heads/english/docs/media/MatEval-Live-Preview.zip)**
 
 ![Atoms move as CHGNet relaxes six oxide structures. Energy traces update at each step, then cyan rings show the DFT positions.](docs/media/wbm-relaxation-ead5705f3c.webp)
 
@@ -17,11 +17,11 @@ In Studio, open **Run experiment** and choose your model, checkpoint and benchma
 - **Matbench** shows scores and per-sample prediction errors as each fold finishes.
 - In the **Matbench Discovery** WBM example, watch atoms move in 3D and track energy and maximum force as the structure relaxes.
 
-The **49-second tutorial** uses the HTML demo’s saved results to explore yield strength predictions for 312 steel samples and crystal structures for three oxides.
+The **49-second WBM tutorial** shows how to find the four stability mismatches among 96 oxides in Matbench Discovery. Open Yb₂CrSbO₆ to see the prediction change at step 71 and compare the final atomic positions.
 
-![Open the demo, select both benchmarks, inspect steel predictions and compare structures with DFT](docs/media/tutorial-mae-1c3e1e972c.webp)
+![Select WBM only in Matbench Discovery, filter the four stability mismatches, replay the relaxation of Yb₂CrSbO₆ and overlay its final structure with DFT.](docs/media/tutorial-mae-1fdada8a71.webp)
 
-To follow along, unzip the demo and open `MatEval-Live-Preview.html`. Click **English** at the top right. Select **Matbench Discovery**, set **Materials** to 3, then select **Matbench** and click **Open example results**.
+Unzip the HTML demo, open `MatEval-Live-Preview.html` and click **English**. Select only **Matbench Discovery**. Leave **Materials** at 96 and click **Open example results** to view the saved run.
 
 The demo and your first Studio run use **CHGNet 0.3.0** as an example machine learning interatomic potential (MLIP). In Studio, you can also run other supported MLIPs or use a checkpoint you trained yourself. Both interfaces start in Korean.
 
@@ -107,7 +107,7 @@ Open **Goals**, enter targets for any of MAE, F1 and force convergence rate, the
 
 ## Read the results
 
-For the oxide example, select only **Matbench Discovery** in the HTML demo, set **Materials** to 96 and click **Open example results**. Choose **Materials → Decision mismatch** to see the four oxides where the model and DFT disagree on stability.
+Choose **Materials → Decision mismatch** to see the four oxides where the model and DFT disagree on stability.
 
 The 96 oxides have a **WBM MAE of 32.53 meV/atom**. Open **Weak spots** to see the difference between the 85 structures whose forces converged (29.76 meV/atom) and the 11 whose forces did not (53.89 meV/atom). These scores apply only to this sample.
 
@@ -146,7 +146,7 @@ The 96 oxides have a **WBM MAE of 32.53 meV/atom**. Open **Weak spots** to see t
 **Download videos (1440p MP4)**
 
 - [Six WBM structure relaxations (6 seconds)](https://github.com/ssmjun/matfm-live/raw/refs/heads/english/docs/media/MatEval-Structures.mp4?v=3cb9d2e87d)
-- [Steel and oxide example (49 seconds)](https://github.com/ssmjun/matfm-live/raw/refs/heads/english/docs/media/MatEval-Live-Tutorial.mp4?v=d6d7f785e2)
+- [WBM stability and structure comparison for 96 oxides (49 seconds)](https://github.com/ssmjun/matfm-live/raw/refs/heads/english/docs/media/MatEval-Live-Tutorial.mp4?v=483481f6ad)
 - [Example with all five Discovery tasks (36 seconds)](https://github.com/ssmjun/matfm-live/raw/refs/heads/english/docs/media/MatEval-Discovery-Extras.mp4?v=3511c8c925)
 - [Target MAE and individual materials (29 seconds)](https://github.com/ssmjun/matfm-live/raw/refs/heads/english/docs/media/MatEval-Results.mp4?v=291139cd09)
 
