@@ -9,6 +9,7 @@ from __future__ import annotations
 import csv
 import gzip
 import hashlib
+from http.client import IncompleteRead
 from io import StringIO
 import json
 import math
@@ -99,11 +100,12 @@ def _get(root, key, progress, offline, transfer=None):
     if offline:
         raise FileNotFoundError(path)
     root.mkdir(parents=True, exist_ok=True)
-    # Retain the pinned dataset identity in existing reports. Figshare's API
-    # also provides a direct download URL for the same file ID.
+    # Keep the pinned source in reports. All Figshare routes use the same file ID.
     urls = [asset.url]
     if asset.url.startswith("https://figshare.com/files/"):
-        urls.append(asset.url.replace("://figshare.com/", "://ndownloader.figshare.com/"))
+        file_id = asset.url.rsplit("/", 1)[1]
+        urls.extend((f"https://ndownloader.figshare.com/files/{file_id}",
+                     f"https://api.figshare.com/v2/file/download/{file_id}"))
     if asset.mirror:
         urls.append(asset.mirror)
     for url in urls:
@@ -124,13 +126,20 @@ def _get(root, key, progress, offline, transfer=None):
                     if transfer and monotonic() - last >= 0.5:
                         transfer(asset.filename, tmp.tell(), total)
                         last = monotonic()
+                # A successful HTTP status can still have an empty or truncated body.
+                # Retry transport failures only. A complete but incorrect file must fail.
+                received = tmp.tell()
+                if received == 0 or (total is not None and received < total):
+                    raise URLError(f"Incomplete WBM download: {asset.filename} ({received} bytes)")
                 if transfer:
-                    transfer(asset.filename, tmp.tell(), total, verifying=True)
+                    transfer(asset.filename, received, total, verifying=True)
             _check_file(pending, asset)
             pending.replace(path)
             return path
-        except (URLError, TimeoutError):
+        except (URLError, TimeoutError, IncompleteRead) as exc:
             if url == urls[-1]:
+                if isinstance(exc, IncompleteRead):
+                    raise URLError(f"Interrupted WBM download: {asset.filename}") from exc
                 raise
         finally:
             pending.unlink(missing_ok=True)
