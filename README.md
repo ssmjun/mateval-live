@@ -30,13 +30,14 @@ git clone https://github.com/ssmjun/matfm-live.git &&
 cd matfm-live &&
 conda create -n matfm-live python=3.12 pip &&
 conda activate matfm-live
-```
-
-H200을 쓰는 Linux 서버에서 드라이버가 `580.65.06` 이상이면 아래 명령으로 **CUDA 13.0**용 PyTorch를 설치하세요. 다른 환경에서는 첫 줄을 [PyTorch 설치 도구](https://pytorch.org/get-started/locally/)에서 안내하는 명령으로 바꾸세요.
-
-```bash
 python -m pip install --no-cache-dir "torch==2.13.0+cu130" --index-url https://download.pytorch.org/whl/cu130 &&
 python -m pip install --no-cache-dir -e ".[all]" &&
+python -c "import torch; print(torch.__version__, torch.version.cuda, torch.cuda.is_available())"
+```
+
+Linux 서버에서 드라이버가 `580.65.06` 이상이면 아래 명령으로 **CUDA 13.0**용 PyTorch를 설치하세요. 다른 환경에서는 [PyTorch 설치 도구](https://pytorch.org/get-started/locally/)에서 안내하는 명령으로 바꾸세요.
+
+```bash
 python -c "import torch; print(torch.__version__, torch.version.cuda, torch.cuda.is_available())"
 ```
 
