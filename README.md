@@ -1,10 +1,10 @@
 # MatEval Live
 
-[한국어로 보기 (Read the Korean version)](https://github.com/ssmjun/matfm-live/tree/main)
+[한국어로 보기 (Read the Korean version)](https://github.com/ssmjun/mateval-live/tree/main)
 
 Evaluate materials models on Matbench and Matbench Discovery and track predictions and errors in real time.
 
-**[Watch the 49-second WBM tutorial](docs/media/tutorial-mae-5728f9af8c.webp)**　 **[Download the standalone HTML demo (ZIP)](https://github.com/ssmjun/matfm-live/raw/refs/heads/english/docs/media/MatEval-Live-Preview.zip)**
+**[Watch the 49-second WBM tutorial](docs/media/tutorial-mae-5728f9af8c.webp)**　 **[Download the standalone HTML demo (ZIP)](https://github.com/ssmjun/mateval-live/raw/refs/heads/english/docs/media/MatEval-Live-Preview.zip)**
 
 ![Atoms move as CHGNet relaxes six oxide structures. Energy traces update at each step, then cyan rings show the DFT positions.](docs/media/wbm-relaxation-ead5705f3c.webp)
 
@@ -30,11 +30,11 @@ The demo and your first Studio run use **CHGNet 0.3.0** as an example machine le
 <details>
 <summary><strong>Install and launch for the first time</strong> (Linux, Conda, NVIDIA GPU)</summary>
 
-Use a terminal with access to your allocated GPU. If you already cloned the repository, start at `conda create` inside `matfm-live`.
+Use a terminal with access to your allocated GPU. If you already cloned the repository, start at `conda create` in the repository folder.
 
 ```bash
-git clone https://github.com/ssmjun/matfm-live.git
-cd matfm-live
+git clone https://github.com/ssmjun/mateval-live.git
+cd mateval-live
 conda create -n matfm-live python=3.12 pip
 conda activate matfm-live
 nvidia-smi
@@ -58,7 +58,7 @@ If you see a CUDA version and `True`, run `python start.py`. On first launch, St
 <details>
 <summary><strong>Reopen Studio</strong></summary>
 
-Run this command from `matfm-live`. If your PyTorch version ends in `+cpu`, [switch to CUDA in the existing environment](docs/first-run.md#replace-cpu-only-pytorch) first.
+Run this command from the repository folder. If your PyTorch version ends in `+cpu`, [switch to CUDA in the existing environment](docs/first-run.md#replace-cpu-only-pytorch) first.
 
 ```bash
 conda activate matfm-live && python start.py
@@ -145,9 +145,9 @@ The 96 oxides have a **WBM MAE of 32.53 meV/atom**. Open **Weak spots** to see t
 
 **Download videos (1440p MP4)**
 
-- [Six WBM structure relaxations (6 seconds)](https://github.com/ssmjun/matfm-live/raw/refs/heads/english/docs/media/MatEval-Structures.mp4?v=3cb9d2e87d)
-- [WBM stability and structure comparison for 96 oxides (49 seconds)](https://github.com/ssmjun/matfm-live/raw/refs/heads/english/docs/media/MatEval-Live-Tutorial.mp4?v=ece2e42353)
-- [Example with all five Discovery tasks (36 seconds)](https://github.com/ssmjun/matfm-live/raw/refs/heads/english/docs/media/MatEval-Discovery-Extras.mp4?v=f52d057a2d)
-- [Target MAE and individual materials (29 seconds)](https://github.com/ssmjun/matfm-live/raw/refs/heads/english/docs/media/MatEval-Results.mp4?v=291139cd09)
+- [Six WBM structure relaxations (6 seconds)](https://github.com/ssmjun/mateval-live/raw/refs/heads/english/docs/media/MatEval-Structures.mp4?v=3cb9d2e87d)
+- [WBM stability and structure comparison for 96 oxides (49 seconds)](https://github.com/ssmjun/mateval-live/raw/refs/heads/english/docs/media/MatEval-Live-Tutorial.mp4?v=ece2e42353)
+- [Example with all five Discovery tasks (36 seconds)](https://github.com/ssmjun/mateval-live/raw/refs/heads/english/docs/media/MatEval-Discovery-Extras.mp4?v=f52d057a2d)
+- [Target MAE and individual materials (29 seconds)](https://github.com/ssmjun/mateval-live/raw/refs/heads/english/docs/media/MatEval-Results.mp4?v=291139cd09)
 
 </details>

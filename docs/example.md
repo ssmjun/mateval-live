@@ -1,6 +1,6 @@
 # Which oxides did DFT and CHGNet classify differently?
 
-**[Download the standalone HTML demo (ZIP)](https://github.com/ssmjun/matfm-live/raw/refs/heads/english/docs/media/MatEval-Live-Preview.zip)**
+**[Download the standalone HTML demo (ZIP)](https://github.com/ssmjun/mateval-live/raw/refs/heads/english/docs/media/MatEval-Live-Preview.zip)**
 
 Unzip the file, open `MatEval-Live-Preview.html` and click **English**. Under **Run experiment → Benchmarks**, select only **Matbench Discovery**. Click **Open example results** to load saved results for **96 WBM oxides**.
 
@@ -110,8 +110,8 @@ Open **Results → Matbench charts → Metallicity (experiment)**. ExtraTrees di
 <details>
 <summary>Download the walkthrough or the small example</summary>
 
-- [Results analysis video (29 seconds, 1440p MP4)](https://github.com/ssmjun/matfm-live/raw/refs/heads/english/docs/media/MatEval-Results.mp4?v=291139cd09)
-- [Three-oxide report (ZIP)](https://github.com/ssmjun/matfm-live/raw/refs/heads/english/docs/media/MatEval-Example.zip)
+- [Results analysis video (29 seconds, 1440p MP4)](https://github.com/ssmjun/mateval-live/raw/refs/heads/english/docs/media/MatEval-Results.mp4?v=291139cd09)
+- [Three-oxide report (ZIP)](https://github.com/ssmjun/mateval-live/raw/refs/heads/english/docs/media/MatEval-Example.zip)
 
 </details>
 

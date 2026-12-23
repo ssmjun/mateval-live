@@ -160,7 +160,7 @@ function storedFile(status,entry,family,selected){
   const path=[config.checkpoint_root,dir,entry.name].filter(Boolean).join('/');
   const note=entry.stored_only?
     tr('이 파일은 보관만 해요. 평가하려면 ','This file is stored only. To evaluate it, ')+
-    '<a href="https://github.com/ssmjun/matfm-live/blob/'+tr('main','english')+'/docs/model-setup.md" target="_blank" rel="noopener noreferrer">'+tr('모델을 연결해 주세요 ↗','connect your model ↗')+'</a>':
+    '<a href="https://github.com/ssmjun/mateval-live/blob/'+tr('main','english')+'/docs/model-setup.md" target="_blank" rel="noopener noreferrer">'+tr('모델을 연결해 주세요 ↗','connect your model ↗')+'</a>':
     selected?tr('이 체크포인트를 선택했어요. 다음부터는 모델 목록에서 고르세요.','Checkpoint selected. Next time, choose it from the model list.'):tr('모델 목록을 새로고침한 뒤 저장한 파일을 선택해 주세요.','Refresh the model list and select the saved file.');
   status.className='';
   status.innerHTML='<div class="storedFile"><strong>'+tr('서버에 저장했어요','Saved on the server')+'</strong><code>'+esc(path)+'</code><div>'+note+'</div></div>';

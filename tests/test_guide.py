@@ -10,7 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCS = ROOT / "docs"
-RAW = "https://github.com/ssmjun/matfm-live/raw/refs/heads/english/"
+RAW = "https://github.com/ssmjun/mateval-live/raw/refs/heads/english/"
 
 
 class GuideTest(unittest.TestCase):

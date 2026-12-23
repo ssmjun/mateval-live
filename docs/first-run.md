@@ -6,11 +6,11 @@ Evaluate **312 steel samples and three WBM materials** with CHGNet, then find th
 
 Use a Linux terminal with an NVIDIA GPU allocated to your session. Studio runs CHGNet on GPU (CUDA) only.
 
-Clone the repository, or go to the `matfm-live` folder if you already have a copy.
+Clone the repository, or go to the repository folder if you already have a copy.
 
 ```bash
-git clone https://github.com/ssmjun/matfm-live.git
-cd matfm-live
+git clone https://github.com/ssmjun/mateval-live.git
+cd mateval-live
 ```
 
 Create the Python 3.12 environment once. Activate it and check the GPU name and driver version.
@@ -96,7 +96,7 @@ Find scores (`scores.csv`), timings (`timing.csv`) and model weights and environ
 
 ## Reopen Studio
 
-Run this command in `matfm-live`.
+Run this command in the repository folder.
 
 ```bash
 conda activate matfm-live && python start.py

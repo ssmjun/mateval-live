@@ -3034,9 +3034,9 @@ function diagnosticCard(code,context='',technical=''){
   const [title,description,steps]=issueHelp[code];
   const commands=text=>esc(text).replace(/hf auth (?:login|whoami)|nvidia-smi|CUDA_VISIBLE_DEVICES|df -h \. &quot;\$HOME&quot; \/tmp|make_calculator\(\)|models\.json/g,'<code>$&</code>');
   const learn=code==='torch_no_cuda'?`<div class="helpLinks">
-    <a href="https://github.com/ssmjun/matfm-live/blob/${tr('main/docs/first-run.md#cpu용-pytorch-교체','english/docs/first-run.md#replace-cpu-only-pytorch')}" target="_blank" rel="noopener noreferrer">${tr('기존 환경에서 PyTorch 교체하기','Replace CPU-only PyTorch')} ↗</a></div>`:code==='uma'?`<div class="helpLinks">
+    <a href="https://github.com/ssmjun/mateval-live/blob/${tr('main/docs/first-run.md#cpu용-pytorch-교체','english/docs/first-run.md#replace-cpu-only-pytorch')}" target="_blank" rel="noopener noreferrer">${tr('기존 환경에서 PyTorch 교체하기','Replace CPU-only PyTorch')} ↗</a></div>`:code==='uma'?`<div class="helpLinks">
     <a href="https://huggingface.co/facebook/UMA" target="_blank" rel="noopener noreferrer">${tr('UMA 접근 신청','Request UMA access')} ↗</a>
-    <a href="https://github.com/ssmjun/matfm-live/blob/${tr('main','english')}/docs/checkpoints.md#uma" target="_blank" rel="noopener noreferrer">${tr('서버 연결 방법','Server setup')} ↗</a></div>`:'';
+    <a href="https://github.com/ssmjun/mateval-live/blob/${tr('main','english')}/docs/checkpoints.md#uma" target="_blank" rel="noopener noreferrer">${tr('서버 연결 방법','Server setup')} ↗</a></div>`:'';
   // Display only the exception kind, not arbitrary input, traces, paths or URLs.
   const kind=String(technical).match(/\b[A-Za-z][A-Za-z0-9_]{0,60}(?:Error|Exception)\b/)?.[0];
   return `<section class="helpCard" aria-label="${tr('문제 해결','Troubleshooting')}">
@@ -3723,7 +3723,7 @@ function storedFile(status,entry,family,selected){
   const path=[config.checkpoint_root,dir,entry.name].filter(Boolean).join('/');
   const note=entry.stored_only?
     tr('이 파일은 보관만 해요. 평가하려면 ','This file is stored only. To evaluate it, ')+
-    '<a href="https://github.com/ssmjun/matfm-live/blob/'+tr('main','english')+'/docs/model-setup.md" target="_blank" rel="noopener noreferrer">'+tr('모델을 연결해 주세요 ↗','connect your model ↗')+'</a>':
+    '<a href="https://github.com/ssmjun/mateval-live/blob/'+tr('main','english')+'/docs/model-setup.md" target="_blank" rel="noopener noreferrer">'+tr('모델을 연결해 주세요 ↗','connect your model ↗')+'</a>':
     selected?tr('이 체크포인트를 선택했어요. 다음부터는 모델 목록에서 고르세요.','Checkpoint selected. Next time, choose it from the model list.'):tr('모델 목록을 새로고침한 뒤 저장한 파일을 선택해 주세요.','Refresh the model list and select the saved file.');
   status.className='';
   status.innerHTML='<div class="storedFile"><strong>'+tr('서버에 저장했어요','Saved on the server')+'</strong><code>'+esc(path)+'</code><div>'+note+'</div></div>';

@@ -1,6 +1,6 @@
 # Run experiments in your browser
 
-If you installed Studio with Conda, open it from the `matfm-live` folder. Select **English** in the dashboard to switch from Korean.
+If you installed Studio with Conda, open it from the repository folder. Select **English** in the dashboard to switch from Korean.
 
 ```bash
 conda activate matfm-live && python start.py
