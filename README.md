@@ -34,11 +34,12 @@ conda create -n matfm-live python=3.12 pip &&
 conda activate matfm-live
 ```
 
-In the [PyTorch installation selector](https://pytorch.org/get-started/locally/), choose **Linux · Pip · Python** and a **CUDA** version compatible with the server driver. Run the suggested command in the active environment, then install Studio and check GPU access.
+This example uses **CUDA 13.0** on a Linux GPU server such as an H200 with driver `580.65.06` or newer. For other configurations, replace the first command with the one from the [PyTorch installation selector](https://pytorch.org/get-started/locally/).
 
 ```bash
+python -m pip install --no-cache-dir "torch==2.13.0+cu130" --index-url https://download.pytorch.org/whl/cu130 &&
 python -m pip install --no-cache-dir -e ".[all]" &&
-python -c "import torch; print(torch.version.cuda, torch.cuda.is_available())"
+python -c "import torch; print(torch.__version__, torch.version.cuda, torch.cuda.is_available())"
 ```
 
 When you see a CUDA version and `True`, run `python start.py` to open Studio.
@@ -48,7 +49,7 @@ When you see a CUDA version and `True`, run `python start.py` to open Studio.
 <details>
 <summary><strong>Reopen Studio</strong></summary>
 
-Run this command from `matfm-live`. If you installed CPU-only PyTorch, [set up a CUDA environment](docs/first-run.md) first.
+Run this command from `matfm-live`. If your PyTorch version ends in `+cpu`, [switch to CUDA in the existing environment](docs/first-run.md#replace-cpu-only-pytorch) first.
 
 ```bash
 conda activate matfm-live && python start.py

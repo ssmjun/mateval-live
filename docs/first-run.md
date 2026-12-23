@@ -20,11 +20,12 @@ conda create -n matfm-live python=3.12 pip &&
 conda activate matfm-live
 ```
 
-In the [PyTorch installation selector](https://pytorch.org/get-started/locally/), choose **Linux · Pip · Python** and a **CUDA** version compatible with the server driver. Run the suggested command in the active environment, then install Studio and check GPU access.
+This example uses **CUDA 13.0** on a Linux GPU server such as an H200 with driver `580.65.06` or newer. For other configurations, replace the first command with the one from the [PyTorch installation selector](https://pytorch.org/get-started/locally/).
 
 ```bash
+python -m pip install --no-cache-dir "torch==2.13.0+cu130" --index-url https://download.pytorch.org/whl/cu130 &&
 python -m pip install --no-cache-dir -e ".[all]" &&
-python -c "import torch; print(torch.version.cuda, torch.cuda.is_available())"
+python -c "import torch; print(torch.__version__, torch.version.cuda, torch.cuda.is_available())"
 ```
 
 When you see a CUDA version and `True`, run `python start.py` to open Studio.
@@ -121,17 +122,38 @@ Reopen Studio with `.venv/bin/python start.py`.
 
 | Message | What to do |
 |---|---|
-| `None False` | This PyTorch build has no CUDA support. Install CUDA-enabled PyTorch and Studio in a fresh environment such as `matfm-cuda`. |
+| `+cpu` or `None False` | This PyTorch build has no CUDA support. Follow **Replace CPU-only PyTorch** below. |
 | CUDA version and `False` | Run `nvidia-smi` in the same terminal to check the GPU and driver. On a shared server, check the GPU allocation and `CUDA_VISIBLE_DEVICES` too. |
 | `python3.12: command not found` or missing `.venv/bin/activate` | Create a Python 3.12 environment with Conda. Avoid installing packages in `(base)`. |
 | `No space left on device` | Check free space, inode availability and the pip cache with the commands below. On a shared server, check your disk quota too. |
 | `No module named 'safetensors'` | If installation stopped, fix the underlying issue, activate the dedicated environment and resume from the failed step. |
 
+### Replace CPU-only PyTorch
+
+Stop Studio and keep the environment that runs your model active. PyTorch `2.13.0+cpu` already satisfies CHGNet’s version requirement, so repeating `pip install -e ".[all]"` can leave the CPU build in place.
+
 ```bash
-df -h . "$HOME" "${TMPDIR:-/tmp}"
-df -i . "$HOME" "${TMPDIR:-/tmp}"
 python -m pip cache info
+df -h "$HOME" "$(python -c 'import sys; print(sys.prefix)')" "${TMPDIR:-/tmp}"
+df -i "$HOME" "$(python -c 'import sys; print(sys.prefix)')" "${TMPDIR:-/tmp}"
 ```
+
+If space is tight, clear the pip cache shown above. This removes cached downloads and wheels for all environments using that cache. Installed packages, checkpoints and WBM data stay in place. Clearing a cache on a different disk may not free space for installation.
+
+```bash
+python -m pip cache purge
+df -h "$(python -c 'import sys; print(sys.prefix)')" "${TMPDIR:-/tmp}"
+```
+
+On an H200 with Linux driver `580.65.06` or newer, specify `+cu130` to keep PyTorch 2.13.0. Run the following in a terminal with a GPU allocated to test a small tensor operation.
+
+```bash
+python -m pip install --no-cache-dir "torch==2.13.0+cu130" --index-url https://download.pytorch.org/whl/cu130 &&
+python -m pip check &&
+python -c "import torch; print(torch.__version__, torch.version.cuda, torch.cuda.is_available()); print(torch.cuda.get_device_name(0), torch.ones(1, device='cuda').sum().item())"
+```
+
+Look for `2.13.0+cu130 13.0 True`, your GPU name and the result `1.0`. Then restart Studio with `python start.py`.
 
 ### Preview the interface
 

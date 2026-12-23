@@ -2463,8 +2463,8 @@ issueHelp={
       'Check free memory with nvidia-smi. Request a GPU with more free memory or use a smaller model.')],
   torch_no_cuda:[tr('설치된 PyTorch가 CUDA를 지원하지 않아요',
       'This PyTorch build has no CUDA support'),
-    tr('모델을 실행하는 Python 환경에 CUDA용 PyTorch를 설치한 뒤 Studio를 다시 시작하세요.',
-      'Install a CUDA build of PyTorch in the Python environment that runs the model, then restart Studio.')],
+    tr('Studio를 종료하고 모델을 실행하던 가상환경에서 PyTorch를 CUDA용으로 교체하세요. GPU 연결을 확인한 뒤 Studio를 다시 여세요.',
+      'Stop Studio and switch to a CUDA build of PyTorch in the existing model environment. Verify GPU access before restarting Studio.')],
   gpu_unavailable:[tr('계산 환경에서 GPU를 사용할 수 없어요',
       'GPU unavailable'),
     tr('계산 서버에서 nvidia-smi로 GPU와 드라이버를 확인하세요. 이 작업에 GPU가 할당됐는지, CUDA_VISIBLE_DEVICES가 GPU를 가리고 있는지도 확인하세요.',
@@ -2555,7 +2555,7 @@ function diagnosticCard(code,context='',technical=''){
   const [title,description,steps]=issueHelp[code];
   const commands=text=>esc(text).replace(/hf auth (?:login|whoami)|nvidia-smi|CUDA_VISIBLE_DEVICES|df -h \. &quot;\$HOME&quot; \/tmp|make_calculator\(\)|models\.json/g,'<code>$&</code>');
   const learn=code==='torch_no_cuda'?`<div class="helpLinks">
-    <a href="https://pytorch.org/get-started/locally/" target="_blank" rel="noopener noreferrer">${tr('PyTorch 설치 안내','PyTorch installation guide')} ↗</a></div>`:code==='uma'?`<div class="helpLinks">
+    <a href="https://github.com/ssmjun/matfm-live/blob/${tr('main/docs/first-run.md#cpu용-pytorch-교체','english/docs/first-run.md#replace-cpu-only-pytorch')}" target="_blank" rel="noopener noreferrer">${tr('기존 환경에서 PyTorch 교체하기','Replace CPU-only PyTorch')} ↗</a></div>`:code==='uma'?`<div class="helpLinks">
     <a href="https://huggingface.co/facebook/UMA" target="_blank" rel="noopener noreferrer">${tr('UMA 접근 신청','Request UMA access')} ↗</a>
     <a href="https://github.com/ssmjun/matfm-live/blob/${tr('main','english')}/docs/checkpoints.md#uma" target="_blank" rel="noopener noreferrer">${tr('서버 연결 방법','Server setup')} ↗</a></div>`:'';
   // Display only the exception kind, not arbitrary input, traces, paths or URLs.
