@@ -3,7 +3,7 @@
 Conda로 설치한 Studio는 저장소 폴더에서 열 수 있어요.
 
 ```bash
-conda activate matfm-live && python start.py
+conda activate mateval-live && python start.py
 ```
 
 ## 첫 실행

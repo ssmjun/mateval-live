@@ -16,8 +16,8 @@ cd mateval-live
 처음 한 번만 Python 3.12 환경을 만드세요. 환경을 활성화한 뒤 GPU 이름과 드라이버 버전을 확인하세요.
 
 ```bash
-conda create -n matfm-live python=3.12 pip
-conda activate matfm-live
+conda create -n mateval-live python=3.12 pip
+conda activate mateval-live
 nvidia-smi
 ```
 
@@ -99,7 +99,7 @@ WBM 물질이 3개라 실행 중 **예상 MAE**는 표시되지 않아요. 계�
 다음부터는 저장소 폴더에서 이 한 줄만 실행하세요.
 
 ```bash
-conda activate matfm-live && python start.py
+conda activate mateval-live && python start.py
 ```
 
 <details>

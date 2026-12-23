@@ -35,8 +35,8 @@ GPU를 할당받은 터미널에서 실행하세요. 이미 저장소를 복제�
 ```bash
 git clone https://github.com/ssmjun/mateval-live.git
 cd mateval-live
-conda create -n matfm-live python=3.12 pip
-conda activate matfm-live
+conda create -n mateval-live python=3.12 pip
+conda activate mateval-live
 nvidia-smi
 ```
 
@@ -61,7 +61,7 @@ CUDA 버전과 `True`가 나오면 `python start.py`를 실행하세요. 처음�
 저장소 폴더에서 실행하세요. PyTorch 버전에 `+cpu`가 붙어 있다면 먼저 [기존 환경에서 CUDA용으로 교체하세요](docs/first-run.md#cpu용-pytorch-교체).
 
 ```bash
-conda activate matfm-live && python start.py
+conda activate mateval-live && python start.py
 ```
 
 </details>
