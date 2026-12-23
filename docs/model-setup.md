@@ -1,10 +1,10 @@
 # 서버에서 모델 연결하기
 
-가중치만 바꿀 때는 [Studio에서 파일을 선택](checkpoints.md)하거나 [서버 폴더에 넣으세요](#서버에-파일-넣기).
+이미 등록한 모델의 가중치만 바꾸려면 **실험 실행 → 모델 → 체크포인트**에서 파일을 고르세요. 새 모델은 아래 순서로 등록하세요.
 
 ## 새 모델 등록하기
 
-아래 예시로 체크포인트를 바꿔 가며 평가할 수 있어요. 가중치가 고정됐다면 [고정 모델 등록](studio.md#고정-모델-등록)을 참고하세요.
+아래 예시는 한 모델에 여러 체크포인트를 연결하는 방법이에요. 가중치가 고정됐다면 [고정 모델 등록 방법](studio.md#고정-모델-등록)을 참고하세요.
 
 등록한 코드는 서버 계정 권한으로 실행돼요. 신뢰하는 코드만 연결하고 비공개 모델, 체크포인트, 내부 실행 기록은 공개 저장소에 올리지 마세요.
 
@@ -12,8 +12,8 @@
 
 | 평가할 항목 | 서버에서 준비할 함수 | 반환값 |
 |---|---|---|
-| WBM 구조 최적화 | [`make_calculator(*, checkpoint, device)`](wbm.md#내-모델-연결) | ASE 계산기 |
-| Matbench 물성 예측 | [`make_model(task, *, checkpoint, device)`](reference/matbench.md#우리-모델-연결) | 호출할 때마다 새로 만든 예측기 |
+| WBM 구조 최적화 | `make_calculator(*, checkpoint, device)` | ASE 계산기 |
+| Matbench 물성 예측 | `make_model(task, *, checkpoint, device)` | 호출할 때마다 새로 만든 예측기 |
 
 WBM 안정성 평가에는 에너지 기준이 필요해요. 검증을 마쳤을 때만 계산기와 기준 이름을 함께 반환하세요.
 
@@ -64,7 +64,7 @@ Studio는 실행마다 선택한 파일을 복사해 `checkpoint`로 전달해�
 Studio는 `.pt` 파일을 `checkpoints/uploads/`에 보관해요. 파일을 열어 모델을 만들거나 실행하지 않고, 같은 이름의 파일도 덮어쓰지 않아요.
 
 1. 직접 학습했거나 출처를 확인한 파일만 사용하세요. 모델 구조를 만들고 가중치를 읽는 코드를 준비하세요.
-2. [등록 예시](#새-모델-등록하기)에서 `extensions`를 `[".pt"]`로 바꾸고 `checkpoint_dir`에 실행용 폴더 이름을 적으세요.
+2. `models.local.json`에서 `extensions`를 `[".pt"]`로 바꾸고 `checkpoint_dir`에 실행용 폴더 이름을 적으세요.
 3. `lab_ase`를 쓴다면 `checkpoints/uploads/`에 보관한 파일을 `checkpoints/lab_ase/`로 옮기세요.
 4. 설정을 바꿨다면 Studio를 다시 시작하고 **다른 모델 보기**에서 등록한 모델을 고르세요.
 
@@ -76,8 +76,8 @@ Studio는 기본 폴더 `checkpoints/`에서 5초마다 파일 목록을 갱신�
 
 | 파일 | 지원 범위 | 장치 |
 |---|---|---|
-| `checkpoints/chgnet/chgnet-0.3.0.safetensors` | Matbench 물성 예측기, WBM 구조 최적화와 안정성, MD 속도 | CPU 또는 CUDA |
-| `checkpoints/chgnet/chgnet-r2scan.safetensors` | Matbench 물성 예측기, WBM 구조와 수렴률, MD 속도 | CPU 또는 CUDA |
+| `checkpoints/chgnet/chgnet-0.3.0.safetensors` | Matbench 물성 예측기, WBM 구조 최적화와 결정 안정성, MD 속도 측정 | CPU 또는 CUDA |
+| `checkpoints/chgnet/chgnet-r2scan.safetensors` | Matbench 물성 예측기, WBM 구조 최적화와 힘 수렴률, MD 속도 측정 | CPU 또는 CUDA |
 | `checkpoints/composition/periodic-pca-3.json` | Matbench 물성 예측기 | CPU |
 | `checkpoints/composition/periodic-pca-6.json` | Matbench 물성 예측기 | CPU |
 
@@ -135,7 +135,7 @@ with destination.open("xb") as stream:
 <details>
 <summary>내 가중치로 어떤 점수를 얻을 수 있나요?</summary>
 
-- **WBM**에서는 모델이 에너지, 힘, 응력을 계산하고 FIRE가 구조를 최적화해요. 내장 CHGNet 로더는 원본 0.3.0과 버전 및 모든 텐서가 일치할 때만 MP2020 기준으로 안정성과 에너지 오차를 계산해요. 가중치를 바꾸면 구조 점수와 수렴률을 평가해요.
+- **WBM**에서는 모델이 에너지, 힘, 응력을 계산하고 FIRE가 구조를 최적화해요. 내장 CHGNet 로더는 원본 0.3.0과 버전 및 모든 텐서가 일치할 때만 MP2020 기준으로 안정성과 에너지 오차를 계산해요. 가중치를 바꾸면 구조 점수와 힘 수렴률을 평가해요.
 - **Matbench**에서는 [CHGNet](../examples/chgnet_probe.py)의 가중치를 고정하고 화학식이나 구조에서 특징을 추출해요. 각 훈련 폴드에서 입력을 표준화하고 선형 예측기를 새로 학습해요. 화학식만 쓰는 과제에서는 같은 조성의 원자 배치 차이를 구분할 수 없어요. 사전학습에 평가 시료가 포함됐는지도 확인하세요.
 
 </details>
@@ -164,7 +164,7 @@ UMA는 접근 승인과 별도 실행 코드가 필요해요. Studio에 링크�
 
 1. [Meta UMA 모델 페이지](https://huggingface.co/facebook/UMA)에서 이용 조건을 확인하고 접근 권한을 신청하세요.
 2. 계산 서버의 [Hugging Face CLI](https://huggingface.co/docs/huggingface_hub/en/guides/cli)에서 `hf auth login`으로 로그인하세요. `hf auth whoami`로 승인받은 계정인지 확인하세요. Studio나 공유 파일에 토큰을 넣지 마세요.
-3. [FAIRChem 예시](https://github.com/facebookresearch/fairchem#readme)에 따라 재료용 ASE 계산기를 준비하세요. `make_calculator()`가 이 계산기를 반환하도록 만들고 [고정 모델 등록](studio.md#고정-모델-등록)에 따라 `models.json`에 Discovery 모델로 등록하세요.
+3. [FAIRChem 예시](https://github.com/facebookresearch/fairchem#readme)에 따라 재료용 ASE 계산기를 준비하세요. `make_calculator()`가 이 계산기를 반환하도록 만들고 `models.json`에 Discovery 모델로 등록하세요.
 4. 서버를 다시 시작하고 작은 표본으로 확인하세요.
 
 접근 승인을 받았어도 WBM 에너지 기준은 따로 검증해야 해요. 검증 전에는 계산기만 반환해 구조 최적화를 평가하세요.

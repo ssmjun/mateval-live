@@ -4,7 +4,7 @@ Matbench v0.1의 개별 과제에서 남긴 JSONL 파일을 공식 Python 라이
 
 ## 선택 설치
 
-이 단계는 기본 대시보드와 분리했습니다. Python 3.12, Git 및 프로젝트 루트가 필요합니다. 새 가상환경에서 다음을 실행합니다.
+공식 라이브러리로 재채점할 때만 필요합니다. Git과 Python 3.12를 준비하고 프로젝트 폴더에서 새 가상환경을 열어 실행하세요.
 
 ```bash
 python -m pip install -e ".[matbench]"
@@ -15,7 +15,7 @@ python -m pip install "matminer==0.10.1" "matbench @ git+https://github.com/mate
 
 ## 실행
 
-대시보드의 과제별 로그를 `gap.jsonl`, `metal.jsonl`로 저장한 예입니다. 각 파일은 하나의 과제와 완료된 5개 폴드를 포함해야 합니다.
+MatEval Live의 과제별 실행 기록을 `gap.jsonl`, `metal.jsonl`로 저장한 예입니다. 각 파일은 하나의 과제와 완료된 5개 폴드를 포함해야 합니다.
 
 ```bash
 python -m matfm_live.native_matbench gap.jsonl metal.jsonl -o results.json.gz
@@ -28,7 +28,7 @@ python -m matfm_live.native_matbench gap.jsonl metal.jsonl -o results.json.gz
 3. 회귀는 그대로 예측값을, 분류는 양성 확률을 `task.record`에 전달합니다. [공식 분류 규약](https://github.com/materialsproject/matbench/blob/main/docs_src/How%20To%20Use/probability-migration.md)에 따라 ROC AUC는 연속 확률, 균형 정확도는 양성 확률이 0.5를 초과하는 판정으로 계산합니다. 이미 반올림한 판정값을 실수로 변환해도 원래 확률은 복원되지 않습니다.
 4. 폴드별 주 지표, 평균 및 모집단 표준편차를 비교하고 분류의 균형 정확도도 확인합니다. 공식 `validate()`를 통과한 뒤 `to_file()`로 저장하고 `from_file()`로 다시 열어 전체 점수를 대조합니다.
 
-이 절차에서 눈으로 확인할 수 있는 것은 기록된 예측과 점수 간의 일치 여부입니다. 사전학습 자료 중복, 검증 정책, 학습 과정의 누수, 알고리즘 공개 요건은 별도로 확인해야 합니다. 외부 전송이나 리더보드 등록은 하지 않습니다.
+이 절차에서 눈으로 확인할 수 있는 것은 기록된 예측과 점수 간의 일치 여부입니다. 사전학습 자료 중복, 검증 정책, 학습 과정의 누수, 알고리즘 공개 요건은 별도로 확인해야 합니다. 외부로 전송하거나 공식 순위표에 등록하지 않습니다.
 
 ## 독립 확인
 
