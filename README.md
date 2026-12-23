@@ -1,13 +1,13 @@
-# MatFM Live
+# MatEval Live
 
 Matbench와 Matbench Discovery에서 내 모델을 평가해 보세요.<br>
 공개 모델과 점수를 비교하고, DFT 판정과 모델 예측이 다른 물질의 결정 구조를 3D로 살펴볼 수 있어요.
 
-**[설치 없이 써 보기 (ZIP)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatFM-Live-Preview.zip)**
+**[설치 없이 써 보기 (ZIP)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Live-Preview.zip)**
 
-압축을 풀고 `MatFM-Live-Preview.html`을 열면 영상 속 산화물 96개의 결과가 나와요. 평가 결과 상단에서 **Discovery 전체 과제** 또는 **Matbench 시각화**를 고르면 다른 예제로 전환할 수 있어요.
+압축을 풀고 `MatEval-Live-Preview.html`을 열면 영상 속 산화물 96개의 결과가 나와요. 평가 결과 상단에서 **Discovery 전체 과제** 또는 **Matbench 시각화**를 고르면 다른 예제로 전환할 수 있어요.
 
-[![산화물 96개의 MAE를 50, 30, 20 meV/atom과 비교하고 DFT와 모델의 판정이 다른 물질을 찾는 29초 영상](docs/media/results-mae-ecdd352f12.webp)](docs/example.md)
+[![산화물 96개의 MAE를 50, 30, 20 meV/atom과 비교하고 DFT와 모델의 판정이 다른 물질을 찾는 29초 영상](docs/media/results-mae-7607b644c2.webp)](docs/example.md)
 
 ## 시작하기
 
@@ -94,14 +94,14 @@ DFT 기준은 **불안정**(+19.68 meV/atom)이지만 CHGNet은 **안정**(최�
 
 Discovery 과제 선택부터 산화물 3개의 안정성 판정과 강철 시료 312개의 예측 오차를 읽는 법까지 담았어요. 금속 여부를 분류한 예제도 확인해 보세요.
 
-[![첫 실행부터 과제 선택과 DFT 판정 비교까지](docs/media/tutorial-mae-e5fdf1da48.webp)](docs/first-run.md)
+[![첫 실행부터 과제 선택과 DFT 판정 비교까지](docs/media/tutorial-mae-1246fb0ad8.webp)](docs/first-run.md)
 
 [단계별 설명 보기](docs/first-run.md)
 
 **영상 내려받기 (1440p MP4)**
 
-- [첫 평가 (49초)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatFM-Live-Tutorial.mp4?v=280b5c0ce3)
-- [Discovery 5개 과제 실행 방법 (36초)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatFM-Discovery-Extras.mp4?v=ff0005838a)
-- [MAE 목표와 물질별 분석 (29초)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatFM-Results.mp4?v=3d7ebbb4df)
+- [첫 평가 (49초)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Live-Tutorial.mp4?v=2bf2737ecc)
+- [Discovery 5개 과제 실행 방법 (36초)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Discovery-Extras.mp4?v=de271fdab6)
+- [MAE 목표와 물질별 분석 (29초)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Results.mp4?v=84b85ec384)
 
 </details>

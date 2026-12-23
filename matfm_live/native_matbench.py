@@ -131,7 +131,7 @@ def export(logs, output):
         raise ValueError("No Matbench logs supplied")
     mb = MatbenchBenchmark(autoload=False, subset=list(paths))
     mb.add_metadata({
-        "origin": "MatFM Live, offline conversion of held-out predictions",
+        "origin": "MatEval Live, offline conversion of held-out predictions",
         "scope": "Local verification only. Training data and model provenance require separate review.",
     })
     previous = os.environ.get("MATMINER_DATA")

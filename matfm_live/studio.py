@@ -1,4 +1,4 @@
-"""Loopback-only MatFM studio for trusted, locally registered Python models."""
+"""Loopback-only MatEval Live Studio for trusted, locally registered Python models."""
 from __future__ import annotations
 
 import argparse
@@ -676,7 +676,7 @@ def main(argv=None):
                             mace_python=args.mace_python, mattersim_python=args.mattersim_python)
     except (OSError, ValueError, OverflowError) as exc:
         parser.error(str(exc))
-    print("MatFM Studio", url, flush=True)
+    print("MatEval Live Studio", url, flush=True)
     try:
         if not args.no_open:
             webbrowser.open(url)

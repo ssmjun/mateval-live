@@ -12,6 +12,11 @@ RAW = "https://github.com/ssmjun/matfm-live/raw/refs/heads/main/"
 
 
 class GuideTest(unittest.TestCase):
+    def assert_report_brand(self, report):
+        self.assertIn(b"<title>MatEval Live", report)
+        self.assertIn(b"MatEval <b>Live</b>", report)
+        self.assertIn(b"<footer><span>MatEval Live", report)
+
     def test_local_links_and_downloads(self):
         for page in [ROOT / "README.md", *DOCS.glob("*.md")]:
             for href in re.findall(r"\]\(([^)]+)\)", page.read_text(encoding="utf8")):
@@ -33,18 +38,20 @@ class GuideTest(unittest.TestCase):
                             self.assertIn(anchor, slugs)
 
     def test_example_download(self):
-        with zipfile.ZipFile(DOCS / "media" / "MatFM-Example.zip") as archive:
-            self.assertEqual(archive.namelist(), ["MatFM-Example.html"])
-            report = archive.read("MatFM-Example.html")
+        with zipfile.ZipFile(DOCS / "media" / "MatEval-Example.zip") as archive:
+            self.assertEqual(archive.namelist(), ["MatEval-Example.html"])
+            report = archive.read("MatEval-Example.html")
         self.assertEqual(report, (DOCS / "index.html").read_bytes())
+        self.assert_report_brand(report)
         self.assertIn(b"const LIVE=false;", report)
         self.assertIn(b"wbm-4-26499", report)
 
     def test_offline_demo_and_inline_walkthrough(self):
-        filename = "MatFM-Live-Preview.zip"
+        filename = "MatEval-Live-Preview.zip"
         with zipfile.ZipFile(DOCS / "media" / filename) as archive:
-            self.assertEqual(archive.namelist(), ["MatFM-Live-Preview.html"])
-            report = archive.read("MatFM-Live-Preview.html")
+            self.assertEqual(archive.namelist(), ["MatEval-Live-Preview.html"])
+            report = archive.read("MatEval-Live-Preview.html")
+        self.assert_report_brand(report)
         self.assertIn(b"const LIVE=false;", report)
         self.assertIn(b"connect-src 'none'", report)
         for path in (ROOT / "README.md", DOCS / "example.md"):
@@ -56,10 +63,10 @@ class GuideTest(unittest.TestCase):
         readme = (ROOT / "README.md").read_text(encoding="utf8")
         example = (DOCS / "example.md").read_text(encoding="utf8")
         for prefix, movie, pages in (
-                ("results-mae", "MatFM-Results.mp4", [readme, example]),
-                ("discovery-extras", "MatFM-Discovery-Extras.mp4",
+                ("results-mae", "MatEval-Results.mp4", [readme, example]),
+                ("discovery-extras", "MatEval-Discovery-Extras.mp4",
                  [(DOCS / "discovery-extras.md").read_text(encoding="utf8")]),
-                ("tutorial-mae", "MatFM-Live-Tutorial.mp4", [readme])):
+                ("tutorial-mae", "MatEval-Live-Tutorial.mp4", [readme])):
             clips = list((DOCS / "media").glob(f"{prefix}-*.webp"))
             self.assertEqual(len(clips), 1)
             digest = sha256(clips[0].read_bytes()).hexdigest()[:10]

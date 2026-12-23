@@ -12,6 +12,14 @@ from matfm_live.record import Recorder, _pack, page, read_logs, serve
 
 
 class TestRecord(unittest.TestCase):
+    def test_product_name_in_live_and_saved_reports(self):
+        for live in (True, False):
+            with self.subTest(live=live):
+                html = page([], live=live)
+                self.assertIn("<title>MatEval Live", html)
+                self.assertIn("MatEval <b>Live</b>", html)
+                self.assertIn("<footer><span>MatEval Live", html)
+
     def test_offline_and_truncated(self):
         with TemporaryDirectory() as td:
             p = Path(td)

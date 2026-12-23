@@ -2,9 +2,9 @@
 
 기본 설정인 **WBM만**에서는 WBM 데이터를 쓰는 **결정 안정성**과 **구조 최적화**를 실행해요. **전체 과제**를 선택하면 이원자 분자, 분자동역학, 포논과 열전도도까지 5개를 모두 실행해요.
 
-[![기본 2개에서 5개로 바꾸고 과제별 결과를 읽는 방법](media/discovery-extras-f0bb50fc55.webp)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatFM-Discovery-Extras.mp4?v=ff0005838a)
+[![기본 2개에서 5개로 바꾸고 과제별 결과를 읽는 방법](media/discovery-extras-174433a083.webp)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Discovery-Extras.mp4?v=de271fdab6)
 
-[Discovery 5개 과제 실행 방법 (MP4, 36초)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatFM-Discovery-Extras.mp4?v=ff0005838a)
+[Discovery 5개 과제 실행 방법 (MP4, 36초)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Discovery-Extras.mp4?v=de271fdab6)
 
 ## Studio에서 실행하기
 

@@ -1,4 +1,4 @@
-# MatFM Live에서 Matbench v0.1 평가하기
+# MatEval Live에서 Matbench v0.1 평가하기
 
 Matbench v0.1은 조성이나 결정 구조로 물성을 예측하는 **회귀 10개, 분류 3개 과제**로 구성됩니다. 과제마다 공식 5개 폴드에서 훈련과 평가를 반복합니다. Matbench Discovery의 WBM 평가는 [별도 가이드](wbm.md)를 참고하세요.
 

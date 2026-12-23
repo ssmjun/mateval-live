@@ -1,10 +1,10 @@
 # 어떤 산화물에서 DFT와 CHGNet의 안정성 판정이 달랐을까?
 
-![MAE 32.5280 meV/atom과 다음 목표를 확인하고, DFT와 모델의 판정이 다른 산화물의 3D 구조를 분석하는 29초 영상](media/results-mae-ecdd352f12.webp)
+![MAE 32.5280 meV/atom과 다음 목표를 확인하고, DFT와 모델의 판정이 다른 산화물의 3D 구조를 분석하는 29초 영상](media/results-mae-7607b644c2.webp)
 
-**[설치 없이 써 보기 (ZIP)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatFM-Live-Preview.zip)**
+**[설치 없이 써 보기 (ZIP)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Live-Preview.zip)**
 
-압축을 풀고 `MatFM-Live-Preview.html`을 열면 영상 속 96개 물질의 3D 구조와 모델 순위를 확인할 수 있습니다.
+압축을 풀고 `MatEval-Live-Preview.html`을 열면 영상 속 96개 물질의 3D 구조와 모델 순위를 확인할 수 있습니다.
 
 ## 평가 결과
 
@@ -87,8 +87,8 @@ MAE를 **2.5280 meV/atom** 더 낮추면 다음 목표인 30 meV/atom에 도달�
 <details>
 <summary>영상과 소규모 예제 내려받기</summary>
 
-- [결과 분석 영상 (29초, 1440p MP4)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatFM-Results.mp4?v=3d7ebbb4df)
-- [산화물 3개 리포트 (ZIP)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatFM-Example.zip)
+- [결과 분석 영상 (29초, 1440p MP4)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Results.mp4?v=84b85ec384)
+- [산화물 3개 리포트 (ZIP)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Example.zip)
 
 </details>
 
