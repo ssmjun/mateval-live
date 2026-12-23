@@ -2,7 +2,11 @@
 
 [한국어로 보기](https://github.com/ssmjun/matfm-live/tree/main)
 
-Run materials models on Matbench and Matbench Discovery and watch predictions come in. After a run, compare checkpoints to see which materials changed from stable to unstable or vice versa.
+Evaluate materials models on Matbench and Matbench Discovery and track predictions and errors in real time.
+
+![Six CHGNet crystal structures rotate as their energies change. The final view compares atomic positions with DFT.](docs/media/wbm-relaxation-7faf7bbb18.webp)
+
+This replay brings together six recorded oxide relaxations. Cyan rings mark the final DFT positions.
 
 **[Download the standalone HTML demo (ZIP)](https://github.com/ssmjun/matfm-live/raw/refs/heads/english/docs/media/MatEval-Live-Preview.zip)**
 
@@ -11,8 +15,6 @@ Studio and the demo open in Korean by default. Click **English** to switch langu
 Unzip the download and open `MatEval-Live-Preview.html`. Under **Run experiment → Benchmarks**, select only **Matbench Discovery** and click **Open example results**.
 
 Choose **Materials → Decision mismatch** to see the four oxides out of 96 where the model and DFT disagree on stability.
-
-![Set a target MAE, filter the four stability mismatches and compare model and DFT structures in 29 seconds](docs/media/results-mae-1c6794b53e.webp)
 
 ## Get started
 
@@ -132,12 +134,17 @@ The 96 oxides have a **WBM MAE of 32.53 meV/atom**. Open **Weak spots** to see t
 <details>
 <summary><strong>Video tutorials</strong></summary>
 
+<strong>Set a target MAE and compare model predictions with DFT (29 seconds)</strong>
+
+![Set a target MAE, filter the four stability mismatches and compare model and DFT structures in 29 seconds](docs/media/results-mae-1c6794b53e.webp)
+
 <strong>Saved example with three oxides and 312 steel samples (49 seconds)</strong>
 
 ![Open the demo, select both benchmarks, inspect steel predictions and compare structures with DFT](docs/media/tutorial-mae-1c3e1e972c.webp)
 
 **Download videos (1440p MP4)**
 
+- [Six WBM structure relaxations (6 seconds)](https://github.com/ssmjun/matfm-live/raw/refs/heads/english/docs/media/MatEval-Structures.mp4?v=172cb5831d)
 - [Steel and oxide example (49 seconds)](https://github.com/ssmjun/matfm-live/raw/refs/heads/english/docs/media/MatEval-Live-Tutorial.mp4?v=d6d7f785e2)
 - [Example with all five Discovery tasks (36 seconds)](https://github.com/ssmjun/matfm-live/raw/refs/heads/english/docs/media/MatEval-Discovery-Extras.mp4?v=3511c8c925)
 - [Target MAE and individual materials (29 seconds)](https://github.com/ssmjun/matfm-live/raw/refs/heads/english/docs/media/MatEval-Results.mp4?v=291139cd09)
