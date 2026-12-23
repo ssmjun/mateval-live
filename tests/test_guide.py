@@ -382,6 +382,11 @@ const run=code=>vm.runInContext(code,ctx);
         intro = readme.split("![", 1)[0]
         self.assertIn(f"](docs/media/{tutorials[0]})", intro)
         self.assertIn("MatEval-Live-Preview.zip", intro)
+        # The tutorial must be visible in the opening section, before any setup panels.
+        start = re.search(r"^## (?:시작하기|Get started)$", readme, re.M)
+        self.assertIsNotNone(start)
+        getting_started = re.split(r"^#{1,3} |<details", readme[start.end():], maxsplit=1, flags=re.M)[0]
+        self.assertRegex(getting_started, rf"!\[[^\]]+\]\(docs/media/{re.escape(tutorials[0])}\)")
         for name in ("results", "rank", "materials", "overlay", "md", "cps"):
             data = (DOCS / "media" / f"wbm-{name}.png").read_bytes()
             self.assertEqual(data[1:4], b"PNG")
