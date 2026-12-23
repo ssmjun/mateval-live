@@ -26,9 +26,9 @@ function phaseCaption(j){
   if(e.type==='phase')return (e.fold?tr('폴드 ','Fold ')+e.fold+' ':'')+(phaseLabels[e.stage]||e.stage)+(e.file?' ('+e.file+')':'');
   if(e.type==='fold')return tr('폴드 ','Fold ')+e.fold+tr(' 평가 완료',' complete');
   if(e.type==='train')return tr('폴드 ','Fold ')+e.fold+tr(' 학습 중 (',' training (')+number(e.ntrain)+tr('개)',' samples)');
-  if(e.type==='result')return e.id+tr(' 최종 구조 채점',' · scoring final structure');
-  if(e.type==='crystal'&&!e.symbols?.length)return e.id+tr(' 구조 최적화 중',' · relaxing structure');
-  if(e.type==='crystal'||e.type==='frame')return e.id+tr(' 평가 ',' · evaluation ')+(e.step||0)+' / '+frameBudget(j.task)+tr('회','');
+  if(e.type==='result')return tr(e.id+' 최종 구조 채점','Scoring the final structure for '+e.id);
+  if(e.type==='crystal'&&!e.symbols?.length)return tr(e.id+' 구조 최적화 중','Relaxing the structure of '+e.id);
+  if(e.type==='crystal'||e.type==='frame')return e.id+tr(' 평가 ',', evaluation ')+(e.step||0)+' / '+frameBudget(j.task)+tr('회','');
   return tr('실행 준비 중','Preparing run');
 }
 function taskFlow(j){

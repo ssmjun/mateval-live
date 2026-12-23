@@ -191,7 +191,7 @@ assert.ok(chooseWeight('chgnet_probe','custom'));
 assert.equal($('launch').disabled,false);
 assert.equal(getPlan().data.checkpoint,'custom');
 assert.deepEqual(getPlan().data.tasks,['matbench_glass']);
-assert.match(menu.innerHTML,/CHGNet · lab.safetensors/);
+assert.match(menu.innerHTML,/CHGNet \(lab\.safetensors\)/);
 menu.value='mace';menu.onchange();
 assert.equal($('weightMeta').hidden,true);
 assert.equal(getPlan().data.suite,'discovery');

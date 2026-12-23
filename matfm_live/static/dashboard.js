@@ -142,7 +142,7 @@ function liveBlock(){
   const s=liveStage();
   if(!s)return '';
   const title=s.run?'<button class="jump" data-job="'+ix(s.run)+'">'+esc(s.title)+' ↗</button>':'<b>'+esc(s.title)+'</b>';
-  const left=Number.isFinite(s.remaining)&&s.remaining>=1?s.scope+tr(' 약 ',' · about ')+formatTime(s.remaining)+tr(' 남음',' left'):'';
+  const left=Number.isFinite(s.remaining)&&s.remaining>=1?s.scope+tr(' 약 ',', about ')+formatTime(s.remaining)+tr(' 남음',' left'):'';
   return `<section class="running liveProgress" aria-label="${tr('진행 상황','Progress')}">
     <div>${title}<small>${s.caption||''}</small></div>
     <div>${progressMeter(s.done,s.total,s.unit)}</div>
@@ -332,7 +332,7 @@ function overview(){
   $('runIssues').innerHTML=runIssues(all,extra);
   $('timePair').innerHTML=mdStatic();
   $('mbPanel').hidden=!list.length;
-  $('mblabel').textContent=tr('v0.1 공식 5개 분할','v0.1 · 5 official folds');
+  $('mblabel').textContent=tr('v0.1 공식 5개 분할','v0.1 with 5 official folds');
   $('scaleNote').innerHTML=tr('표시된 예상 순위는 해당 날짜에 공개된 같은 과제와 지표의 점수와 내 결과를 합친 비교입니다. 분류 ROC AUC는 확률을 제출한 모델만 포함합니다. 예측 차이에서 최대 절대 오차가 발생한 시료나 분류 불일치 건수를 선택하면 물질별 결과가 열립니다. 상대 오차는 <b>1.0이 기준</b>이며 작을수록 좋습니다. 회귀는 MAE ÷ 전체 기준값의 평균 절대편차(MAD), 분류는 (1 − 균형 정확도) ÷ 0.5입니다. 행을 누르면 개별 예측과 폴드별 결과가 열립니다.','Estimated ranks compare your score with published scores for the same task and metric on the date shown. ROC AUC includes only models that reported probabilities. Click the largest absolute error or the number of classification mismatches to inspect individual samples. Lower relative error is better, with <b>1.0 as the baseline</b>. For regression, relative error is MAE divided by the mean absolute deviation (MAD) of all reference values. For classification, it is (1 − balanced accuracy) ÷ 0.5. Click a row to see individual predictions and fold scores.');
   drawTable();
   const expanded=new Set([...$('discoPanel').querySelectorAll('[data-scope][open]')].map(el=>el.dataset.scope));
@@ -480,7 +480,7 @@ function localBoard(j){
     const {count}=orderBoard(rows,metric,false);
     mine[metric.key]={rank:current.rank,tied:current.tied,count};
   }
-  const scope=sample?wbmScopeText(j)+' '+number(a.n)+tr('개',' materials'):tr('WBM 고유 원형 215,488개','WBM · 215,488 unique prototypes');
+  const scope=sample?wbmScopeText(j)+' '+number(a.n)+tr('개',' materials'):tr('WBM 고유 원형 215,488개','215,488 unique WBM prototypes');
   return {rows,metrics,mine,sample,caption:scope+tr(', 공개 모델 ',', ')+number(board.models.length)+tr('개 + 내 결과',' public models + your result'),date:c.as_of};
 }
 function quickRanks(j,print){
@@ -598,11 +598,11 @@ function maeLeaderMessage(a,mae){
   const best=full?String(ref.best):fixed(ref.best,4);
   const gap=mae-ref.best;
   if(ref.score<=ref.best){
-    if(isEnglish())return `${context} · <b>${ref.score===ref.best?'Tied for first':'First place'}</b>. The best public MAE is ${best} meV/atom.`;
+    if(isEnglish())return `${context}  <b>${ref.score===ref.best?'Tied for first':'First place'}</b>. The best public MAE is ${best} meV/atom.`;
     return `${context} <b>${ref.score===ref.best?'공동 ':''}1위</b>예요. 공개 모델 최고 기록은 ${best} meV/atom이에요.`;
   }
   const reduction=gap<.0001?tr('0.0001 meV/atom 미만','less than 0.0001 meV/atom'):tr('약 ','about ')+fixed(gap,4)+' meV/atom';
-  if(isEnglish())return `${context} · Best score <b>${best} meV/atom</b>. Lower MAE by <b>${reduction}</b> to tie for first.`;
+  if(isEnglish())return `${context}. Best score <b>${best} meV/atom</b>. Lower MAE by <b>${reduction}</b> to tie for first.`;
   return `${context} 1위는 <b>${best} meV/atom</b>이에요. MAE를 <b>${reduction}</b> 더 낮추면 공동 1위에 도달해요.`;
 }
 function wbmProgress(a,personal=null){
@@ -613,13 +613,13 @@ function wbmProgress(a,personal=null){
   const full=a.scope==='wbm_full';
   if(full?a.n!==wbmTotal:!['wbm_sample','wbm_subset'].includes(a.scope)||a.n>=wbmTotal)return '';
   const scope=isEnglish()?(missing?`${number(a.n-missing)} of ${number(a.n)} valid`:
-    (full?'Full set · ':'Sample · ')+number(a.n)+' materials'):
+    (full?'Full set of ':'Sample of ')+number(a.n)+' materials'):
     missing?`유효 ${number(a.n-missing)} / ${number(a.n)}개`:
       (full?'전체 ':'표본 ')+number(a.n)+'개';
   const targets=personal==null?wbmMaeTargets:[personal];
   const passed=targets.filter(limit=>mae<=limit).length;
   const next=targets[passed];
-  const title=passed?`<strong>${isEnglish()?'Target met · ≤ '+targets[passed-1]+' meV/atom':targets[passed-1]+' meV/atom 이하 성능 달성!'}</strong>`:'';
+  const title=passed?`<strong>${isEnglish()?'Target met at ≤ '+targets[passed-1]+' meV/atom':targets[passed-1]+' meV/atom 이하 성능 달성!'}</strong>`:'';
   let score=fixed(mae,4),message='';
   if(next!=null){
     const gap=mae-next;
@@ -663,7 +663,7 @@ function disco(j,print){
   const labels=a.energy_compatible?['mae','convergence','precision','recall','accuracy','daf',...(standard?['r2']:[])]:[];
   if(scope==='full'&&a.energy_compatible)labels.unshift('f1');
   const nums=labels.length?`<div class="discoNums">${labels.map(k=>`<div><small>${k==='f1'?tr('전체 F1 ↑','Full F1 ↑'):mLabels[k]}${k==='mae'?' (meV/atom)':''}</small><b>${fmt(a,k)}</b></div>`).join('')}</div>`:'';
-  const reference=scope==='full'?`<div class="rankBand">${rankBadge(a,'full_test_set',tr('전체 F1','Full F1'))}${rankBadge(a,'rmsd_auc','RMSD AUC')}</div><p class="rankNote"><a target="_blank" rel="noreferrer" href="https://matbench-discovery.materialsproject.org/?sort=-F1">${tr('공식 F1 표 ↗','Official F1 leaderboard ↗')}</a>${tr(', 고유 원형, 힘 예측 모델, 동점은 공동 순위입니다.',' · Unique prototypes, models that predict forces. Tied scores share a rank.')}</p>`:'';
+  const reference=scope==='full'?`<div class="rankBand">${rankBadge(a,'full_test_set',tr('전체 F1','Full F1'))}${rankBadge(a,'rmsd_auc','RMSD AUC')}</div><p class="rankNote"><a target="_blank" rel="noreferrer" href="https://matbench-discovery.materialsproject.org/?sort=-F1">${tr('공식 F1 표 ↗','Official F1 leaderboard ↗')}</a>${tr(', 고유 원형, 힘 예측 모델, 동점은 공동 순위입니다.',' for unique prototypes and force-predicting models. Tied scores share a rank.')}</p>`:'';
   const basis=a.energy_compatible?`<p class="wbmBasis"><b>${tr('안정성 판정','Stability decisions')}</b>　${tr(
     'DFT와 모델의 최종 에너지를 같은 DFT 기준면과 비교합니다. ΔE ≤ 0이면 안정, ΔE > 0이면 불안정입니다.',
     'Compare the final DFT and model energies against the same DFT hull. A material is stable for ΔE ≤ 0 and unstable for ΔE > 0.'
@@ -751,7 +751,7 @@ function mdTables(){
   const d=extra.md;
   if(!d)return '';
   const rows=[...d.cases,...(extra.check?.cases||[])];
-  return `<section class="card mdTable"><div class="line section"><h2>${tr('분자동역학 실측 기록','Measured MD times')}</h2>${pill(tr('속도 측정, 공식 MD 성능과 별도','Timing only · separate from official MD scores'),'neutral')}</div>
+  return `<section class="card mdTable"><div class="line section"><h2>${tr('분자동역학 실측 기록','Measured MD times')}</h2>${pill(tr('속도 측정, 공식 MD 성능과 별도','Timing only (separate from official MD scores)'),'neutral')}</div>
    <div class="roll"><table><thead><tr><th>${tr('원자 수','Atoms')}</th><th>${tr('측정 스텝','Timed steps')}</th><th>Δt</th><th>${tr('물리 시간','Simulated time')}</th><th>${tr('평균 초/step','Mean s/step')}</th><th>${tr('중앙값','Median')}</th><th>${tr('90백분위','90th percentile')}</th><th>${tr('스텝/초','Steps/s')}</th><th>${tr('실측 경과','Wall time')}</th></tr></thead><tbody>
    ${rows.map(c=>`<tr><td>${+c.atoms}${tr('개','')}</td><td>${number(c.steps)}</td><td>${+c.dt_fs} fs</td><td>${physical(c.dt_fs*c.steps)}</td>
     <td><strong>${fixed(c.mean_s,4)}</strong></td><td>${fixed(c.median_s,4)}</td><td>${fixed(c.p90_s,4)}</td><td>${fixed(c.steps_per_s,3)}</td><td>${fixed(c.measured_wall_s,2)}${tr('초',' s')}</td></tr>`).join('')}</tbody></table></div>
@@ -827,9 +827,9 @@ function paper(){
   }).join('');
   $('paper').innerHTML=`<div class="heading"><div><h1>${tr('소재 모델 평가 리포트','Materials model evaluation report')}</h1></div><button id="printReport" class="btn noprint">${tr('인쇄 또는 PDF 저장','Print or save as PDF')}</button></div>
     <div class="card pad paperIntro"><h2>${tr('평가 범위','Benchmarks')}</h2>
-    <p ${mbs().length?'':'hidden'}>${tr('Matbench v0.1에서 ','Matbench v0.1 tasks completed · ')}${unique(done.map(taskID)).length}${tr('개 과제를 완료했습니다. 총 ','. Verified ')}${number(done.reduce((s,j)=>s+reportOf(j).n,0))}${tr('건의 예측과 ',' predictions across ')}${done.length*5}${tr('개 공식 테스트 분할을 확인했습니다. 점수는 각 과제의 5개 폴드 평균 ± 모집단 표준편차입니다.',' official test splits. Each task shows the mean ± population standard deviation over five folds.')}</p>
+    <p ${mbs().length?'':'hidden'}>${tr('Matbench v0.1에서 ','Completed ')}${unique(done.map(taskID)).length}${tr('개 과제를 완료했습니다. 총 ',' Matbench v0.1 tasks. Verified ')}${number(done.reduce((s,j)=>s+reportOf(j).n,0))}${tr('건의 예측과 ',' predictions across ')}${done.length*5}${tr('개 공식 테스트 분할을 확인했습니다. 점수는 각 과제의 5개 폴드 평균 ± 모집단 표준편차입니다.',' official test splits. Each task shows the mean ± population standard deviation over five folds.')}</p>
     <p>${mbs().length?tr('Matbench는 시료 ID와 기준값을 공식 분할별로 대조한 뒤 예측을 다시 채점합니다. ','Matbench verifies sample IDs and reference values against each official split before rescoring predictions. '):''}${wbms().length?tr('Discovery는 선택한 WBM 범위의 구조와 에너지를 집계합니다. ','Discovery summarizes structures and energies for the selected WBM scope. '):''}${tr('이 결과는 연구용 로컬 평가이며 공식 리더보드 순위가 아닙니다.','This local evaluation is for research. The results do not establish an official leaderboard rank.')}</p>
-    ${failed.length?tr('<p class="bad">최종 집계에서 제외한 과제  ','<p class="bad">Tasks excluded from final scores · ')+failed.map(j=>esc(taskName(j))+' ('+statusNames[reportOf(j).status]+')').join(', ')+'</p>':''}
+    ${failed.length?tr('<p class="bad">최종 집계에서 제외한 과제  ','<p class="bad">Excluded from final scores  ')+failed.map(j=>esc(taskName(j))+' ('+statusNames[reportOf(j).status]+')').join(', ')+'</p>':''}
     </div>${sections}${wbms().map(j=>disco(j,true)).join('')}
     ${extra.md?`<div class="paperBlock">${mdTables()}${mdStatic()}</div>`:''}
     <div class="card pad paperIntro"><h2>${tr('재현 정보','Reproducibility')}</h2>
@@ -993,6 +993,7 @@ function openRun(id){
 async function start(){
   try{
     if(studio){
+      $('studioExit').hidden=!LIVE||!!extra.demo;
       fetching=false;$('studioTab').hidden=false;
       showView('studio');
       await getConfig();loading=false;render();return;

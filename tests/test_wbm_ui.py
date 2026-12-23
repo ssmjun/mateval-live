@@ -208,17 +208,17 @@ assert.doesNotMatch(structureSummary(job),/잠정/);
 """
         subprocess.run(["node", "-"], input=source + code, text=True, check=True, timeout=15)
 
-    def test_outcomes_and_missing_values(self):
+    def run_explorer(self, checks):
         code = r"""
 const assert = require('node:assert/strict');
 const nodes = {};
 const LIVE = false, window = globalThis;
 const document = {getElementById: id => nodes[id] ??= {
   value:'', style:{}, querySelector:()=>({open:false}), setAttribute(k,v){this[k]=v},
-  replaceChildren(){}, classList:{toggle(){}}
+  removeAttribute(k){delete this[k]}, replaceChildren(){}, scrollIntoView(){}, classList:{toggle(){}}
 }};
 const items=()=>[...jobs.values()], ix=()=>0, taskName=()=> 'WBM', taskID=taskName, modelName=()=> 'test';
-const ready=()=>true, kind=()=> 'discovery', showView=()=>{};
+const ready=()=>true, kind=j=>isDiscovery(j)?'discovery':'regression', showView=()=>{};
 const reportOf=()=>({status:'complete',metrics:{},energy_compatible:true});
 """ + (STATIC / "viewer.js").read_text(encoding="utf8") + "\n" + (
             STATIC / "explorer.js"
@@ -228,9 +228,15 @@ absorb([task]);
 assert.equal(frameBudget(task),501);
 assert.equal(forceConverged(task,.03),false);
 assert.equal(forceConverged({},.03),true);
+const ids=()=>Array.from($('mxResults').innerHTML.matchAll(/<td><b>.*?<\/b><small>(.*?)<\/small>/g),m=>m[1]);
 const add=(id,result)=>absorb([
   {type:'crystal',id,name:id},{type:'result',id,rms:.01,auc:.8,...result}
 ]);
+""" + checks
+        subprocess.run(["node", "-"], input=(STATIC / "locale.js").read_text(encoding="utf8") + code, text=True, check=True, timeout=15)
+
+    def test_outcomes_and_missing_values(self):
+        self.run_explorer(r"""
 add('a',{target:0,hull:0,rms:.09,auc:0});
 add('b',{target:1,hull:1,rms:null,auc:0,converged:true});
 assert.equal(wbmTally(active).correct,2);
@@ -295,5 +301,78 @@ openExplorer(0,'correct');
 assert.equal($('mxResults').innerHTML.split('data-mx-row').length-1,30);
 assert.equal($('mxNext').disabled,false);
 assert.equal($('mxPager').hidden,false);
-"""
-        subprocess.run(["node", "-"], input=(STATIC / "locale.js").read_text(encoding="utf8") + code, text=True, check=True, timeout=15)
+""")
+
+    def test_explorer_sorts_signed_numbers_before_paging_and_keeps_missing_last(self):
+        self.run_explorer(r"""
+add('a',{target:10,hull:-2});
+add('b',{target:-15,hull:-10});
+add('c',{target:2,hull:18});
+add('d',{target:12,hull:111,excluded:true});
+add('e',{target:null,hull:null,failure:'FIRE'});
+renderExplorer();
+assert.equal($('explorer').innerHTML.match(/data-mx-sort=/g).length,3);
+assert.equal($('mxErrorHeader')['aria-sort'],'descending');
+assert.match($('mxReference').innerHTML,/DFT ΔE.*↕/);
+assert.deepEqual(ids(),['c','a','b','d','e']);
+$('mxError').onclick();
+assert.equal($('mxErrorHeader')['aria-sort'],'ascending');
+assert.deepEqual(ids(),['b','a','c','d','e']);
+$('mxReference').onclick();
+assert.equal($('mxErrorHeader')['aria-sort'],undefined);
+assert.equal($('mxReferenceHeader')['aria-sort'],'ascending');
+assert.deepEqual(ids(),['b','c','a','d','e']);
+$('mxReference').onclick();
+assert.deepEqual(ids(),['d','a','c','b','e']);
+$('mxPrediction').onclick();
+assert.deepEqual(ids(),['b','a','c','d','e']);
+$('mxPrediction').onclick();
+assert.deepEqual(ids(),['c','a','b','d','e']);
+setLanguage('en');renderExplorer();
+assert.match($('mxPrediction').innerHTML,/Model ΔE.*↓/);
+assert.equal($('mxPredictionHeader')['aria-sort'],'descending');
+assert.deepEqual(ids(),['c','a','b','d','e']);
+let csv,selected;
+const csvEscape=x=>String(x??''), download=(name,body)=>{csv=body};
+$('mxExport').onclick();
+const order=ids();
+csv.text().then(text=>assert.deepEqual(text.trim().split('\r\n').slice(1).map(row=>row.split(',')[9]),order));
+choose=(job,pos)=>{selected=active.crystals[pos].id};
+$('mxResults').onclick({target:{closest:()=>({dataset:{mxRow:'0'}})}});
+assert.equal(selected,'c');
+openExplorer(0,'correct');
+for(let i=0;i<35;i++)add('n'+i,{target:i,hull:i});
+renderExplorer();
+assert.equal(ids()[0],'n34');
+$('mxNext').onclick();
+assert.equal($('mxPage').textContent,'2 / 2');
+$('mxReference').onclick();
+assert.equal($('mxPage').textContent,'1 / 2');
+assert.equal(ids()[0],'b');
+$('mxFind').value='n';
+$('mxReference').onclick();
+assert.equal(ids()[0],'n34');
+assert.equal($('mxFind').value,'n');
+assert.match($('mxTotal').textContent,/Decision match 35/);
+$('mxClear').onclick();
+assert.equal($('mxErrorHeader')['aria-sort'],'descending');
+assert.equal(ids()[0],'c');
+""")
+
+    def test_explorer_sorts_per_task_without_changing_large_error_filter(self):
+        self.run_explorer(r"""
+const mbReference=()=> 'Test', mbUnit=()=> 'MPa';
+add('a',{target:10,hull:-2});
+add('b',{target:-15,hull:-10});
+const points=Array.from({length:20},(_,i)=>({id:'m'+i,name:'X',y:100+i,pred:100+2*i}));
+absorb([{job:'reg',type:'task',task:'steels',unit:'MPa'},{job:'reg',type:'fold',fold:1,points}]);
+renderExplorer();
+$('mxReference').onclick();
+assert.deepEqual(ids().slice(0,4),['b','m0','a','m1']);
+$('mxOrder').value='group';$('mxOrder').onchange();
+assert.deepEqual(ids().slice(0,4),['b','a','m0','m1']);
+openExplorer(1,'large');
+assert.deepEqual(ids(),['m19']);
+$('mxPrediction').onclick();
+assert.deepEqual(ids(),['m19']);
+""")

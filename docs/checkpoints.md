@@ -117,8 +117,8 @@ Git 저장소에는 가중치가 없어요. MACE와 MatterSim은 첫 실행 때 
 | 모델 | 가중치와 저장 위치 | 배포 조건 |
 |---|---|---|
 | [CHGNet](https://github.com/CederGroupHub/chgnet) | 공식 패키지에 포함 | [라이선스](https://github.com/CederGroupHub/chgnet/blob/main/LICENSE) |
-| [MACE](https://github.com/ACEsuit/mace-foundations#readme) | `medium-mpa-0`, `medium-0b3` 각각 약 79.5 MB · `~/.cache/mace` | [MIT](https://github.com/ACEsuit/mace-foundations/blob/main/LICENSE) |
-| [MatterSim](https://github.com/microsoft/mattersim/blob/main/MODEL_CARD.md) | `mattersim-v1.0.0-1M.pth` 약 17.9 MB, `mattersim-v1.0.0-5M.pth` 약 91.2 MB · `~/.local/mattersim/pretrained_models` | [MIT](https://github.com/microsoft/mattersim/blob/main/LICENSE.txt) |
+| [MACE](https://github.com/ACEsuit/mace-foundations#readme) | `medium-mpa-0`, `medium-0b3` 각각 약 79.5 MB<br>`~/.cache/mace` | [MIT](https://github.com/ACEsuit/mace-foundations/blob/main/LICENSE) |
+| [MatterSim](https://github.com/microsoft/mattersim/blob/main/MODEL_CARD.md) | `mattersim-v1.0.0-1M.pth` 약 17.9 MB, `mattersim-v1.0.0-5M.pth` 약 91.2 MB<br>`~/.local/mattersim/pretrained_models` | [MIT](https://github.com/microsoft/mattersim/blob/main/LICENSE.txt) |
 
 가중치와 관련 코드를 재배포할 때는 원 저작권과 라이선스 고지를 유지하세요.
 

@@ -16,8 +16,8 @@ const scopeNames={
   get preview(){return tr('산화물 예제','Oxide example')}
 };
 const benchmarkLabel = m => m.suites.length>1?tr('두 벤치마크','Both benchmarks'):m.suites[0]==='discovery'?tr('Discovery 전용','Discovery only'):tr('Matbench 전용','Matbench only');
-const friendly = m => ({chgnet_probe:'CHGNet',chgnet:'CHGNet 0.3.0',composition:tr('원소 임베딩','Element embeddings'),our_model:tr('사용자 모듈 예제','Custom module example')})[m?.id]||m?.label||'';
-const modelTitle = m => friendly(m).replaceAll('\u00b7',' ')+(m.preset&&studio&&!m.installed?tr(' (설치 필요)',' (installation required)'):'');
+const friendly = m => ({chgnet_probe:'CHGNet',chgnet:'CHGNet 0.3.0',composition:tr('원소 임베딩','Element embeddings'),our_model:tr('사용자 모듈 예제','Custom module example')})[m?.id]||m?.label?.replace(/\s*\u00b7\s*/g,' ')||'';
+const modelTitle = m => friendly(m)+(m.preset&&studio&&!m.installed?tr(' (설치 필요)',' (installation required)'):'');
 function historyLabel(r){
   const m=config.models.find(m=>m.id===r.model);
   const title=r.checkpoint==='chgnet-0.3.0.safetensors'?'CHGNet 0.3.0':r.checkpoint||friendly(m)||r.model;
@@ -206,7 +206,7 @@ function choiceLabel(m,f){
     if(f.name==='chgnet-0.3.0.safetensors')return 'CHGNet 0.3.0';
     if(f.name==='chgnet-r2scan.safetensors')return 'CHGNet r²SCAN';
   }
-  return friendly(m)+' · '+f.name;
+  return friendly(m)+' ('+f.name+')';
 }
 function renderModels(selected=$('model').value){
   const models=config.models;
@@ -308,7 +308,7 @@ function fields(){
   $('weightMeta').title=f&&studio&&!extra.demo?[
     f.size>=1048576?fixed(f.size/1048576,2)+' MiB':fixed(f.size/1024,1)+' KiB',
     new Date(f.mtime*1000).toLocaleString(tr('ko-KR','en-US')),config.checkpoint_root+'/'+dir
-  ].join(' · '):'';
+  ].join('\n'):'';
   $('pickTasks').hidden=!mb;$('pickCrystal').hidden=!wbm;$('mdValues').hidden=!md;
   $('mdLabel').innerHTML=md&&d.md_steps>0&&d.dt_fs>0?
     tr(`각 셀에서 ${physical(d.md_steps*d.dt_fs)} 동안의 움직임을 계산해요. 처음 10스텝은 예열로 제외해요.`,
@@ -660,7 +660,7 @@ function linkSetup(){
         if(model&&chooseWeight(model.id,id))status.textContent=tr('서버에 저장된 체크포인트를 선택했어요.','Selected the checkpoint saved on the server.');
       };
       remove.textContent='×';remove.title=tr('링크 기록 삭제','Remove link');
-      remove.setAttribute('aria-label',open.textContent+tr(' 링크 기록 삭제',' · Remove link'));
+      remove.setAttribute('aria-label',tr(open.textContent+' 링크 기록 삭제','Remove link to '+open.textContent));
       remove.onclick=()=>{
         if(importing)return;
         history.remove(url);renderLinks();

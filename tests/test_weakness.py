@@ -74,7 +74,7 @@ for (const [job,task] of [['reg','matbench_steels'],['cls','matbench_glass']]){
   absorb([{job,type:'summary'}]);
 }
 const reg=weaknessAnalysis(jobs.get('reg')), cls=weaknessAnalysis(jobs.get('cls'));
-assert.match(reg.summary,/2번 폴드 5개 · MAE 4\.00 MPa/);
+assert.match(reg.summary,/2번 폴드 \(시료 5개\), MAE 4\.00 MPa/);
 assert.match(reg.html,/data-inspect="reg-2-0" data-fold="2"/);
 assert.doesNotMatch(reg.html,/판정 불일치/);
 assert.match(cls.summary,/오분류율 100\.0%/);

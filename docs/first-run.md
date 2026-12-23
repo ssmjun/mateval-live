@@ -38,10 +38,10 @@ CUDA 버전과 `True`가 나오면 `python start.py`로 Studio를 여세요.
 
 | 설정 | 확인할 값 |
 |---|---|
-| 모델 · 체크포인트 | **CHGNet 0.3.0** · `chgnet-0.3.0.safetensors` |
+| 모델과 체크포인트 | **CHGNet 0.3.0** (`chgnet-0.3.0.safetensors`) |
 | 장치 | GPU(CUDA)로 고정 |
 | Discovery 과제 선택 | <strong>WBM만 (기본 2개)</strong> |
-| WBM 평가 범위 | **물질 수**에 3 입력 · 구조당 최대 500스텝 |
+| WBM 평가 범위 | **물질 수**에 3 입력 (구조당 최대 500스텝) |
 | 분자동역학(MD) 계산 속도 측정 | 끄기 |
 | Matbench 과제 선택 | **강철 항복 강도**만 선택 |
 

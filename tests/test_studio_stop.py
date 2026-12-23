@@ -1,5 +1,7 @@
 """Stop one evaluation without closing Studio or losing the run's files."""
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import redirect_stdout
+from io import StringIO
 import json
 from pathlib import Path
 from subprocess import DEVNULL, Popen
@@ -7,17 +9,47 @@ import sys
 from tempfile import TemporaryDirectory
 import threading
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 from urllib.error import HTTPError
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
-from matfm_live.studio import Studio, serve
+from matfm_live.studio import Studio, main, serve
 
 
 class StudioStopTest(unittest.TestCase):
     def setUp(self):
         self.root = Path(self.enterContext(TemporaryDirectory()))
+
+    def test_terminal_explains_how_to_exit_and_confirms_shutdown(self):
+        server, output = Mock(), StringIO()
+        url = "http://127.0.0.1:12345/example/"
+        with (patch("matfm_live.studio.serve", return_value=(server, url)),
+              patch("matfm_live.studio.threading.Event") as event, redirect_stdout(output)):
+            event.return_value.wait.side_effect = KeyboardInterrupt
+            self.assertEqual(main(["--no-open"]), 0)
+        lines = output.getvalue().splitlines()
+        self.assertEqual(lines[0], "MatEval Live Studio " + url)
+        self.assertIn("브라우저를 닫아도", output.getvalue())
+        self.assertIn("Ctrl+C", output.getvalue())
+        self.assertIn("서버를 종료했습니다", lines[-1])
+        server.shutdown.assert_called_once_with()
+        server.server_close.assert_called_once_with()
+
+    def test_worker_exit_does_not_announce_server_shutdown(self):
+        studio = Studio(self.root)
+        self.addCleanup(studio.stop)
+        for code, message in [(0, "평가 완료"), (1, "평가 실패")]:
+            with (self.subTest(code=code), redirect_stdout(StringIO()) as output,
+                  patch("matfm_live.studio.subprocess.Popen") as spawn):
+                spawn.return_value.wait.return_value = code
+                studio.start({"model": "chgnet"})
+                studio.watcher.join(5)
+                self.assertFalse(studio.watcher.is_alive())
+                self.assertIn(message, output.getvalue())
+                self.assertIn("Ctrl+C", output.getvalue())
+                self.assertNotIn("서버를 종료했습니다", output.getvalue())
+                self.assertNotIn("리포트 저장 완료", output.getvalue())
 
     def test_stop_endpoint_is_scoped_and_idempotent_while_worker_exits(self):
         previous = "20261222-123456-aaaaaaaaaaaa"

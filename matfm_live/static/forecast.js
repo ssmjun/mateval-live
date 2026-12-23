@@ -36,7 +36,7 @@ function forecastSummary(j,goal){
     s.outliers&&tr('에너지 이상치 '+s.outliers+'개','Energy outliers: '+s.outliers),
     s.invalid&&tr('수치 오류 '+s.invalid+'개','Numerical errors: '+s.invalid),
     s.unrelaxed>=5&&tr('최근 '+s.unrelaxed+'개 연속 힘 미수렴','Forces did not converge for the last '+s.unrelaxed+' materials')
-  ].filter(Boolean).join(' · ');
+  ].filter(Boolean).join(', ');
 
   // WBM order is not randomized. Project each consecutive block's average
   // onto the remaining rows instead of claiming a statistical confidence level.

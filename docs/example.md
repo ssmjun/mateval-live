@@ -1,6 +1,6 @@
 # 어떤 산화물에서 DFT와 CHGNet의 안정성 판정이 달랐을까?
 
-**[설치 없이 보기 · HTML 데모 내려받기 (ZIP)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Live-Preview.zip)**
+**[설치 없이 열 수 있는 HTML 데모 내려받기 (ZIP)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Live-Preview.zip)**
 
 압축을 풀고 `MatEval-Live-Preview.html`을 열면 **실험 실행**이 먼저 보여요. **평가 범위**에서 **Matbench Discovery**만 켜고 **예제 결과 열기**를 누르면 **WBM 산화물 96개**의 저장된 결과가 나와요.
 
@@ -45,7 +45,7 @@ DFT 기준면과의 에너지 차이(ΔE)가 0 이하면 안정, 0보다 크면 
 
 ## 모델 예측이 처음 바뀐 지점
 
-**Yb₂CrSbO₆**(`wbm-4-26499`)를 열면 **나란히 보기**에서 모델의 최적화 경로와 DFT의 최종 구조가 함께 보여요. **최적화 경로 → 모델 ΔE** 그래프 아래에서 **71회차**를 누르세요. 점선은 DFT 계산값이고 곡선은 모델 예측이에요.
+**Yb₂CrSbO₆**(`wbm-4-26499`)를 열면 **나란히 보기**가 열려요. 왼쪽은 모델이 예측한 구조, 오른쪽은 DFT로 계산한 최종 구조예요. **최적화 경로 → 모델 ΔE** 그래프 아래에서 **71회차**를 누르세요. 점선은 DFT 계산값이고 곡선은 모델 예측이에요.
 
 ![Yb₂CrSbO₆의 구조 최적화 80회와 에너지 변화. 71회에 안정성 예측이 바뀌어요.](media/relaxation.webp)
 

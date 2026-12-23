@@ -2,7 +2,7 @@
   "models": [
     {
       "id": "chgnet_probe",
-      "label": "CHGNet · 체크포인트",
+      "label": "CHGNet 체크포인트",
       "module": "examples.chgnet_probe",
       "suites": ["matbench", "discovery"],
       "checkpoint_dir": "chgnet",
@@ -11,35 +11,35 @@
     },
     {
       "id": "mace_mpa",
-      "label": "MACE-MPA-0 · Medium",
+      "label": "MACE-MPA-0 Medium",
       "module": "examples.mace_mpa",
       "suites": ["discovery"],
       "devices": ["cpu", "cuda"]
     },
     {
       "id": "mace_mp",
-      "label": "MACE-MP-0b3 · Medium",
+      "label": "MACE-MP-0b3 Medium",
       "module": "examples.mace_mp",
       "suites": ["discovery"],
       "devices": ["cpu", "cuda"]
     },
     {
       "id": "mattersim_1m",
-      "label": "MatterSim v1 · 1M",
+      "label": "MatterSim v1 1M",
       "module": "examples.mattersim_1m",
       "suites": ["discovery"],
       "devices": ["cpu", "cuda"]
     },
     {
       "id": "mattersim_5m",
-      "label": "MatterSim v1 · 5M",
+      "label": "MatterSim v1 5M",
       "module": "examples.mattersim_5m",
       "suites": ["discovery"],
       "devices": ["cpu", "cuda"]
     },
     {
       "id": "composition",
-      "label": "조성 기반 예제 · 체크포인트",
+      "label": "조성 기반 예제 체크포인트",
       "module": "examples.composition_weights",
       "suites": ["matbench"],
       "checkpoint_dir": "composition",
@@ -48,7 +48,7 @@
     },
     {
       "id": "our_model",
-      "label": "사용자 모듈 예제 · 고정 모델",
+      "label": "사용자 모듈 예제 (체크포인트 선택 없음)",
       "module": "examples.my_model",
       "suites": ["matbench", "discovery"]
     }

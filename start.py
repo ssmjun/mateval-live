@@ -43,7 +43,7 @@ def main(argv=None):
                       file=sys.stderr)
                 return 1
             except OSError as exc:
-                print(f"체크포인트 준비 실패 · {exc}", file=sys.stderr)
+                print(f"체크포인트를 준비하지 못했습니다. {exc}", file=sys.stderr)
                 return 1
         return studio.main(defaults + args)
 

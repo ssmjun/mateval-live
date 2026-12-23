@@ -90,6 +90,37 @@
     return !tally.done||reportOf(j).status==='invalid'?'':outcomePanel(tally,usesOfficialEnergy(j),ix(j));
   };
   let cache, signature, previousOptions, page, mode, rows, searchTimer;
+  const sortColumns = {value:'mxReference', predicted:'mxPrediction', error:'mxError'};
+  let sortKey, ascending;
+  function resetSort(){
+    sortKey='error';
+    ascending=false;
+  }
+  function sortValue(row){
+    // The prediction cell is blank for failed or excluded WBM predictions.
+    if(sortKey==='predicted'&&row.group==='discovery'&&!row.outcome)return null;
+    return row[sortKey];
+  }
+  function compareRows(a,b){
+    const x=sortValue(a), y=sortValue(b);
+    if(!Number.isFinite(x))return Number.isFinite(y)?1:0;
+    if(!Number.isFinite(y))return -1;
+    return ascending?x-y:y-x;
+  }
+  const nextAscending=key=>sortKey===key?!ascending:key!=='error';
+  function sortHeaders(reference,prediction){
+    const titles={value:reference,predicted:prediction,error:tr('절대 오차','Absolute error')};
+    for(const [key,id] of Object.entries(sortColumns)){
+      const active=key===sortKey, header=$(id+'Header'), button=$(id);
+      const arrow=active?(ascending?'↑':'↓'):'↕';
+      if(active)header.setAttribute('aria-sort',ascending?'ascending':'descending');
+      else header.removeAttribute('aria-sort');
+      button.innerHTML=esc(titles[key])+' <span aria-hidden="true">'+arrow+'</span>';
+      button.title=nextAscending(key)?tr('과제별로 작은 값부터 정렬','Sort lowest first within each task'):
+        tr('과제별로 큰 값부터 정렬','Sort highest first within each task');
+    }
+  }
+
   const normalize = text => String(text ?? '').normalize('NFKC').trim().toLowerCase();
 
   function reset() {
@@ -98,6 +129,7 @@
     previousOptions = signature = null;
     mountedEnglish = undefined;
     page = 0;
+    resetSort();
     mode = 'all';
     rows = [];
     if ($('explorer')) $('explorer').replaceChildren();
@@ -170,7 +202,9 @@
         </div>
         <div class="roll" id="mxScroll">
           <table><thead><tr><th>${tr('물질과 시료 ID','Material and ID')}</th><th>${tr('판정과 오차 방향','Decision and error direction')}</th>
-            <th id="mxReference">${tr('기준값','Reference')}</th><th id="mxPrediction">${tr('모델 예측','Prediction')}</th><th title="${tr('과제별로 큰 오차부터 표시','Largest errors first within each task')}">${tr('절대 오차 ↓','Absolute error ↓')}</th><th>${tr('과제별 실행 기록','Run history by task')}</th><th>${tr('과제 성능','Task score')}</th><th>${tr('폴드','Fold')}</th><th></th></tr></thead>
+            ${Object.entries(sortColumns).map(([key,id])=>
+              `<th scope="col" id="${id}Header"><button type="button" id="${id}" data-mx-sort="${key}"></button></th>`).join('')}
+            <th>${tr('과제별 실행 기록','Run history by task')}</th><th>${tr('과제 성능','Task score')}</th><th>${tr('폴드','Fold')}</th><th></th></tr></thead>
           <tbody id="mxResults"></tbody></table>
         </div>
         <div class="line mxPager" id="mxPager"><small id="mxRange"></small>
@@ -184,6 +218,14 @@
           <p id="mxClass">${tr('금속 또는 완전 비정질 형성 확률이 0.5를 초과하면 해당 분류(1)를 부여합니다. 절대 오차는 기준 분류(0 또는 1)와 예측 확률의 차이입니다. ROC AUC에는 확률을 그대로 사용합니다.','A probability above 0.5 predicts class 1 (metal or fully amorphous). Absolute error is the distance between the reference class (0 or 1) and the predicted probability. ROC AUC uses the original probabilities.')}</p>
         </details>
       </div>`;
+    for(const [key,id] of Object.entries(sortColumns)){
+      $(id).onclick=()=>{
+        ascending=nextAscending(key);
+        sortKey=key;
+        apply(true);
+        $('mxScroll').scrollTop=0;
+      };
+    }
     $('mxTask').onchange = $('mxOrder').onchange = () => apply(true);
     $('mxFind').oninput = () => {
       clearTimeout(searchTimer);
@@ -198,6 +240,7 @@
       }
     };
     $('mxClear').onclick = () => {
+      resetSort();
       mode='all'; $('mxFind').value=''; $('mxOrder').value='alternate'; $('mxTask').value='';
       apply(true);
     };
@@ -266,8 +309,8 @@
     const kinds = new Set(jobs.map(kind));
     const disc = kinds.has('discovery');
     const onlyWBM=disc&&kinds.size===1;
-    $('mxReference').textContent=onlyWBM?'DFT ΔE':jobs.length===1?mbReference(jobs[0]):tr('비교 기준','Reference');
-    $('mxPrediction').textContent=onlyWBM?tr('모델 ΔE','Model ΔE'):tr('모델 예측','Prediction');
+    sortHeaders(onlyWBM?'DFT ΔE':jobs.length===1?mbReference(jobs[0]):tr('비교 기준','Reference'),
+      onlyWBM?tr('모델 ΔE','Model ΔE'):tr('모델 예측','Prediction'));
     $('mxHull').hidden=!disc;
     $('mxLarge').hidden=!kinds.has('regression');
     $('mxClass').hidden=!kinds.has('classification');
@@ -296,6 +339,8 @@
             (mode==='large'&&r.large) || (mode==='unrelaxed'&&r.unrelaxed) ||
             (mode==='unmatched'&&r.unmatched)) group.push(r);
       }
+      // Keep the cached error ranking (and its top 5% cutoff) independent of display order.
+      if(sortKey!=='error'||ascending)group.sort(compareRows);
       if (group.length) groups.push(group);
     }
     $('mxWarning').hidden = !warnings.length;

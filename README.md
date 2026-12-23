@@ -4,7 +4,7 @@
 
 Matbench와 Matbench Discovery에서 소재 모델을 직접 평가하고 진행 상황을 실시간으로 확인하세요. 평가가 끝나면 체크포인트를 바꿨을 때 어떤 물질의 안정성 판정이 달라졌는지 비교할 수 있어요.
 
-**[설치 없이 보기 · HTML 데모 내려받기 (ZIP)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Live-Preview.zip)**
+**[설치 없이 열 수 있는 HTML 데모 내려받기 (ZIP)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Live-Preview.zip)**
 
 압축을 풀고 `MatEval-Live-Preview.html`을 여세요. **실험 실행 → 평가 범위**에서 **Matbench Discovery**만 켜고 **예제 결과 열기**를 누르세요.
 
@@ -62,6 +62,8 @@ conda activate matfm-live && python start.py
 3. **물질 수**에 3을 입력하세요. 실행 중 **예상 MAE**까지 보려면 기본값인 96개로 두세요.
 4. **실행 요약**에서 물질 수를 확인하고 **평가 시작**을 누르세요. 처음에는 WBM 데이터를 내려받아요.
 
+브라우저를 닫아도 Studio는 계속 실행돼요. 평가가 끝나면 Studio를 시작한 터미널에서 `Ctrl+C`로 종료하세요.
+
 ## 실시간 예측과 결과 분석
 
 실행 중에는 **평가 결과**에서 남은 시간과 계산 실패, 에너지 이상치를 확인하세요.
@@ -103,7 +105,7 @@ HTML 데모에서는 저장된 예제와 공개 모델의 점수만 비교할 �
 <details>
 <summary><strong>다른 실험과 실행 환경</strong></summary>
 
-- [첫 실험과 GPU·원격 서버 설정](docs/first-run.md)
+- [첫 실험, GPU 설정과 원격 접속](docs/first-run.md)
 - [모델과 체크포인트 바꾸기](docs/checkpoints.md)
 - [Discovery 5개 과제 실행하기](docs/discovery-extras.md)
 - [Studio에서 비교 기준 고정하기](docs/studio.md#결과-분석)
@@ -124,7 +126,7 @@ HTML 데모에서는 저장된 예제와 공개 모델의 점수만 비교할 �
 <details>
 <summary><strong>사용법 영상</strong></summary>
 
-<strong>저장된 예제 · 산화물 3개와 강철 시료 312개 (49초)</strong>
+<strong>산화물 3개와 강철 시료 312개로 보는 예제 (49초)</strong>
 
 ![첫 실행부터 과제 선택과 DFT 판정 비교까지](docs/media/tutorial-mae-61b5083dac.webp)
 

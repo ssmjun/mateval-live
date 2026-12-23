@@ -41,7 +41,7 @@ python -m matfm_live run --model baseline --task all --out runs/mb13
 조성 과제 4개는 실험 자료를, 결정 구조 과제 9개는 계산 자료를 기준으로 채점합니다. DFT는 밀도 범함수 이론, DFPT는 밀도 범함수 섭동 이론입니다. 아래의 입력은 데이터셋이 제공하는 정보입니다. 모델에 따라 이 중 일부만 사용할 수 있습니다.
 
 <details>
-<summary>13개 과제의 입력·단위·기준 자료</summary>
+<summary>13개 과제의 입력, 단위, 기준 자료</summary>
 
 | 과제 | 입력 | 예측 대상 | 기준 자료 | 단위 또는 분류값 |
 |---|---|---|---|---|
@@ -159,7 +159,7 @@ ExtraTrees 예제의 65개 폴드에서 지표 4개씩 **총 260개 값**이 공
 [저장한 예측을 공식 라이브러리로 재채점하기](../native.md)
 
 <details>
-<summary>분할·원자료 검증, 지표별 허용오차와 한계</summary>
+<summary>데이터 분할과 원자료 검증, 지표별 허용오차와 한계</summary>
 
 1. [Matbench 공식 코드](https://github.com/materialsproject/matbench)와 [원 논문](https://doi.org/10.1038/s41524-020-00406-3)을 따릅니다. [PyPI 0.6 배포본](https://pypi.org/project/matbench/0.6/#files)에서 공식 분할 JSON을 읽고 [matminer 메타데이터](https://github.com/hackingmaterials/matminer/blob/main/src/matminer/datasets/dataset_metadata.json)에 명시된 과제별 데이터를 Materials Project 서버에서 받습니다. 분할 배포본과 과제별 데이터 파일의 SHA-256을 확인합니다.
 2. 과제마다 훈련 및 테스트 분할의 중복과 누락을 검사하고 각 ID가 테스트에 한 번씩 등장하는지 확인합니다. 리포트를 만들 때 각 폴드의 시료 ID와 기준값을 공식 데이터와 대조하고, 저장한 예측으로 점수를 다시 계산합니다.

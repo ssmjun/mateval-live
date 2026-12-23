@@ -28,6 +28,12 @@
 #mxWarning{margin:0 16px 16px;padding:11px 14px;font-size:12px;line-height:1.7;background:#fff3e9;border-radius:9px;color:#9b451c;overflow-wrap:anywhere}
 #mxScroll th,#mxScroll td{padding:12px 14px;color:var(--ink)}
 #mxScroll th{font-weight:600}
+#mxScroll th:has(>button[data-mx-sort]){padding:0}
+#mxScroll button[data-mx-sort]{display:flex;align-items:center;justify-content:flex-end;gap:6px;width:100%;padding:12px 14px;min-height:44px}
+#mxScroll button[data-mx-sort] span{font-size:15px;line-height:1;color:var(--low)}
+#mxScroll th[aria-sort] button,#mxScroll th[aria-sort] button span{color:var(--green)}
+#mxScroll button[data-mx-sort]:hover{background:var(--tint);color:var(--green)}
+#mxScroll button[data-mx-sort]:focus-visible{outline-offset:-3px}
 #mxScroll .bad,#mxScroll .warn{color:#9e4015}
 #mxScroll.oneTask :is(td,th):is(:nth-child(6),:nth-child(7)),#mxScroll.wbmOnly :is(td,th):nth-child(8){display:none}
 #mxScore,#mxScore small,.mxPager small,#explorer .baseNote,#explorer .baseNote summary{color:var(--ink);font-size:13px}
@@ -72,7 +78,7 @@
   .wbmSegments button{gap:3px;padding:10px}
   .wbmSegments span{font-size:12px}
   #explorer .section,.mxPager{padding:14px}
-  #mxScroll td,#mxScroll th{padding:10px 8px}
+  #mxScroll td,#mxScroll th,#mxScroll button[data-mx-sort]{padding:10px 8px}
   #mxScroll td:first-child,#mxScroll th:first-child{padding-left:12px;position:sticky;left:0;z-index:1}
   #mxScroll td:first-child{background:white}
   #mxScroll td:first-child b,#mxScroll td:first-child small{max-width:125px;white-space:normal;overflow-wrap:anywhere}
@@ -87,10 +93,15 @@
 #crystalGrid:has(#geometryPanel:not([hidden])) #structureViewer{grid-column:1/-1}
 #structureViewer .top,#geometryPanel .line,#trajectoryPanel .line{flex-wrap:wrap}
 #formula{overflow-wrap:anywhere}
-.structurePair{position:relative;display:flex;flex:1;margin:16px 0 0}
-.structurePair>div{display:flex;flex-direction:column;flex:1 1 0;min-width:0}
-.structurePair b{color:#80efd5;text-align:center;font-size:13px;line-height:1.5;min-height:26px}
-.structurePair .stage{min-height:clamp(230px,25vw,324px)}
+/* Share the caption row too, so wrapping on one side never changes the zoom. */
+.structurePair{position:relative;display:grid;flex:1;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);grid-template-rows:auto 1fr;margin-top:18px}
+.structurePair>div{display:grid;grid-row:1/3;grid-template-rows:auto 1fr;grid-template-rows:subgrid;min-width:0}
+.structureLabel{text-align:center;line-height:1.45;min-width:0;padding:4px 12px 12px;text-wrap:balance;color:#cbdaea;font-size:14px}
+.structureLabel b{display:block;color:#80efd5;font-size:clamp(18px,1.8vw,22px);margin-bottom:4px;letter-spacing:-.025em}
+#modelStep{display:flex;align-items:baseline;justify-content:center;gap:12px;white-space:nowrap}
+#crystalModelName{overflow:hidden;text-overflow:ellipsis}
+#crystalStep{flex:none}
+.structurePair .stage{min-height:clamp(252px,29vw,376px)}
 #dftPane{box-shadow:-1px 0 #ffffff25}
 #dftCaption{color:#95dceb}
 .structurePair .reset{position:absolute;right:16px;bottom:5px;color:#dceffe;background:#273a4f;border-radius:8px;width:32px;height:32px;font-size:20px}
@@ -104,7 +115,8 @@
 #geometryScore small{font-size:13px}
 #geometryScore .muted{font-size:13px}
 .cellSize{border-block:1px solid var(--line);padding:12px 0;margin:14px 0;display:flex;gap:7px 14px;flex-wrap:wrap;font-size:13px}
-.cellSize span{color:var(--low);margin-left:auto}
+.cellSize span{color:var(--low)}
+.cellSize span:first-of-type{margin-left:auto}
 #atomRows{margin-top:8px;max-height:149px;overflow-y:auto;display:grid;gap:3px;padding:3px}
 #atomRows button{display:flex;justify-content:space-between;border-radius:7px;color:var(--ink);padding:8px 10px;text-align:left;font-size:13px}
 #atomRows button:hover{background:var(--bg)}
@@ -112,11 +124,13 @@
 #atomRows [aria-pressed=true]:focus-visible{outline:3px solid #389cea}
 @media (max-width:650px){
   .structurePair .stage{margin:0;min-height:clamp(176px,47vw,254px)}
-  .structurePair b{font-size:12px;padding:0 3px;min-height:38px;text-wrap:balance}
+  .structureLabel{font-size:12px;padding:3px 6px 7px}
+  .structureLabel b{font-size:16px}
+  #modelStep{display:grid;grid-template-columns:minmax(0,1fr);gap:0}
   .structurePair .reset{right:5px;bottom:0}
   #pairNote{padding:0 16px 12px}
   #structureViewer .legend .hint{width:100%;margin-left:0}
   #structureViewer .seg button{white-space:normal;line-height:1.4}
-  .cellSize span{margin-left:0}
+  .cellSize span:first-of-type{margin-left:0}
   .cellSize b:first-child{width:100%}
 }
