@@ -203,14 +203,11 @@ button.btn:disabled,.seg button:disabled,.folds button:disabled,#downloadMenu bu
 .structureMetric>span{color:var(--low);overflow-wrap:anywhere}
 .structureMetric:last-child{margin-bottom:0}
 #home .discoHead h2{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:19px}
-.discoActions{display:flex;flex-shrink:0;max-width:100%;align-items:center;gap:16px;flex-wrap:wrap}
-.discoActions .btn[data-samples]{display:inline-flex;align-items:center;gap:7px;font-size:14px;color:var(--green);border-color:currentColor}
+.discoHead .btn[data-samples]{display:inline-flex;flex-shrink:0;max-width:100%;align-items:center;gap:7px;font-size:14px;color:var(--green);border-color:currentColor}
 #home .discoHead .pill{margin:0;font-size:12px;background:#f1f4f7;color:#34495c;padding:5px 10px;white-space:normal;line-height:1.5}
-.openStructure,.boardOpen{font-size:13px;font-weight:650;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;padding:6px 0}
-.openStructure{color:#476174}
-.boardOpen{color:var(--green)}
-.openStructure:hover,.boardOpen:hover{text-decoration:underline;text-underline-offset:4px}
-.openStructure span,.boardOpen span,.outcomeSummary b span{font-weight:400;font-size:19px;line-height:1}
+.boardOpen{color:var(--green);font-size:13px;font-weight:650;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;padding:6px 0}
+.boardOpen:hover{text-decoration:underline;text-underline-offset:4px}
+.boardOpen span,.outcomeSummary b span{font-weight:400;font-size:19px;line-height:1}
 .wbmBody{display:grid;grid-template-columns:39% minmax(0,1fr);align-items:center;gap:0;margin:23px 0 24px}
 .wbmHeadline{min-width:0;padding:2px 20px 2px 0}
 .wbmTop{display:flex;align-items:flex-end;gap:clamp(22px,4vw,60px)}
@@ -351,7 +348,7 @@ button.btn:disabled,.seg button:disabled,.folds button:disabled,#downloadMenu bu
  .outcomeSummary .outcomeGroup button:first-child{font-size:13px;min-height:42px;margin-bottom:0}
  .outcomeSummary .outcomeGroup button:first-child b{font-size:16px}
  .outcomeSummary b{gap:3px}.outcomeSummary b span{font-size:16px}
- .openStructure{font-size:12px;padding:3px 0}.rankScroll td{font-size:12px}
+ .rankScroll td{font-size:12px}
 }
 
 @media(max-width:400px){

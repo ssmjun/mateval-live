@@ -109,7 +109,7 @@ for(const print of [false,true]){
   }else{
     const [main,details]=html.split('<details');
     assert.match(main,/data-samples="0">물질별 분석/);
-    assert.match(main,/data-job="0".*구조 보기/);
+    assert.doesNotMatch(main,/구조 보기|data-job=/);
     assert.doesNotMatch(main,/DFT 기준면/);
     assert.match(details,/세부 지표와 평가 기준.*DFT 기준면/s);
   }

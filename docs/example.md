@@ -68,7 +68,7 @@ Return to **Materials** and open **Sr₂CoPtO₆**. Its forces converged, but th
 
 ## How far apart are the atomic positions?
 
-Under **Results → Matbench Discovery → View structures**, select the first two materials in turn. Click **Overlay final structures** to see the model’s final atomic positions as spheres and DFT positions as cyan rings. Select the first row under **Atomic displacements** to highlight the largest difference in orange.
+Under **Results → Matbench Discovery → Materials**, open **Yb₂CrSbO₆** and **MnSbO₄** in turn. Click **Overlay final structures** to see the model’s final atomic positions as spheres and DFT positions as cyan rings. Select the first row under **Atomic displacements** to highlight the largest difference in orange.
 
 | Material | Normalized RMSD ↓ | Structure score ↑ |
 |---|---:|---:|

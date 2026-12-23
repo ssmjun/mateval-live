@@ -61,7 +61,7 @@ In the saved CPU example, the five-fold mean MAE was **156.47 MPa**, an estimate
 
 ## Inspect the WBM results
 
-1. Under **Results → Matbench Discovery**, open the structure viewer and select a material.
+1. Under **Results → Matbench Discovery → Materials**, select a material.
 2. In the relaxation trajectory, check **Model ΔE** against zero. A final value at or below zero indicates stability. A positive value indicates instability.
 3. Check whether the final maximum force is below the 0.05 eV/Å threshold. Press play to compare the model trajectory with the fixed final DFT structure on the right. Drag either view to rotate both.
 
