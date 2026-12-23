@@ -130,8 +130,9 @@ const analysisPanel=(()=>{
     const dialog=$('pairDialog');
     $('pairTitle').textContent=id+tr(' · 최종 구조',' · Final structures');
     dialog.showModal();
+    const camera={},material={frames};
     const viewers=['baselineFrame','currentFrame'].map((name,i)=>{
-      const v=crystalViewer($(name));v.draw(frames[i]);return v;
+      const v=crystalViewer($(name),camera);v.draw(frames[i],frames[i].symbols,material);return v;
     });
     dialog.onclose=()=>viewers.forEach(v=>v.destroy());
   }

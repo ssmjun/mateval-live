@@ -25,7 +25,7 @@ nav button,.overline,.overline span,.scopeGrid small,.openStructure,.outcomeSumm
 .rankScroll td,.rankScroll th,.recentLink button:last-child{color:var(--ink)}
 .seg,.seg button,.caption,.grayline,.refs>div,.neutral,.setup,.baseNote,.quickRanks>*,
 #home .discoHead .pill,.mxControls,#mxCounts button,.wbmChip,th,.rankScroll th,
-#presets button,.btn:not(.primary),.trail>div>span,.unit>span{background:var(--raised);color:var(--ink);border-color:var(--line)}
+#presets button,.btn:not(.primary),.trail>div>span{background:var(--raised);color:var(--ink);border-color:var(--line)}
 .seg button.active,#boardSwitch button.active,#mxCounts button[aria-pressed="true"],
 .wbmChip[aria-pressed="true"]{background:#c8dfef;color:#102438;border-color:#c8dfef}
 .btn.primary{background:var(--green);color:#082924}
@@ -36,7 +36,7 @@ nav button,.overline,.overline span,.scopeGrid small,.openStructure,.outcomeSumm
 #dropZone,#dropZone:enabled.drag,#dropZone:enabled:hover,.myRank{color:var(--green);background:var(--tint);border-color:#52ae9e}
 #dropZone:enabled:hover,#dropZone:enabled.drag,.myRank:hover{background:#185048}
 #importBox .btn,#importStatus:not(:empty),
-.recentLink button:first-child,.unit.complete small,.sampleRankNote a,.helpLinks a,.rankBadge,
+.recentLink button:first-child,.trail .past>span,.unit.complete small,.sampleRankNote a,.helpLinks a,.rankBadge,
 .outcomeSummary .correct button:first-child,.outcomeSummary .correct button:first-child b{color:var(--green)}
 .btn:not(.primary):not(#removeRun):enabled:hover,#mxCounts button:not([aria-pressed="true"]):hover,.wbmChip:hover,
 #presets button:hover,.recentLink button:hover,.outcomeSummary button[data-outcome]:hover,

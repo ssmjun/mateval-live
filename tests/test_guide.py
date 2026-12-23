@@ -148,6 +148,18 @@ const run=code=>vm.runInContext(code,ctx);
   assert.equal(el('stopRun').hidden,true);
   assert.equal(run('reportOf(wbms()[0]).n'),96);
   assert.ok(run('ready(wbms()[0])'));
+  const metric=run('reportOf(wbms()[0]).metrics.rmsd_auc');
+  assert.equal(metric.toFixed(4),'0.6007');
+  const firstCard=el('discoPanel').innerHTML.split('<details')[0];
+  assert.match(firstCard,/RMSD AUC.*0\.6007/s);
+  assert.doesNotMatch(firstCard,/Provisional/);
+  const tally=run('wbmTally(wbms()[0])');
+  assert.equal(tally.done,96);
+  assert.equal(tally.matched,94);
+  assert.ok(Math.abs(tally.aucSum/tally.done-metric)<1e-10);
+  assert.equal(run('wbms()[0].crystals.filter(c=>c.result?.reference?.xyz?.length).length'),96);
+  assert.equal((run('taskFlow(wbms()[0])').match(/<span>Complete<\/span>/g)||[]).length,3);
+
   const id=run('runID'),scores=run('JSON.stringify(reportOf(wbms()[0]).metrics)');
   assert.match(el('exampleMenu').children.find(o=>o.value===id).textContent,/96 WBM oxides/);
   assert.doesNotMatch(el('discoPanel').innerHTML,/[가-힣]/);
@@ -157,6 +169,78 @@ const run=code=>vm.runInContext(code,ctx);
   assert.equal(run('runID'),id);
   assert.equal(run('JSON.stringify(reportOf(wbms()[0]).metrics)'),scores);
   assert.match(el('discoPanel').innerHTML,/[가-힣]/);
+  assert.match(el('discoPanel').innerHTML.split('<details')[0],/구조 일치도 \(RMSD AUC\).*0\.6007/s);
+  assert.match(el('flow').innerHTML,/WBM 구조 최적화.*결정 안정성/s);
+
+  // Replay actual archived data, including shuffled model/DFT atom orders.
+  const crystals=run('wbms()[0].crystals');
+  const geometry=run('geometryFor');
+  for(const c of crystals){
+    const a=geometry(c);
+    assert.equal(!!a,c.result.rms!=null,c.id);
+    if(!a)continue;
+    assert.deepEqual(a.rawReference.symbols,c.symbols);
+    const ref=c.result.reference;
+    assert.ok(Math.abs(run('volumePerAtom')(ref)-run('volumePerAtom')(a.rawReference))<1e-7);
+    const d=a.frame.xyz.map((p,i)=>Math.hypot(...p.map((v,k)=>v-a.reference.xyz[i][k])));
+    const rms=Math.sqrt(d.reduce((s,x)=>s+x*x,0)/d.length)/Math.cbrt(run('volumePerAtom')(a.frame));
+    assert.ok(Math.abs(rms-c.result.rms)<2e-5,c.id);
+    assert.equal(a.distances[a.highlight],Math.max(...a.distances));
+  }
+  // Exercise the real detail controls. The renderer has its own canvas tests.
+  const drawn={};
+  ctx.crystalViewer=Object.assign((canvas,group)=>({
+    draw(...args){drawn[canvas.id]={group,args}},destroy(){},reset(){}
+  }),{color:()=> '#fff'});
+  ctx.ResizeObserver=class{observe(){}disconnect(){}};
+  ctx.drawLine=()=>{};
+  el('content').scrollIntoView=el('structureViewer').scrollIntoView=()=>{};
+  run('choose(ix(wbms()[0]),0)');
+  assert.equal(el('dftPane').hidden,false);
+  assert.equal(el('viewModes').hidden,false);
+  assert.equal(drawn.crystal.group,drawn.dftCrystal.group);
+  const dft=drawn.dftCrystal.args[0];
+  assert.equal(dft,geometry(crystals[0]).rawReference);
+  assert.equal(drawn.crystal.args[0],crystals[0].frames.at(-1));
+  assert.match(el('geometryScore').innerHTML,/0\.1650/);
+  assert.match(el('atomRows').innerHTML,/0\.524 Å/);
+  const step=i=>el('slider').oninput({target:{value:String(i)}});
+  step(12);
+  assert.equal(drawn.crystal.args[0],crystals[0].frames[12]);
+  assert.equal(drawn.dftCrystal.args[0],dft);
+  assert.equal(drawn.crystal.args[2],drawn.dftCrystal.args[2]);
+  assert.equal(el('stepnum').textContent,'13 / 80');
+  el('next').onclick();
+  assert.equal(drawn.crystal.args[0],crystals[0].frames[13]);
+  el('overlayFinal').onclick();
+  assert.equal(el('dftPane').hidden,true);
+  assert.equal(run('idx'),79);
+  assert.equal(drawn.crystal.args[3].xyz,geometry(crystals[0]).reference.xyz);
+  el('sideBySide').onclick();
+  assert.equal(drawn.dftCrystal.args[0],dft);
+  assert.equal(drawn.crystal.args[0],crystals[0].frames.at(-1));
+  el('play').onclick();
+  assert.equal(drawn.crystal.args[0],crystals[0].frames[0]);
+  assert.equal(drawn.dftCrystal.args[0],dft);
+  const select=(name,key,i)=>el(name).onclick({target:{closest:()=>({dataset:{[key]:String(i)}})}});
+  select('atomRows','atom',2);
+  assert.equal(run('idx'),79);
+  for(const id of ['crystal','dftCrystal'])assert.equal(drawn[id].args[3].highlight,2);
+  select('materials','i',1);
+  assert.match(el('geometryScore').innerHTML,/0\.9929/);
+  toggle();
+  assert.match(el('geometryScore').innerHTML,/Normalized RMSD/);
+  assert.doesNotMatch(el('content').innerHTML,/[가-힣]/);
+  select('materials','i',11);
+  assert.equal(el('viewModes').hidden,true);
+  assert.equal(el('atomSection').hidden,true);
+  assert.equal(el('pairNote').hidden,false);
+  assert.equal(drawn.dftCrystal.args[0],crystals[11].result.reference);
+  assert.equal(drawn.dftCrystal.args[3],null);
+  assert.match(el('geometryScore').innerHTML,/Structure comparison unavailable/);
+  assert.equal(run('JSON.stringify(reportOf(wbms()[0]).metrics)'),scores);
+  toggle();
+  run("showView('overview')");
 
   assert.ok(el('exampleMenu').children.some(option=>option.value==='matbench'));
   el('exampleMenu').value='matbench';el('exampleMenu').onchange();

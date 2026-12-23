@@ -317,7 +317,7 @@ function overview(){
   const complete=extraRows.filter(e=>e.status==='complete').length+all.filter(ready).length+stabilityDone;
   const additional=extraRows.length|| (all.some(j=>isDiscovery(j)&&j.meta.discovery_tasks==='all')?3:0);
   const total=all.length+wbms().length+additional;
-  const unsupported=all.filter(j=>isDiscovery(j)&&ready(j)&&!reportOf(j).energy_compatible).length;
+  const unsupported=all.filter(j=>isDiscovery(j)&&ready(j)&&!stabilityComparisons(reportOf(j))).length;
   $('flowCount').textContent=complete+' / '+total+tr('개 과제 완료',' tasks complete')+(unsupported?tr(', 안정성 미평가',', stability not evaluated'):'');
   $('flowPanel').hidden=!all.length;
   if(!flowInitialized&&all.length){
@@ -402,7 +402,7 @@ function wbmHeadline(j,print){
     'Rescored predictions from '+number(r.peers)+' public models on the same '+number(a.n)+' materials.<br>Relaxation settings vary by model.':
     '같은 물질 '+number(a.n)+'개로 공개 모델 '+number(r.peers)+'개의 예측을 다시 채점했어요.<br>모델마다 최적화 조건은 달라요.'):
     ranked?tr('고유 원형 215,488개, 공개 모델 ','215,488 unique prototypes, ')+number(r.peers)+tr('개',' public models'):
-    structure?tr('DFT와 비교할 에너지 기준을 확인할 수 없어 구조와 힘 수렴만 평가했어요.','The energy reference could not be verified against DFT. Only structure and force convergence were evaluated.'):
+    structure?tr('에너지 기준을 확인할 수 없어 구조와 힘 수렴만 평가했어요. RMSD AUC는 1에 가까울수록 DFT와 원자 위치가 비슷해요.','The energy reference could not be verified. RMSD AUC closer to 1 means better agreement with DFT atom positions.'):
     noPair?tr('비교 가능한 모델 예측이 없어 안정성 점수를 계산할 수 없어요.','No comparable model predictions are available to score stability.'):
     !Number.isFinite(score)?(noModel?tr('모델이 안정으로 예측한 시료가 없어 F1을 계산할 수 없어요.','F1 is undefined because the model predicted no stable samples.'):tr('DFT 기준에서 안정으로 분류된 시료가 없어 F1을 계산할 수 없어요.','F1 is undefined because DFT identified no stable samples.')):
     part&&c?.ranks?.sample_f1?tr('같은 물질로 비교할 수 없어 표본 순위는 생략했어요.','Sample rank is unavailable because matching predictions are missing.'):
@@ -638,14 +638,29 @@ function wbmProgress(a,personal=null){
     <div>${title}${message?`<p>${message}</p>`:''}</div>
   </section>`;
 }
+function structureSummary(j){
+  const a=reportOf(j),live=a.status==='running';
+  if(!live&&!ready(j))return '';
+  if(!live&&!a.energy_compatible)return ''; // Already the headline for a structure-only run.
+  const tally=live?wbmTally(j):null;
+  if(live&&!tally.done)return '';
+  // All processed rows, including missing structures, contribute to the denominator.
+  const score=live?(tally.matched?tally.aucSum/tally.done:null):a.metrics.rmsd_auc;
+  const value=Number.isFinite(score)?fixed(score,4):'—';
+  const hint=Number.isFinite(score)?tr('물질별 구조 점수의 평균이에요. 1에 가까울수록 모델과 DFT의 원자 위치가 비슷해요.',
+    'Mean structure score across materials. A value closer to 1 means closer agreement with DFT atom positions.'):
+    tr('원자 위치를 비교할 수 있는 물질이 없어요.','No materials with comparable atomic positions.');
+  return `<div class="structureMetric"><b>${tr('구조 일치도','Structure agreement')} (RMSD AUC)</b>
+    <strong>${value}</strong>${live?pill(tr('잠정','Provisional'),'neutral'):''}<span>${hint}</span></div>`;
+}
 function disco(j,print){
   const a=reportOf(j),v=a.metrics,yes=ready(j),t=j.task,scope=t.scope||j.meta.wbm_scope;
   const standard=scope==='full'||scope==='sample';
   const protocol=standard?tr('FIRE 최대 500스텝, ','FIRE, up to 500 steps, ')+forceTolerance(t)+' eV/Å':tr('구조당 ','')+number(a.steps||t.steps||0)+tr('회',' evaluations per structure');
   const title=`<div class="line discoHead"><h2>Matbench Discovery ${pill((yes&&wbmCoverage(a.n))||wbmScopeText(j),'neutral')}</h2>
     ${print?'':`<button data-job="${ix(j)}" class="openStructure">${tr('구조 보기','View structures')} <span aria-hidden="true">›</span></button>`}</div>`;
-  if(!yes)return `<section class="card disco">${title}<p class="muted">${esc(a.reason?serverMessage(a.reason):statusNames[a.status])}</p>${print?'':wbmOutcomeLinks(j)}${discPanel()}</section>`;
-  const labels=a.energy_compatible?['mae','rmsd_auc','convergence','precision','recall','accuracy','daf',...(standard?['r2']:[])]:[];
+  if(!yes)return `<section class="card disco pendingDisco">${title}<p class="muted">${esc(a.reason?serverMessage(a.reason):statusNames[a.status])}</p>${print?'':wbmOutcomeLinks(j)}${structureSummary(j)}${discPanel()}</section>`;
+  const labels=a.energy_compatible?['mae','convergence','precision','recall','accuracy','daf',...(standard?['r2']:[])]:[];
   if(scope==='full'&&a.energy_compatible)labels.unshift('f1');
   const nums=labels.length?`<div class="discoNums">${labels.map(k=>`<div><small>${k==='f1'?tr('전체 F1 ↑','Full F1 ↑'):mLabels[k]}${k==='mae'?' (meV/atom)':''}</small><b>${fmt(a,k)}</b></div>`).join('')}</div>`:'';
   const reference=scope==='full'?`<div class="rankBand">${rankBadge(a,'full_test_set',tr('전체 F1','Full F1'))}${rankBadge(a,'rmsd_auc','RMSD AUC')}</div><p class="rankNote"><a target="_blank" rel="noreferrer" href="https://matbench-discovery.materialsproject.org/?sort=-F1">${tr('공식 F1 표 ↗','Official F1 leaderboard ↗')}</a>${tr(', 고유 원형, 힘 예측 모델, 동점은 공동 순위입니다.',' · Unique prototypes, models that predict forces. Tied scores share a rank.')}</p>`:'';
@@ -653,16 +668,15 @@ function disco(j,print){
     'DFT와 모델의 최종 에너지를 같은 DFT 기준면과 비교합니다. ΔE ≤ 0이면 안정, ΔE > 0이면 불안정입니다.',
     'Compare the final DFT and model energies against the same DFT hull. A material is stable for ΔE ≤ 0 and unstable for ΔE > 0.'
   )}</p>`:'';
-  const body=`${basis}<div class="wbmBody">${wbmHeadline(j,print)}${print?'':wbmSummary(j)}</div>${sampleRankNote(a)}`;
+  const body=`${basis}<div class="wbmBody">${wbmHeadline(j,print)}${print?'':wbmSummary(j)}</div>${sampleRankNote(a)}${structureSummary(j)}`;
   const personal=!print&&typeof analysisPanel!=='undefined'?analysisPanel.maeGoal():null;
   const goal=wbmProgress(a,personal);
   const extended=typeof extra!=='undefined'&&extra.extended;
   const scopeNote=extended?'<p class="discNote">'+(goal?tr('대표 MAE는 WBM에서 DFT와 비교 가능한 ','The main MAE uses only the ')+number(stabilityComparisons(a))+tr('개로만 계산합니다. 추가 과제의 오차는 포함하지 않습니다.',' WBM materials with energies comparable to DFT. Errors from additional tasks are excluded.'):tr('비교 가능한 WBM 에너지가 없어 대표 MAE를 계산하지 않았습니다.','No comparable WBM energies were available to calculate the main MAE.'))+'</p>':'';
   const detail=`${discoveryScope(j)}${nums}
     ${goal?tr('<p class="goalLimits">WBM MAE 목표  ','<p class="goalLimits">WBM MAE target  ')+(personal??wbmMaeTargets.join(' → '))+tr(' meV/atom 이하</p>',' meV/atom or less</p>'):''}
-    <p class="muted">${wbmScopeText(j)}, ${esc(modelName(j))}, ${protocol}, ${tr('총 ','')}${number(a.calls)}${tr('회 평가, ',' evaluations, ')}${formatTime(duration(j))}, ${tr('DFT 구조 매칭 ','DFT structure matches ')}${number(v.matched)}${tr('개, 최종 힘 수렴 ',', force convergence ')}${number(v.n_converged)}${tr('개','')}</p>
-    <p class="muted">${tr('RMSD AUC는 DFT 최적화 구조와 모델 구조의 일치도를 나타냅니다. 힘 수렴률은 최종 최대 힘이 ',
-      'RMSD AUC measures agreement between structures relaxed by DFT and the model. Force convergence is the fraction with a final maximum force ')}${isEnglish()?(standard?'below ':'at or below '):''}${forceTolerance(t)} eV/Å${isEnglish()?'.':standard?' 미만인 비율입니다.':' 이하인 비율입니다.'}${a.energy_compatible?tr(' F1은 안정성 분류를, MAE는 DFT와 모델의 ΔE 차이를 평가합니다.',' F1 scores stability classification. MAE measures the difference in ΔE between DFT and the model.'):''}</p>
+    <p class="muted">${wbmScopeText(j)}, ${esc(modelName(j))}, ${protocol}, ${tr('총 ','')}${number(a.calls)}${tr('회 평가, ',' evaluations, ')}${formatTime(duration(j))}, ${tr('DFT와 원자 위치 비교 가능 ','Comparable with DFT ')}${number(v.matched)}${tr('개, 최종 힘 수렴 ',', force convergence ')}${number(v.n_converged)}${tr('개','')}</p>
+    <p class="muted">${tr('힘 수렴률은 최종 최대 힘이 ','Force convergence is the fraction with a final maximum force ')}${isEnglish()?(standard?'below ':'at or below '):''}${forceTolerance(t)} eV/Å${isEnglish()?'.':standard?' 미만인 비율입니다.':' 이하인 비율입니다.'}${a.energy_compatible?tr(' F1은 안정성 분류를, MAE는 DFT와 모델의 ΔE 차이를 평가합니다.',' F1 scores stability classification. MAE measures the difference in ΔE between DFT and the model.'):''}</p>
     ${reference}
     ${Object.entries(a.symmetry||{}).map(([key,x])=>'<p class="muted">'+esc(key)+tr(', 공간군 일치 ',', space group match ')+metricVal('convergence',x.symmetry_match)+tr(', 유지 ',', preservation ')+metricVal('convergence',x.symmetry_preservation)+tr(', 복원 ',', recovery ')+metricVal('convergence',x.symmetry_recovery)+'</p>').join('')}
     ${standard&&a.energy_compatible?tr('<p class="muted">누락값과 이상치는 분류 점수에서 불안정 예측으로 집계하고 회귀 오차와 네 가지 직접 판정에서 제외합니다.</p>','<p class="muted">Missing values and outliers count as unstable predictions for classification. Regression errors and the four direct decision counts exclude them.</p>'):''}`;
@@ -973,7 +987,7 @@ function openRun(id){
   showWait($('loading'),tr('실행 기록을 불러오는 중','Loading run history'));
   $('sort').value='default';
   Array.from($('filter').children).forEach(b=>b.classList.toggle('active',b.dataset.kind==='all'));
-  current=idx=selectedFold=0;query='';mbFilter='';metric='hull';dft=false;showCount=40;
+  current=idx=selectedFold=0;query='';mbFilter='';metric='hull';overlayMode=false;showCount=40;
   showView('overview');poll(pollNo);
 }
 async function start(){

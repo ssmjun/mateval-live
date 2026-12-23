@@ -11,7 +11,7 @@
       ['wrongMB',tr('분류 불일치','Wrong class'),tr('모델의 분류가 실험 또는 계산 기준과 다른 시료','The model disagrees with the measured or calculated class.')],
       ['large',tr('큰 회귀 오차','Large regression errors'),tr('과제별 절대 오차 상위 5%','Top 5% by absolute error within each task')],
       ['unrelaxed',tr('힘 미수렴','Forces unconverged'),tr('최종 최대 힘이 수렴 기준을 충족하지 못한 물질','The final maximum force does not meet the convergence criterion.')],
-      ['unmatched',tr('구조 매칭 실패','Structure match failed'),tr('예측 구조와 DFT 구조를 짝짓지 못한 물질','No atom mapping between the predicted and DFT structures.')]
+      ['unmatched',structureUnavailableLabel,structureUnavailableNote]
     ];
     labels = {...Object.fromEntries(filters.map(([id,title])=>[id,title])),
       ...wbmLabels,correct:tr('판정 일치','Decision match'),wrong:tr('판정 불일치','Decision mismatch')};
@@ -30,8 +30,15 @@
   const tallyCache = new WeakMap();
   window.wbmTally = j => {
     let tally=tallyCache.get(j);
-    if(!tally){tally=totals();tallyCache.set(j,tally)}
-    while(j.crystals[tally.done]?.result)addWBM(tally,wbmOutcome(j.crystals[tally.done].result));
+    if(!tally){tally={...totals(),matched:0,aucSum:0};tallyCache.set(j,tally)}
+    while(j.crystals[tally.done]?.result){
+      const result=j.crystals[tally.done].result;
+      addWBM(tally,wbmOutcome(result));
+      if(!result.failure&&Number.isFinite(result.rms)&&Number.isFinite(result.auc)){
+        tally.matched++;
+        tally.aucSum+=result.auc;
+      }
+    }
     return tally;
   };
   // In the overview these controls jump to filtered results. In the explorer
@@ -117,7 +124,7 @@
         job, group, unit, point, pos, fold, value, predicted, error, outcome, segment,
         wrong: outcome === 'FP' || outcome === 'FN', large: false,
         unrelaxed: disc && result.converged===false,
-        unmatched: disc && !result.failure && result.rms == null
+        unmatched: disc && structureUnavailable(result)
       });
     }
     if (disc) {
@@ -159,6 +166,7 @@
         <div class="line section">
           <h2 id="mxTotal" aria-live="polite"></h2>
           <span id="mxScore"></span>
+          <p id="mxStructureNote" hidden><b>${structureUnavailableLabel}</b>　${structureUnavailableNote}</p>
         </div>
         <div class="roll" id="mxScroll">
           <table><thead><tr><th>${tr('물질과 시료 ID','Material and ID')}</th><th>${tr('판정과 오차 방향','Decision and error direction')}</th>
@@ -171,7 +179,7 @@
           </div>
         </div>
         <details class="baseNote"><summary>${tr('판정 기준','How to read the results')}</summary>
-          <p id="mxHull">${tr('힘 미수렴은 최종 최대 힘이 기준을 충족하지 못했다는 뜻입니다. 구조 매칭 실패는 DFT 구조와 모델 구조 사이의 원자 대응을 찾지 못한 경우입니다. 두 항목은 안정성 판정과 별도로 집계합니다.','Forces are unconverged when the final maximum force misses the threshold. Structure matching fails when no atom mapping between the DFT and model structures is found. Both counts are independent of stability.')}</p>
+          <p id="mxHull">${tr('힘 미수렴은 최종 최대 힘이 수렴 기준을 충족하지 못했다는 뜻이에요. 구조를 비교할 수 있어도 원자 위치의 차이가 크면 구조 점수가 0점일 수 있어요.','Forces are unconverged when the final maximum force misses the threshold. A large difference in atomic positions can also give a score of 0 even when the structures could be compared.')}</p>
           <p id="mxLarge">${tr('과제마다 절대 오차가 가장 큰 상위 5%를 표시합니다. 기준값과 같은 오차는 포함하고 오차가 0인 시료는 제외합니다.','Large errors are the top 5% by absolute error within each task. Ties at the cutoff are included. Zero errors are excluded.')}</p>
           <p id="mxClass">${tr('금속 또는 완전 비정질 형성 확률이 0.5를 초과하면 해당 분류(1)를 부여합니다. 절대 오차는 기준 분류(0 또는 1)와 예측 확률의 차이입니다. ROC AUC에는 확률을 그대로 사용합니다.','A probability above 0.5 predicts class 1 (metal or fully amorphous). Absolute error is the distance between the reference class (0 or 1) and the predicted probability. ROC AUC uses the original probabilities.')}</p>
         </details>
@@ -347,7 +355,7 @@
       if(result.converged===true)items.push(pill(tr('힘 수렴','Forces converged'),'neutral'));
       return items.join(' ')+'<small>'+esc(serverMessage(result.failure))+'</small>';
     }
-    if (r.unmatched) items.push(pill(tr('구조 매칭 실패','Structure match failed'),'warn'));
+    if (r.unmatched) items.push(pill(structureUnavailableLabel,'warn'));
     return items.join(' ')+`<small>${tr('구조 점수 ','Structure score ')}${fixed(result.auc)}&emsp;${tr('최대 힘','Max. force')} ${fixed(result.fmax??r.point.frames.at(-1)?.fmax)}&nbsp;eV/Å</small>`;
   }
 
@@ -368,7 +376,9 @@
     const energy = value => Number.isFinite(value) ? signed(value)+' meV/atom' : '—';
     page = Math.max(0,Math.min(page,totalPages-1));
     const start = page*size, end = Math.min(start+size,rows.length);
-    $('mxResults').innerHTML = rows.slice(start,end).map((r,i) => {
+    const pageRows=rows.slice(start,end);
+    $('mxStructureNote').hidden=!pageRows.some(r=>r.unmatched);
+    $('mxResults').innerHTML = pageRows.map((r,i) => {
       const j=r.job, cls=r.group==='classification', disc=r.group==='discovery';
       const unit=disc?'':esc(mbUnit(j));
       const ref=disc?'':mbReference(j);
