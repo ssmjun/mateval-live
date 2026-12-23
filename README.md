@@ -4,11 +4,11 @@
 
 Evaluate materials models on Matbench and Matbench Discovery and track predictions and errors in real time.
 
-![Six CHGNet crystal structures rotate as their energies change. The final view compares atomic positions with DFT.](docs/media/wbm-relaxation-7faf7bbb18.webp)
+**[Watch the 49-second tutorial](docs/media/tutorial-mae-1c3e1e972c.webp)**　 **[Download the standalone HTML demo (ZIP)](https://github.com/ssmjun/matfm-live/raw/refs/heads/english/docs/media/MatEval-Live-Preview.zip)**
 
-This replay brings together six recorded oxide relaxations. Cyan rings mark the final DFT positions.
+![Atoms move as CHGNet relaxes six oxide structures. Energy traces update at each step, then cyan rings show the DFT positions.](docs/media/wbm-relaxation-ead5705f3c.webp)
 
-**[Download the standalone HTML demo (ZIP)](https://github.com/ssmjun/matfm-live/raw/refs/heads/english/docs/media/MatEval-Live-Preview.zip)**
+Six recorded CHGNet relaxations play side by side. Cyan rings mark the final DFT positions.
 
 Studio and the demo open in Korean by default. Click **English** to switch languages.
 
@@ -78,7 +78,7 @@ Open **Results** during a run to check the time remaining, failed calculations a
 
 After 30 valid WBM predictions, **Estimated MAE** shows the mean absolute error so far. Expand it, enter a **Target MAE** and click **Apply** to see how many scenarios meet your target.
 
-![The 96-oxide run. Set an MAE target while the run is in progress, then compare errors by force convergence in Weak spots.](docs/media/studio-forecast-results.png)
+![96 oxides. 1. Check the time remaining. 2. Expand Estimated MAE and enter a target. 3. Open Results analysis after the run.](docs/media/studio-forecast-results.png)
 
 When the run finishes, open **Results → Results analysis**.
 
@@ -86,13 +86,13 @@ When the run finishes, open **Results → Results analysis**.
 
 Open **Weak spots** and click a sample ID. Materials where DFT and the model disagree on stability appear first.
 
-![For wbm-4-26499, DFT classifies the material as unstable and the model predicts stable. Their ΔE values differ by 86.94 meV/atom.](docs/media/studio-weakness.png)
+![1. Select wbm-4-26499. 2. The model predicts stable and DFT indicates unstable. Their ΔE values differ by 86.94 meV/atom. 3. The model changed its prediction at evaluation 71.](docs/media/studio-weakness.png)
 
 ### Did the new checkpoint improve predictions?
 
 Repeat the evaluation in Studio, changing only the checkpoint. Under **Model comparison → Baseline**, select **Previous run under the same conditions**. Expand **Newly incorrect** and **Newly correct**.
 
-![In a test with three oxides, MAE fell from 27.4983 to 11.0450 meV/atom, but F1 fell from 0.6667 to 0. The model got wbm-1-40871 wrong this time.](docs/media/studio-previous-run.png)
+![Three test predictions. 1. Select the previous run as the baseline. 2. MAE fell from 27.4983 to 11.0450, but F1 fell from 0.6667 to 0. 3. The new model got wbm-1-40871 wrong.](docs/media/studio-previous-run.png)
 
 In the HTML demo, you can compare the saved examples with public model scores only.
 
@@ -100,7 +100,7 @@ In the HTML demo, you can compare the saved examples with public model scores on
 
 Open **Goals**, enter targets for any of MAE, F1 and force convergence rate, then click **Save**. Each field shows whether the model met the target.
 
-![The 96-oxide run met only the F1 target. The goals were MAE at most 30 meV/atom, F1 at least 0.80 and force convergence at least 90%.](docs/media/studio-goals.png)
+![96 oxides. 1. Set goals of MAE at most 30 meV/atom, F1 at least 0.80 and force convergence at least 90%. 2. Save the goals. 3. Only F1 met its target.](docs/media/studio-goals.png)
 
 ## Read the results
 
@@ -144,7 +144,7 @@ The 96 oxides have a **WBM MAE of 32.53 meV/atom**. Open **Weak spots** to see t
 
 **Download videos (1440p MP4)**
 
-- [Six WBM structure relaxations (6 seconds)](https://github.com/ssmjun/matfm-live/raw/refs/heads/english/docs/media/MatEval-Structures.mp4?v=172cb5831d)
+- [Six WBM structure relaxations (6 seconds)](https://github.com/ssmjun/matfm-live/raw/refs/heads/english/docs/media/MatEval-Structures.mp4?v=3cb9d2e87d)
 - [Steel and oxide example (49 seconds)](https://github.com/ssmjun/matfm-live/raw/refs/heads/english/docs/media/MatEval-Live-Tutorial.mp4?v=d6d7f785e2)
 - [Example with all five Discovery tasks (36 seconds)](https://github.com/ssmjun/matfm-live/raw/refs/heads/english/docs/media/MatEval-Discovery-Extras.mp4?v=3511c8c925)
 - [Target MAE and individual materials (29 seconds)](https://github.com/ssmjun/matfm-live/raw/refs/heads/english/docs/media/MatEval-Results.mp4?v=291139cd09)

@@ -377,7 +377,11 @@ const run=code=>vm.runInContext(code,ctx);
         previews = re.findall(r"!\[[^\]]+\]\(docs/media/([^)]+\.webp)\)", readme)
         self.assertTrue(previews and previews[0].startswith("wbm-relaxation-"))
         self.assertIn("](docs/media/results-mae-", readme)
-        self.assertIn("](docs/media/tutorial-mae-", readme)
+        tutorials = [name for name in previews if name.startswith("tutorial-mae-")]
+        self.assertEqual(len(tutorials), 1)
+        intro = readme.split("![", 1)[0]
+        self.assertIn(f"](docs/media/{tutorials[0]})", intro)
+        self.assertIn("MatEval-Live-Preview.zip", intro)
         for name in ("results", "rank", "materials", "overlay", "md", "cps"):
             data = (DOCS / "media" / f"wbm-{name}.png").read_bytes()
             self.assertEqual(data[1:4], b"PNG")
