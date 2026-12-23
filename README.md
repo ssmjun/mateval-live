@@ -4,13 +4,13 @@
 
 Matbench와 Matbench Discovery에서 소재 모델을 평가하고 예측값과 오차를 실시간으로 확인하세요.
 
-![CHGNet으로 최적화한 산화물 6개의 구조와 에너지 변화, 마지막에는 모델과 DFT의 원자 위치 비교](docs/media/wbm-relaxation-e2e7702fe7.webp)
+**[49초 사용법 영상 보기](docs/media/tutorial-mae-346e5fc232.webp)**　 **[HTML 데모 내려받기 (ZIP)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Live-Preview.zip)**
 
-산화물 6개의 구조 최적화 기록을 한 화면에 모았어요. 마지막에 보이는 청록색 고리는 DFT로 계산한 원자 위치예요.
+![산화물 6개의 구조 최적화 과정에서 원자 위치와 에너지가 변해요. 마지막에는 DFT로 계산한 원자 위치가 청록색 고리로 보여요.](docs/media/wbm-relaxation-2787ee8f2f.webp)
 
-**[설치 없이 열 수 있는 HTML 데모 내려받기 (ZIP)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Live-Preview.zip)**
+CHGNet이 산화물 6개의 구조를 최적화한 기록을 모았어요. 마지막에 보이는 청록색 고리는 DFT로 계산한 원자 위치예요.
 
-압축을 풀고 `MatEval-Live-Preview.html`을 여세요. **실험 실행 → 평가 범위**에서 **Matbench Discovery**만 켜고 **예제 결과 열기**를 누르세요.
+설치 없이 데모를 보려면 ZIP 파일의 압축을 풀고 `MatEval-Live-Preview.html`을 여세요. **실험 실행 → 평가 범위**에서 **Matbench Discovery**만 켜고 **예제 결과 열기**를 누르세요.
 
 **물질별 분석 → 판정 불일치**를 누르면 산화물 96개 중 DFT와 모델의 판정이 다른 4개만 남아요.
 
@@ -76,7 +76,7 @@ conda activate matfm-live && python start.py
 
 WBM에서 유효한 예측이 30개 쌓이면 지금까지의 평균 절대 오차가 **예상 MAE**로 표시돼요. 이 항목을 펼쳐 **목표 MAE**를 입력하고 **적용**을 누르면 몇 가지 경우에 목표를 달성하는지 보여 줘요.
 
-![산화물 96개 평가 예시. 실행 중에는 예상 MAE를 펼쳐 목표를 입력하고, 완료 후에는 결과 분석에서 취약점을 선택해 힘 수렴 여부에 따른 오차를 비교합니다.](docs/media/studio-forecast-results.png)
+![산화물 96개 평가 예시. 1. 남은 시간을 확인해요. 2. 예상 MAE를 펼쳐 목표값을 입력해요. 3. 평가가 끝나면 결과 분석을 열어요.](docs/media/studio-forecast-results.png)
 
 평가가 끝나면 **평가 결과 → 결과 분석**을 여세요.
 
@@ -84,13 +84,13 @@ WBM에서 유효한 예측이 30개 쌓이면 지금까지의 평균 절대 오�
 
 **취약점 → 먼저 확인할 시료**에서 ID를 누르세요. DFT와 모델의 안정성 판정이 다른 물질부터 보여 줘요.
 
-![산화물 96개 중 wbm-4-26499를 선택한 예시. DFT 계산에 따르면 이 물질은 불안정하지만 모델은 안정하다고 예측했어요. 두 ΔE 값의 차이는 86.94 meV/atom이에요.](docs/media/studio-weakness.png)
+![1. 시료 wbm-4-26499를 선택해요. 2. 모델은 안정, DFT는 불안정으로 판단했어요. 두 ΔE 값의 차이는 86.94 meV/atom이에요. 3. 모델의 판정이 71회차에 바뀌었어요.](docs/media/studio-weakness.png)
 
 ### 새 체크포인트가 더 좋은가요?
 
 Studio에서 체크포인트만 바꿔 다시 평가하세요. **모델 비교 → 비교 기준**에서 **같은 평가 조건의 직전 실행**을 고르고 **새로 틀린 시료**와 **새로 맞힌 시료**를 펼쳐 보세요.
 
-![산화물 3개의 테스트용 예측값으로 비교한 예시. MAE는 27.4983에서 11.0450 meV/atom으로 줄었지만 F1은 0.6667에서 0으로 떨어졌어요. 새로 틀린 시료는 wbm-1-40871이에요.](docs/media/studio-previous-run.png)
+![산화물 3개의 테스트용 예측값을 비교한 예시. 1. 직전 실행을 비교 기준으로 골라요. 2. MAE는 27.4983에서 11.0450으로 줄었지만 F1도 0.6667에서 0으로 떨어졌어요. 3. 새로 틀린 시료는 wbm-1-40871이에요.](docs/media/studio-previous-run.png)
 
 HTML 데모에서는 저장된 예제와 공개 모델의 점수만 비교할 수 있어요.
 
@@ -98,7 +98,7 @@ HTML 데모에서는 저장된 예제와 공개 모델의 점수만 비교할 �
 
 **목표 설정**에서 MAE, F1, 힘 수렴률 중 필요한 값만 입력하고 **저장**하세요. 각 입력칸 아래에 **달성** 또는 **미달**이 표시돼요.
 
-![산화물 96개 평가에서 MAE 30 meV/atom 이하, F1 0.80 이상, 힘 수렴률 90% 이상을 목표로 설정한 예시. F1만 목표를 달성했어요.](docs/media/studio-goals.png)
+![산화물 96개 평가 예시. 1. MAE 30 meV/atom 이하, F1 0.80 이상, 힘 수렴률 90% 이상을 입력해요. 2. 저장을 눌러요. 3. F1만 목표를 달성했어요.](docs/media/studio-goals.png)
 
 ## 결과 읽는 법
 
@@ -142,7 +142,7 @@ HTML 데모에서는 저장된 예제와 공개 모델의 점수만 비교할 �
 
 **영상 내려받기 (1440p MP4)**
 
-- [산화물 6개의 구조 최적화 (6초)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Structures.mp4?v=8935853021)
+- [산화물 6개의 구조 최적화 (6초)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Structures.mp4?v=58fd7f5a19)
 - [강철과 산화물 예제 (49초)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Live-Tutorial.mp4?v=9a50b89f71)
 - [Discovery 5개 과제 예제 (36초)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Discovery-Extras.mp4?v=b8217e9c7a)
 - [목표 MAE와 물질별 분석 (29초)](https://github.com/ssmjun/matfm-live/raw/refs/heads/main/docs/media/MatEval-Results.mp4?v=f471b892bb)
