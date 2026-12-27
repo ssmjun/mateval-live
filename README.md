@@ -4,7 +4,7 @@
 
 Matbench와 Matbench Discovery에서 소재 모델을 평가하고 예측값과 오차를 실시간으로 확인하세요.
 
-**[HTML 데모 내려받기 (ZIP)](https://github.com/ssmjun/mateval-live/raw/refs/heads/main/docs/media/MatEval-Live-Preview.zip)**
+**[Live Demo ↗](https://ssmjun.github.io/mateval-live/)** · [HTML 데모 내려받기 (ZIP)](https://github.com/ssmjun/mateval-live/raw/refs/heads/main/docs/media/MatEval-Live-Preview.zip)
 
 ![산화물 6개의 구조 최적화 과정에서 원자 위치와 에너지가 변해요. 마지막에는 DFT로 계산한 원자 위치가 청록색 고리로 보여요.](docs/media/wbm-relaxation-2787ee8f2f.webp)
 
@@ -21,7 +21,7 @@ Studio의 **실험 실행**에서 모델과 체크포인트, 벤치마크를 선
 
 ![Matbench Discovery에서 WBM만 선택하고 판정 불일치 4개를 찾은 뒤 Yb₂CrSbO₆의 최적화 과정을 재생하고 모델과 DFT의 최종 구조를 겹쳐 보는 과정](docs/media/tutorial-mae-9584e36e66.webp)
 
-ZIP 파일의 압축을 풀고 `MatEval-Live-Preview.html`을 여세요. **Matbench Discovery**만 켜고 **물질 수**가 96개인지 확인하세요. **예제 결과 열기**를 누르면 영상과 같은 저장된 결과가 보여요.
+웹에서 **Live Demo**를 열거나, ZIP 파일을 풀고 `MatEval-Live-Preview.html`을 여세요. **Matbench Discovery**만 켜고 **물질 수**가 96개인지 확인하세요. **예제 결과 열기**를 누르면 영상과 같은 저장된 결과가 보여요.
 
 데모와 첫 실험에서는 머신러닝 기반 원자 간 퍼텐셜(MLIP)의 예로 **CHGNet 0.3.0**을 사용해요. Studio에서는 다른 MLIP나 직접 학습한 모델의 체크포인트로도 평가할 수 있어요. 두 화면 모두 오른쪽 위 **English** 버튼으로 언어를 바꿀 수 있어요.
 
