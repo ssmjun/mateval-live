@@ -28,7 +28,9 @@ jobs:
           mkdir _site
           unzip -p docs/media/MatEval-Live-Preview.zip MatEval-Live-Preview.html > _site/index.html
           test -s _site/index.html
-          sed -i 's|<title>MatEval Live 오프라인 미리보기</title>|<title>MatEval Live · Interactive Demo</title>|' _site/index.html
+          # Set both the initial title and the titles applied by the language switch.
+          sed -i -e 's/MatEval Live 오프라인 미리보기/MatEval Live · 데모/g' \
+                 -e 's/MatEval Live offline demo/MatEval Live · Interactive Demo/g' _site/index.html
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: _site
